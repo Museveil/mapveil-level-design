@@ -1,5 +1,8 @@
 //! Row icon, closer, and truncated label rendering for the Asset Explorer tree.
 
+use super::super::model::{resolve_entity_tile_icon, AssetCategory, AssetNode};
+use crate::shared::ui::icon_button::{icon_button, IconButtonStyle};
+use crate::shared::ui::reorder_row::ROW_LAYOUT_CARD;
 use egui::text::{LayoutJob, TextFormat, TextWrapping};
 use egui::{pos2, vec2, Align, FontId, Image, Key, Layout, Pos2, Rect, Sense, TextEdit, Ui};
 use egui_ltreeview::CloserState;
@@ -9,9 +12,6 @@ use mv_core::id::WorldId;
 use mv_core::project::Project;
 use mv_core::world::World;
 use mv_ui_api::AssetService;
-use crate::shared::ui::icon_button::{icon_button, IconButtonStyle};
-use crate::shared::ui::reorder_row::ROW_LAYOUT_CARD;
-use super::super::model::{resolve_entity_tile_icon, AssetCategory, AssetNode};
 
 /// Inner height of a `ROW_LAYOUT_CARD` row, shared by every world row control.
 pub const WORLD_ROW_CONTROL_H: f32 = ROW_LAYOUT_CARD.height - 2.0 * ROW_LAYOUT_CARD.padding_y;
@@ -74,8 +74,12 @@ pub(super) fn paint_node_icon(
             if let Some(def) = project.defs.entity(*id) {
                 if let Some(tile) = resolve_entity_tile_icon(ui.ctx(), project, assets, def) {
                     if ui.is_rect_visible(icon_rect) {
-                        ui.painter()
-                            .image(tile.texture_id, icon_rect, tile.uv, egui::Color32::WHITE);
+                        ui.painter().image(
+                            tile.texture_id,
+                            icon_rect,
+                            tile.uv,
+                            egui::Color32::WHITE,
+                        );
                     }
                     return;
                 }
@@ -162,9 +166,7 @@ pub(super) fn render_category_label(
         if show_item_counts {
             let count_text = category.item_count(project).to_string();
             let count_font = FontId::new(10.5, theme::mono_for(ui.ctx()));
-            let count_galley = ui
-                .painter()
-                .layout_no_wrap(count_text, count_font, t.muted);
+            let count_galley = ui.painter().layout_no_wrap(count_text, count_font, t.muted);
             let gap = 6.0;
             let label_max_w = (row_w - count_galley.size().x - gap - 4.0).max(1.0);
             let label_galley =
@@ -179,8 +181,13 @@ pub(super) fn render_category_label(
             painter.galley(label_pos, label_galley, color);
             painter.galley(count_pos, count_galley, t.muted);
         } else {
-            let label_galley =
-                truncated_label_galley(ui, category.label(), label_font, color, (row_w - 4.0).max(1.0));
+            let label_galley = truncated_label_galley(
+                ui,
+                category.label(),
+                label_font,
+                color,
+                (row_w - 4.0).max(1.0),
+            );
             let label_pos = pos2(rect.left(), rect.center().y - label_galley.size().y * 0.5);
             painter.galley(label_pos, label_galley, color);
         }

@@ -8,9 +8,7 @@ use mv_ui_api::canvas::{CanvasTool, LayerHandler, LayerRenderCtx};
 use mv_ui_api::viewport::Viewport;
 
 use crate::auto_render::{render_auto_tiles, AutoTileCache};
-use crate::tile_draw::{
-    draw_tile_collision_shapes, resolve_animated_tile_in_atlas,
-};
+use crate::tile_draw::{draw_tile_collision_shapes, resolve_animated_tile_in_atlas};
 use crate::tools::{
     EraseTool, EyedropperTool, FillTool, PaintTool, RectTool, SelectTool, TileCanvasTool,
 };

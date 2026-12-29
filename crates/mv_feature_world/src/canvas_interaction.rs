@@ -17,7 +17,11 @@ use crate::commands::{SetLevelPositionsCommand, WorldScopedCommand};
 use crate::layout::{arrange_linear, linear_order, pick_level_at, snap_position, LINEAR_SPACING};
 use crate::view::{LevelDrag, WorldViewState};
 
-pub(crate) fn handle_pan_and_zoom(ui: &mut Ui, response: &egui::Response, state: &mut WorldViewState) {
+pub(crate) fn handle_pan_and_zoom(
+    ui: &mut Ui,
+    response: &egui::Response,
+    state: &mut WorldViewState,
+) {
     let is_space = ui.input(|i| i.key_down(Key::Space));
     let middle_down = response.dragged_by(PointerButton::Middle);
     let primary_drag = response.dragged_by(PointerButton::Primary);

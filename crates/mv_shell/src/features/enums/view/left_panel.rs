@@ -48,227 +48,235 @@ pub fn render_left_panel(
                 .inner_margin(Margin::same(WORKSPACE_PADDING as i8))
                 .show(ui, |ui| {
                     crate::shared::ui::split_panel::lock_panel_content_width(ui, |ui| {
-                ui.set_width(ui.available_width());
-                ui.spacing_mut().interact_size.y = CONTROL_HEIGHT_COMPACT;
-                // Pin the list to the panel content width so the cards line up with the
-                // search box instead of re-reading a widget-dependent width per row.
-                let list_w = ui.available_width();
+                        ui.set_width(ui.available_width());
+                        ui.spacing_mut().interact_size.y = CONTROL_HEIGHT_COMPACT;
+                        // Pin the list to the panel content width so the cards line up with the
+                        // search box instead of re-reading a widget-dependent width per row.
+                        let list_w = ui.available_width();
 
-                // 1. Top action row: full-width "+ New Enum" matching "+ New Tileset"
-                let new_btn = ui.add_sized(
-                    [list_w, 28.0],
-                    egui::Button::new(
-                        RichText::new("+ New Enum")
-                            .size(12.0)
-                            .strong()
-                            .color(t.invert_fg),
-                    )
-                    .truncate()
-                    .fill(t.accent)
-                    .stroke(t.hairline())
-                    .corner_radius(CornerRadius::same(3)),
-                );
-                if new_btn.clicked() {
-                    let next_id =
-                        EnumDefId(app.enum_draft.iter().map(|e| e.id.0).max().unwrap_or(0) + 1);
-                    let name = format!("Enum_{}", next_id.0);
-                    let def = EnumDef {
-                        id: next_id,
-                        name,
-                        tileset_id: None,
-                        tags: Vec::new(),
-                        values: vec![
-                            EnumValueDef {
-                                id: "Common".to_string(),
-                                name: "Common".to_string(),
-                                color: [156, 163, 175, 255],
-                                tile: None,
-                            },
-                            EnumValueDef {
-                                id: "Uncommon".to_string(),
-                                name: "Uncommon".to_string(),
-                                color: [61, 214, 184, 255],
-                                tile: None,
-                            },
-                        ],
-                    };
-                    state.ensure_value_uids(next_id, 2);
-                    app.enum_drafts.insert(
-                        next_id,
-                        crate::features::editor::shell_app::EnumDraft::new(def.clone()),
-                    );
-                    app.enum_draft.push(def);
-                    app.selected_enum_def = Some(next_id);
-                    app.enum_draft_revision += 1;
-                    state.active_sub_tab = 0;
-                    ui.ctx().request_repaint();
-                }
+                        // 1. Top action row: full-width "+ New Enum" matching "+ New Tileset"
+                        let new_btn = ui.add_sized(
+                            [list_w, 28.0],
+                            egui::Button::new(
+                                RichText::new("+ New Enum")
+                                    .size(12.0)
+                                    .strong()
+                                    .color(t.invert_fg),
+                            )
+                            .truncate()
+                            .fill(t.accent)
+                            .stroke(t.hairline())
+                            .corner_radius(CornerRadius::same(3)),
+                        );
+                        if new_btn.clicked() {
+                            let next_id = EnumDefId(
+                                app.enum_draft.iter().map(|e| e.id.0).max().unwrap_or(0) + 1,
+                            );
+                            let name = format!("Enum_{}", next_id.0);
+                            let def = EnumDef {
+                                id: next_id,
+                                name,
+                                tileset_id: None,
+                                tags: Vec::new(),
+                                values: vec![
+                                    EnumValueDef {
+                                        id: "Common".to_string(),
+                                        name: "Common".to_string(),
+                                        color: [156, 163, 175, 255],
+                                        tile: None,
+                                    },
+                                    EnumValueDef {
+                                        id: "Uncommon".to_string(),
+                                        name: "Uncommon".to_string(),
+                                        color: [61, 214, 184, 255],
+                                        tile: None,
+                                    },
+                                ],
+                            };
+                            state.ensure_value_uids(next_id, 2);
+                            app.enum_drafts.insert(
+                                next_id,
+                                crate::features::editor::shell_app::EnumDraft::new(def.clone()),
+                            );
+                            app.enum_draft.push(def);
+                            app.selected_enum_def = Some(next_id);
+                            app.enum_draft_revision += 1;
+                            state.active_sub_tab = 0;
+                            ui.ctx().request_repaint();
+                        }
 
-                ui.add_space(8.0);
+                        ui.add_space(8.0);
 
-                // 2. Search box (localized)
-                crate::features::editor::i18n::register();
-                ui.add_sized(
-                    [ui.available_width(), 28.0],
-                    TextEdit::singleline(&mut state.search_query)
-                        .id(Id::new("enum_search_query"))
-                        .hint_text(crate::shared::i18n::tr(
-                            crate::features::editor::i18n::keys::SEARCH_ENUMS,
-                        ))
-                        .vertical_align(Align::Center)
-                        .margin(Margin::symmetric(8, 0)),
-                );
+                        // 2. Search box (localized)
+                        crate::features::editor::i18n::register();
+                        ui.add_sized(
+                            [ui.available_width(), 28.0],
+                            TextEdit::singleline(&mut state.search_query)
+                                .id(Id::new("enum_search_query"))
+                                .hint_text(crate::shared::i18n::tr(
+                                    crate::features::editor::i18n::keys::SEARCH_ENUMS,
+                                ))
+                                .vertical_align(Align::Center)
+                                .margin(Margin::symmetric(8, 0)),
+                        );
 
-                ui.add_space(12.0);
+                        ui.add_space(12.0);
 
-                // 3. Header: ENUM DEFINITIONS (N)
-                let draft_enums = &app.enum_draft;
-                ui.label(
-                    RichText::new(format!("ENUM DEFINITIONS ({})", draft_enums.len()))
-                        .size(11.0)
-                        .strong()
-                        .color(t.accent_ink),
-                );
+                        // 3. Header: ENUM DEFINITIONS (N)
+                        let draft_enums = &app.enum_draft;
+                        ui.label(
+                            RichText::new(format!("ENUM DEFINITIONS ({})", draft_enums.len()))
+                                .size(11.0)
+                                .strong()
+                                .color(t.accent_ink),
+                        );
 
-                ui.add_space(10.0);
+                        ui.add_space(10.0);
 
-                // 4. Cards list. Tags group the list exactly like the entity, layer and
-                // tileset panels; a list with no tagged definitions stays flat.
-                let query = state.search_query.trim().to_lowercase();
-                let filtered_indices: Vec<usize> = draft_enums
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, e)| query.is_empty() || e.name.to_lowercase().contains(&query))
-                    .map(|(idx, _)| idx)
-                    .collect();
+                        // 4. Cards list. Tags group the list exactly like the entity, layer and
+                        // tileset panels; a list with no tagged definitions stays flat.
+                        let query = state.search_query.trim().to_lowercase();
+                        let filtered_indices: Vec<usize> = draft_enums
+                            .iter()
+                            .enumerate()
+                            .filter(|(_, e)| {
+                                query.is_empty() || e.name.to_lowercase().contains(&query)
+                            })
+                            .map(|(idx, _)| idx)
+                            .collect();
 
-                let group_items: Vec<DefItem<EnumDefId>> = draft_enums
-                    .iter()
-                    .map(|e| DefItem::new(e.id, e.name.clone()).with_tags(e.tags.clone()))
-                    .collect();
-                let groups = group_items_by_tag(&group_items, &filtered_indices);
+                        let group_items: Vec<DefItem<EnumDefId>> = draft_enums
+                            .iter()
+                            .map(|e| DefItem::new(e.id, e.name.clone()).with_tags(e.tags.clone()))
+                            .collect();
+                        let groups = group_items_by_tag(&group_items, &filtered_indices);
 
-                let mut card_rects = Vec::with_capacity(filtered_indices.len());
-                let mut delete_btn_rects = Vec::with_capacity(filtered_indices.len());
-                let drag_theme = DragTheme::from_accent(t.accent);
-                let mut pending_list_action: Option<EnumListAction> = None;
-                let mut pending_reorders: Vec<(usize, usize)> = Vec::new();
-                let selected_changed = state.previous_selected_enum != app.selected_enum_def;
+                        let mut card_rects = Vec::with_capacity(filtered_indices.len());
+                        let mut delete_btn_rects = Vec::with_capacity(filtered_indices.len());
+                        let drag_theme = DragTheme::from_accent(t.accent);
+                        let mut pending_list_action: Option<EnumListAction> = None;
+                        let mut pending_reorders: Vec<(usize, usize)> = Vec::new();
+                        let selected_changed =
+                            state.previous_selected_enum != app.selected_enum_def;
 
-                // Use the app scroll style (invisible until hovered) like the other
-                // definition panels; `ScrollStyle::thin` paints its background over the
-                // right edge of every card.
-                ScrollArea::vertical()
-                    .id_salt("enum_cards_scroll")
-                    .auto_shrink([false, false])
-                    .show(ui, |ui| {
-                        ui.spacing_mut().item_spacing.y = 0.0;
-                        ui.set_min_width(list_w);
-                        ui.set_max_width(list_w);
-                        if filtered_indices.is_empty() {
-                            ui.vertical_centered(|ui| {
-                                ui.add_space(20.0);
-                                ui.label(RichText::new("No matching enums").color(t.muted));
-                            });
-                        } else if groups.len() == 1 && groups[0].label.is_empty() {
-                            if let Some(movement) = render_enum_group_list(
-                                ui,
-                                &t,
-                                EnumGroupSpec {
-                                    enums: draft_enums,
-                                    indices: &groups[0].item_indices,
-                                    scope: "flat",
-                                },
-                                &mut app.selected_enum_def,
-                                &mut state.enum_drag,
-                                &drag_theme,
-                                &mut card_rects,
-                                &mut delete_btn_rects,
-                                &mut pending_list_action,
-                                selected_changed,
-                            ) {
-                                pending_reorders.push(movement);
-                            }
-                        } else {
-                            for group in &groups {
-                                // Every group owns its drag state; a shared one would let a
-                                // drag started in one group resolve against another group's rows.
-                                let grp_drag_id = Id::new(("enum_tag_group_drag", &group.label));
-                                let mut grp_drag = ui.ctx().data_mut(|d| {
-                                    d.get_temp::<DragListState>(grp_drag_id).unwrap_or_default()
-                                });
-                                let mut movement: Option<(usize, usize)> = None;
-                                tag_group_container(
-                                    ui,
-                                    &t,
-                                    ("enum_tag_group_open", &group.label),
-                                    &group.label,
-                                    group.item_indices.len(),
-                                    group.key.is_some(),
-                                    |ui| {
-                                        movement = render_enum_group_list(
+                        // Use the app scroll style (invisible until hovered) like the other
+                        // definition panels; `ScrollStyle::thin` paints its background over the
+                        // right edge of every card.
+                        ScrollArea::vertical()
+                            .id_salt("enum_cards_scroll")
+                            .auto_shrink([false, false])
+                            .show(ui, |ui| {
+                                ui.spacing_mut().item_spacing.y = 0.0;
+                                ui.set_min_width(list_w);
+                                ui.set_max_width(list_w);
+                                if filtered_indices.is_empty() {
+                                    ui.vertical_centered(|ui| {
+                                        ui.add_space(20.0);
+                                        ui.label(RichText::new("No matching enums").color(t.muted));
+                                    });
+                                } else if groups.len() == 1 && groups[0].label.is_empty() {
+                                    if let Some(movement) = render_enum_group_list(
+                                        ui,
+                                        &t,
+                                        EnumGroupSpec {
+                                            enums: draft_enums,
+                                            indices: &groups[0].item_indices,
+                                            scope: "flat",
+                                        },
+                                        &mut app.selected_enum_def,
+                                        &mut state.enum_drag,
+                                        &drag_theme,
+                                        &mut card_rects,
+                                        &mut delete_btn_rects,
+                                        &mut pending_list_action,
+                                        selected_changed,
+                                    ) {
+                                        pending_reorders.push(movement);
+                                    }
+                                } else {
+                                    for group in &groups {
+                                        // Every group owns its drag state; a shared one would let a
+                                        // drag started in one group resolve against another group's rows.
+                                        let grp_drag_id =
+                                            Id::new(("enum_tag_group_drag", &group.label));
+                                        let mut grp_drag = ui.ctx().data_mut(|d| {
+                                            d.get_temp::<DragListState>(grp_drag_id)
+                                                .unwrap_or_default()
+                                        });
+                                        let mut movement: Option<(usize, usize)> = None;
+                                        tag_group_container(
                                             ui,
                                             &t,
-                                            EnumGroupSpec {
-                                                enums: draft_enums,
-                                                indices: &group.item_indices,
-                                                scope: &group.label,
+                                            ("enum_tag_group_open", &group.label),
+                                            &group.label,
+                                            group.item_indices.len(),
+                                            group.key.is_some(),
+                                            |ui| {
+                                                movement = render_enum_group_list(
+                                                    ui,
+                                                    &t,
+                                                    EnumGroupSpec {
+                                                        enums: draft_enums,
+                                                        indices: &group.item_indices,
+                                                        scope: &group.label,
+                                                    },
+                                                    &mut app.selected_enum_def,
+                                                    &mut grp_drag,
+                                                    &drag_theme,
+                                                    &mut card_rects,
+                                                    &mut delete_btn_rects,
+                                                    &mut pending_list_action,
+                                                    selected_changed,
+                                                );
                                             },
-                                            &mut app.selected_enum_def,
-                                            &mut grp_drag,
-                                            &drag_theme,
-                                            &mut card_rects,
-                                            &mut delete_btn_rects,
-                                            &mut pending_list_action,
-                                            selected_changed,
                                         );
-                                    },
-                                );
-                                ui.ctx().data_mut(|d| d.insert_temp(grp_drag_id, grp_drag));
-                                if let Some(movement) = movement {
-                                    pending_reorders.push(movement);
+                                        ui.ctx().data_mut(|d| d.insert_temp(grp_drag_id, grp_drag));
+                                        if let Some(movement) = movement {
+                                            pending_reorders.push(movement);
+                                        }
+                                        ui.add_space(6.0);
+                                    }
                                 }
-                                ui.add_space(6.0);
+                            });
+
+                        state.card_rects.clone_from(&card_rects);
+                        state.delete_btn_rects.clone_from(&delete_btn_rects);
+
+                        for (from, to) in pending_reorders {
+                            if reorder_item(&mut app.enum_draft, from, to) {
+                                app.enum_draft_revision += 1;
+                            }
+                        }
+
+                        if let Some(action) = pending_list_action {
+                            match action {
+                                EnumListAction::Duplicate(id) => {
+                                    if let Some(new_id) = app.duplicate_enum(id) {
+                                        app.selected_enum_def = Some(new_id);
+                                    }
+                                }
+                                EnumListAction::Delete(id) => {
+                                    let (entity_count, field_count) =
+                                        compute_enum_usage(&app.project, id);
+                                    let target_name = app
+                                        .enum_draft
+                                        .iter()
+                                        .find(|e| e.id == id)
+                                        .map(|e| e.name.clone())
+                                        .unwrap_or_default();
+                                    state.pending_delete = Some(DeleteTarget::Enum {
+                                        id,
+                                        name: target_name,
+                                        entity_count,
+                                        field_count,
+                                    });
+                                }
                             }
                         }
                     });
-
-                state.card_rects.clone_from(&card_rects);
-                state.delete_btn_rects.clone_from(&delete_btn_rects);
-
-                for (from, to) in pending_reorders {
-                    if reorder_item(&mut app.enum_draft, from, to) {
-                        app.enum_draft_revision += 1;
-                    }
-                }
-
-                if let Some(action) = pending_list_action {
-                    match action {
-                        EnumListAction::Duplicate(id) => {
-                            if let Some(new_id) = app.duplicate_enum(id) {
-                                app.selected_enum_def = Some(new_id);
-                            }
-                        }
-                        EnumListAction::Delete(id) => {
-                            let (entity_count, field_count) = compute_enum_usage(&app.project, id);
-                            let target_name = app
-                                .enum_draft
-                                .iter()
-                                .find(|e| e.id == id)
-                                .map(|e| e.name.clone())
-                                .unwrap_or_default();
-                            state.pending_delete = Some(DeleteTarget::Enum {
-                                id,
-                                name: target_name,
-                                entity_count,
-                                field_count,
-                            });
-                        }
-                    }
-                }
-            });
                 });
-        });
+        },
+    );
 }
 
 /// Read-only inputs for one tag group of enum cards.

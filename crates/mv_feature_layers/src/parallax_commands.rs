@@ -16,9 +16,10 @@ fn ensure_parallax_vec(
         .level_mut(level_id)
         .ok_or(CoreError::LevelNotFound(level_id))?;
     if level.layer(layer_def_id).is_none() {
-        level
-            .layers
-            .push(LayerInstance::new(layer_def_id, LayerData::Parallax(Vec::new())));
+        level.layers.push(LayerInstance::new(
+            layer_def_id,
+            LayerData::Parallax(Vec::new()),
+        ));
     }
     let inst = level
         .layers
@@ -65,7 +66,11 @@ impl Command for AddParallaxItemCommand {
 
     fn revert(&mut self, p: &mut Project) {
         if let Some(level) = p.level_mut(self.level_id) {
-            if let Some(inst) = level.layers.iter_mut().find(|l| l.def_id == self.layer_def_id) {
+            if let Some(inst) = level
+                .layers
+                .iter_mut()
+                .find(|l| l.def_id == self.layer_def_id)
+            {
                 if let LayerData::Parallax(items) = &mut inst.data {
                     if let Some(idx) = self.inserted_index.take() {
                         if idx < items.len() {
@@ -131,7 +136,10 @@ impl Command for UpdateParallaxItemCommand {
     fn revert(&mut self, p: &mut Project) {
         if let Some(prev) = self.previous.take() {
             if let Some(level) = p.level_mut(self.level_id) {
-                if let Some(inst) = level.layers.iter_mut().find(|l| l.def_id == self.layer_def_id)
+                if let Some(inst) = level
+                    .layers
+                    .iter_mut()
+                    .find(|l| l.def_id == self.layer_def_id)
                 {
                     if let LayerData::Parallax(items) = &mut inst.data {
                         if let Some(slot) = items.iter_mut().find(|it| it.id == prev.id) {
@@ -345,9 +353,7 @@ impl InsertParallaxItemsCommand {
 impl Command for InsertParallaxItemsCommand {
     fn apply(&mut self, p: &mut Project) -> Result<(), CoreError> {
         let dest = ensure_parallax_vec(p, self.level_id, self.layer_def_id)?;
-        let at = self
-            .insert_index
-            .map_or(dest.len(), |i| i.min(dest.len()));
+        let at = self.insert_index.map_or(dest.len(), |i| i.min(dest.len()));
         self.inserted_ids = self.items.iter().map(|it| it.id).collect();
         for (offset, item) in self.items.iter().cloned().enumerate() {
             dest.insert(at + offset, item);
@@ -357,7 +363,11 @@ impl Command for InsertParallaxItemsCommand {
 
     fn revert(&mut self, p: &mut Project) {
         if let Some(level) = p.level_mut(self.level_id) {
-            if let Some(inst) = level.layers.iter_mut().find(|l| l.def_id == self.layer_def_id) {
+            if let Some(inst) = level
+                .layers
+                .iter_mut()
+                .find(|l| l.def_id == self.layer_def_id)
+            {
                 if let LayerData::Parallax(dest) = &mut inst.data {
                     dest.retain(|it| !self.inserted_ids.contains(&it.id));
                 }
@@ -427,7 +437,9 @@ mod tests {
         let mut reorder = ReorderParallaxItemsCommand::new(lid, def_id, vec![2, 1]);
         reorder.apply(&mut p).expect("reorder");
 
-        if let Some(LayerData::Parallax(items)) = p.level(lid).and_then(|l| l.layer(def_id)).map(|i| &i.data) {
+        if let Some(LayerData::Parallax(items)) =
+            p.level(lid).and_then(|l| l.layer(def_id)).map(|i| &i.data)
+        {
             assert_eq!(items.iter().map(|i| i.id).collect::<Vec<_>>(), vec![2, 1]);
             assert_eq!(items[1].speed, Vec2::new(0.1, 0.0));
         } else {
@@ -442,7 +454,9 @@ mod tests {
         add_b.revert(&mut p);
         add_a.revert(&mut p);
 
-        if let Some(LayerData::Parallax(items)) = p.level(lid).and_then(|l| l.layer(def_id)).map(|i| &i.data) {
+        if let Some(LayerData::Parallax(items)) =
+            p.level(lid).and_then(|l| l.layer(def_id)).map(|i| &i.data)
+        {
             assert!(items.is_empty());
         } else {
             panic!("expected empty parallax data");

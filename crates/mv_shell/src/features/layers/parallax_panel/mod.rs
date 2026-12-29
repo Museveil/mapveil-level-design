@@ -215,8 +215,7 @@ pub fn render_parallax_panel(ui: &mut Ui, cx: &mut EditorCtx, layer_def: &LayerD
                                 RowAction::Select => {
                                     if ctrl_down {
                                         let mut next = selected_ids.clone();
-                                        if let Some(pos) =
-                                            next.iter().position(|&id| id == item.id)
+                                        if let Some(pos) = next.iter().position(|&id| id == item.id)
                                         {
                                             next.remove(pos);
                                         } else {
@@ -251,8 +250,7 @@ pub fn render_parallax_panel(ui: &mut Ui, cx: &mut EditorCtx, layer_def: &LayerD
                     },
                 );
                 // Header drop zone for moving items across groups.
-                let header_rect =
-                    Rect::from_min_size(header_top, vec2(content_w, 26.0));
+                let header_rect = Rect::from_min_size(header_top, vec2(content_w, 26.0));
                 group_rects.push((group_key.clone(), header_rect));
                 ui.add_space(4.0);
             }
@@ -266,16 +264,14 @@ pub fn render_parallax_panel(ui: &mut Ui, cx: &mut EditorCtx, layer_def: &LayerD
     let mut reorder_cmd = None;
     if let Some(drag_id) = dragging_id {
         let pointer = ui.input(|i| i.pointer.interact_pos());
-        let target = pointer.and_then(|p| compute_drop_target(p, drag_id, &item_rects, &group_rects));
+        let target =
+            pointer.and_then(|p| compute_drop_target(p, drag_id, &item_rects, &group_rects));
         if let Some(ref tgt) = target {
             let p = ui.painter();
             match tgt {
                 ParallaxDropTarget::BeforeItem(tid) => {
                     if let Some((_, r)) = item_rects.iter().find(|(id, _)| id == tid) {
-                        p.line_segment(
-                            [r.left_top(), r.right_top()],
-                            Stroke::new(2.0, t.accent),
-                        );
+                        p.line_segment([r.left_top(), r.right_top()], Stroke::new(2.0, t.accent));
                     }
                 }
                 ParallaxDropTarget::AfterItem(tid) => {
@@ -300,8 +296,7 @@ pub fn render_parallax_panel(ui: &mut Ui, cx: &mut EditorCtx, layer_def: &LayerD
         }
         if ui.input(|i| i.pointer.any_released()) {
             if let Some(tgt) = target {
-                reorder_cmd =
-                    build_reorder_command(level_id, layer_def.id, &items, drag_id, tgt);
+                reorder_cmd = build_reorder_command(level_id, layer_def.id, &items, drag_id, tgt);
             }
             dragging_id = None;
         }
@@ -408,7 +403,11 @@ pub fn render_parallax_panel(ui: &mut Ui, cx: &mut EditorCtx, layer_def: &LayerD
                 closed = true;
             }
         }
-        ctx_menu = if closed { None } else { Some((menu_item_id, pos)) };
+        ctx_menu = if closed {
+            None
+        } else {
+            Some((menu_item_id, pos))
+        };
     }
     ui.data_mut(|d| d.insert_temp(ctx_menu_id, ctx_menu));
 

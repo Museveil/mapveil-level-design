@@ -1,17 +1,16 @@
 //! Persisted Asset Explorer UI preferences and per-project collapse state.
 
-use std::collections::BTreeSet;
+use super::{existing_dir_nodes, AssetNode};
 use egui::{Context, Id};
 use egui_ltreeview::TreeViewState;
 use mv_core::project::Project;
 use serde::{Deserialize, Serialize};
-use super::{existing_dir_nodes, AssetNode};
+use std::collections::BTreeSet;
 
 /// Stable egui data key for the persisted explorer view preferences.
 pub const PREFERENCES_ID: &str = "mapveil.asset_explorer.preferences";
 /// Stable egui data key prefix for per-project expand/collapse state.
 pub const PROJECT_STATE_ID_PREFIX: &str = "mapveil.asset_explorer.project_state";
-
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum ExplorerView {
@@ -58,14 +57,18 @@ pub fn project_state_id(project: &Project) -> Id {
 
 /// Loads explorer config synced from `AppPreferences::asset_explorer`.
 pub fn load_explorer_config(ctx: &Context) -> mv_io::AssetExplorerPreferences {
-    ctx.data(|data| data.get_temp::<mv_io::AssetExplorerPreferences>(Id::new("mapveil.asset_explorer.config")))
-        .unwrap_or_default()
+    ctx.data(|data| {
+        data.get_temp::<mv_io::AssetExplorerPreferences>(Id::new("mapveil.asset_explorer.config"))
+    })
+    .unwrap_or_default()
 }
 
 /// Loads explorer preferences from egui persisted data, falling back to
 /// `AppPreferences::asset_explorer` defaults when no panel state is saved yet.
 pub fn load_preferences(ctx: &Context) -> ExplorerPreferences {
-    if let Some(saved) = ctx.data_mut(|data| data.get_persisted::<ExplorerPreferences>(preferences_id())) {
+    if let Some(saved) =
+        ctx.data_mut(|data| data.get_persisted::<ExplorerPreferences>(preferences_id()))
+    {
         return saved;
     }
     let cfg = load_explorer_config(ctx);

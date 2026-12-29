@@ -63,10 +63,9 @@ pub fn render_attributes(
                     let mut style = FieldStyle::default()
                         .with_hint("Identifier")
                         .with_outline(true);
-                    let err_msg =
-                        validate_identifier(&name_text, &other_names, Some(&cur_name))
-                            .err()
-                            .map(|e| e.to_string());
+                    let err_msg = validate_identifier(&name_text, &other_names, Some(&cur_name))
+                        .err()
+                        .map(|e| e.to_string());
                     if let Some(ref msg) = err_msg {
                         style = style.with_error(msg);
                     }
@@ -86,8 +85,7 @@ pub fn render_attributes(
                             .data_mut(|d| d.insert_temp(buf_id, name_text.clone()));
                     }
                     if resp.cancelled {
-                        ui.ctx()
-                            .data_mut(|d| d.insert_temp(buf_id, cur_name));
+                        ui.ctx().data_mut(|d| d.insert_temp(buf_id, cur_name));
                     } else if resp.committed {
                         let normalized = normalize_identifier(&name_text);
                         if validate_identifier(&normalized, &other_names, Some(&cur_name)).is_ok() {
@@ -95,11 +93,9 @@ pub fn render_attributes(
                                 app.enum_draft[enum_idx].name = normalized.clone();
                                 app.enum_draft_revision += 1;
                             }
-                            ui.ctx()
-                                .data_mut(|d| d.insert_temp(buf_id, normalized));
+                            ui.ctx().data_mut(|d| d.insert_temp(buf_id, normalized));
                         } else {
-                            ui.ctx()
-                                .data_mut(|d| d.insert_temp(buf_id, cur_name));
+                            ui.ctx().data_mut(|d| d.insert_temp(buf_id, cur_name));
                         }
                     }
 

@@ -149,7 +149,6 @@ pub(super) struct PaletteItem {
     pub(super) target: PaletteTarget,
 }
 
-
 /// Renders the centered floating quick-search palette when open.
 pub fn render_search_palette(app: &mut ShellApp, ctx: &egui::Context) {
     if !app.search_palette.open {
@@ -166,8 +165,11 @@ pub fn render_search_palette(app: &mut ShellApp, ctx: &egui::Context) {
         .fixed_pos(screen.min)
         .show(ctx, |ui| {
             let (rect, resp) = ui.allocate_exact_size(screen.size(), Sense::click());
-            ui.painter()
-                .rect_filled(rect, CornerRadius::ZERO, egui::Color32::from_black_alpha(110));
+            ui.painter().rect_filled(
+                rect,
+                CornerRadius::ZERO,
+                egui::Color32::from_black_alpha(110),
+            );
             resp
         })
         .inner;
@@ -239,8 +241,16 @@ pub fn render_search_palette(app: &mut ShellApp, ctx: &egui::Context) {
             }
         }
     }
-    let chosen_target = render_palette_modal(app, ctx, &t, screen, group_by_category, &items, &display_indices)
-        .or(enter_target);
+    let chosen_target = render_palette_modal(
+        app,
+        ctx,
+        &t,
+        screen,
+        group_by_category,
+        &items,
+        &display_indices,
+    )
+    .or(enter_target);
 
     if let Some(target) = chosen_target {
         activate_item(app, target);

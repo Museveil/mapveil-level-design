@@ -134,15 +134,13 @@ pub fn render_collision_toolbar(app: &mut ShellApp, ui: &mut Ui, t: &Tokens, til
         let snap_mode = &mut app.tileset_view_state.collision_snap;
         let snap_label = format!("Snap: {}", snap_mode.label());
         egui::ComboBox::from_id_salt("collision_snap_combo")
-            .selected_text(
-                RichText::new(snap_label).size(11.0).color(
-                    if *snap_mode == super::state::CollisionSnapMode::None {
-                        t.muted
-                    } else {
-                        t.ink_strong
-                    },
-                ),
-            )
+            .selected_text(RichText::new(snap_label).size(11.0).color(
+                if *snap_mode == super::state::CollisionSnapMode::None {
+                    t.muted
+                } else {
+                    t.ink_strong
+                },
+            ))
             .width(96.0)
             .show_ui(ui, |ui| {
                 ui.combo_value(

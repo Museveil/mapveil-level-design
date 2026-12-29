@@ -9,8 +9,8 @@ use mv_ui_api::canvas::{CanvasCtx, CanvasTool, LayerHandler, LayerRenderCtx};
 use mv_ui_api::context::EditorCtx;
 use mv_ui_api::inspector::InspectorSection;
 
-pub use crate::canvas_helpers::{neighbor_levels, LevelCanvasState};
 use crate::canvas_helpers::{compute_erased_above_map, render_floating_inspector};
+pub use crate::canvas_helpers::{neighbor_levels, LevelCanvasState};
 use crate::canvas_overlays::{
     render_hover_footprint, render_neighbor_levels, render_parallax_preview_bar,
 };

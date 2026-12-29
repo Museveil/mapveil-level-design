@@ -137,9 +137,11 @@ fn render_single_level_field_row(
                         if ui
                             .add_sized(
                                 [ROW_H, ROW_H],
-                                egui::Button::new(
-                                    mv_canvas::icons::Icon::Reset.rich(ui.ctx(), 13.0, t.ink),
-                                ),
+                                egui::Button::new(mv_canvas::icons::Icon::Reset.rich(
+                                    ui.ctx(),
+                                    13.0,
+                                    t.ink,
+                                )),
                             )
                             .on_hover_text("Reset to default")
                             .clicked()
@@ -175,9 +177,11 @@ fn render_single_level_field_row(
                         if ui
                             .add_sized(
                                 [ROW_H, ROW_H],
-                                egui::Button::new(
-                                    mv_canvas::icons::Icon::Reset.rich(ui.ctx(), 13.0, t.ink),
-                                ),
+                                egui::Button::new(mv_canvas::icons::Icon::Reset.rich(
+                                    ui.ctx(),
+                                    13.0,
+                                    t.ink,
+                                )),
                             )
                             .on_hover_text("Reset to default")
                             .clicked()

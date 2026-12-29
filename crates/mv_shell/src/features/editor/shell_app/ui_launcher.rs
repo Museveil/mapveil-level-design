@@ -81,8 +81,9 @@ impl ShellApp {
                                     )
                                     .clicked()
                                     {
-                                        ui.ctx()
-                                            .send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+                                        ui.ctx().send_viewport_cmd(
+                                            egui::ViewportCommand::Minimized(true),
+                                        );
                                     }
                                 },
                             );

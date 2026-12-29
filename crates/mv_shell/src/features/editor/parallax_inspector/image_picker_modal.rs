@@ -53,11 +53,8 @@ pub(super) fn show_image_collection_picker(
         .fade_in(false)
         .fixed_pos(Pos2::ZERO)
         .show(ctx, |ui| {
-            ui.painter().rect_filled(
-                screen_rect,
-                CornerRadius::ZERO,
-                t.bg.gamma_multiply(0.65),
-            );
+            ui.painter()
+                .rect_filled(screen_rect, CornerRadius::ZERO, t.bg.gamma_multiply(0.65));
         });
 
     let mut event = ImagePickerEvent::None;
@@ -97,21 +94,19 @@ pub(super) fn show_image_collection_picker(
                             ui.horizontal(|ui| {
                                 ui.label(Icon::Image.rich(ui.ctx(), 14.0, t.accent_ink));
                                 ui.label(
-                                    RichText::new(format!(
-                                        "{}  ({})",
-                                        tileset.name,
-                                        images.len()
-                                    ))
-                                    .size(12.0)
-                                    .strong()
-                                    .color(t.ink_strong),
+                                    RichText::new(format!("{}  ({})", tileset.name, images.len()))
+                                        .size(12.0)
+                                        .strong()
+                                        .color(t.ink_strong),
                                 );
                                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                     if ui
                                         .add(
-                                            egui::Button::new(
-                                                Icon::Close.rich(ui.ctx(), 13.0, t.ink),
-                                            )
+                                            egui::Button::new(Icon::Close.rich(
+                                                ui.ctx(),
+                                                13.0,
+                                                t.ink,
+                                            ))
                                             .fill(t.panel)
                                             .stroke(t.hairline())
                                             .corner_radius(CornerRadius::ZERO)
@@ -196,8 +191,7 @@ pub(super) fn show_image_collection_picker(
                                                     CornerRadius::ZERO,
                                                     t.sunken,
                                                 );
-                                                if let Ok(tex) =
-                                                    assets.load_texture(ctx, &img.path)
+                                                if let Ok(tex) = assets.load_texture(ctx, &img.path)
                                                 {
                                                     let uv = Rect::from_min_max(
                                                         Pos2::ZERO,

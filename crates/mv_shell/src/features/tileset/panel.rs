@@ -136,7 +136,9 @@ impl PanelView for CombinedTilesetPanel {
         }
 
         let open_tileset = match active_layer_def.as_ref().map(|l| l.kind) {
-            Some(LayerKind::Entities) | Some(LayerKind::IntGrid) | Some(LayerKind::Parallax) => None,
+            Some(LayerKind::Entities) | Some(LayerKind::IntGrid) | Some(LayerKind::Parallax) => {
+                None
+            }
             Some(LayerKind::Tiles) | Some(LayerKind::Auto) => active_layer_def
                 .as_ref()
                 .and_then(LayerDef::primary_tileset_id)

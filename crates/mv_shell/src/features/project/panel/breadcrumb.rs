@@ -1,16 +1,15 @@
 //! File-explorer-style breadcrumb path bar for ProjectPanel.
 
+use super::super::model::{breadcrumb_path, container_for, AssetNode};
+use super::ProjectPanel;
+use crate::shared::ui::icon_button::{icon_button, IconButtonStyle};
 use egui::{vec2, Align, FontId, Layout, RichText, ScrollArea, Sense, Ui};
 use mv_canvas::icons::{paint_icon, Icon};
 use mv_canvas::theme::{self, Tokens};
 use mv_core::project::Project;
-use crate::shared::ui::icon_button::{icon_button, IconButtonStyle};
-use super::super::model::{breadcrumb_path, container_for, AssetNode};
-use super::ProjectPanel;
 
 impl ProjectPanel {
-    pub(super) 
-fn render_breadcrumb_bar(&mut self, ui: &mut Ui, t: &Tokens, project: &Project) {
+    pub(super) fn render_breadcrumb_bar(&mut self, ui: &mut Ui, t: &Tokens, project: &Project) {
         let current_container = self
             .content_container
             .clone()

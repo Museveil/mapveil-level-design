@@ -240,6 +240,7 @@ fn test_core_model_serde_round_trip() {
                 tile_id: 12,
                 flip_x: true,
                 flip_y: false,
+                rotation: 0,
             }),
         )
         .expect("valid coordinate");

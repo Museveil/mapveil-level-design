@@ -213,7 +213,12 @@ fn default_tint() -> [u8; 4] {
 
 impl ParallaxItem {
     /// Creates a new visible parallax item pointing to `(tileset_id, tile_id)`.
-    pub fn new_image(id: u64, name: impl Into<String>, tileset_id: TilesetDefId, tile_id: u32) -> Self {
+    pub fn new_image(
+        id: u64,
+        name: impl Into<String>,
+        tileset_id: TilesetDefId,
+        tile_id: u32,
+    ) -> Self {
         Self {
             id,
             name: name.into(),
@@ -288,7 +293,9 @@ pub fn compute_repeat_range(
     let safe_span = item_span.max(1.0);
     let start = ((view_min - origin - safe_span) / safe_period).floor() as i32;
     let end = ((view_max - origin) / safe_period).ceil() as i32;
-    let span = end.saturating_sub(start).clamp(0, MAX_PARALLAX_REPEATS_PER_AXIS);
+    let span = end
+        .saturating_sub(start)
+        .clamp(0, MAX_PARALLAX_REPEATS_PER_AXIS);
     (start, start.saturating_add(span))
 }
 
@@ -311,7 +318,10 @@ mod tests {
 
     #[test]
     fn repeat_range_disabled_returns_single_instance() {
-        assert_eq!(compute_repeat_range(false, 0.0, 64.0, 64.0, -500.0, 500.0), (0, 0));
+        assert_eq!(
+            compute_repeat_range(false, 0.0, 64.0, 64.0, -500.0, 500.0),
+            (0, 0)
+        );
     }
 
     #[test]
@@ -343,7 +353,10 @@ mod tests {
         let a = ParallaxItem::new_image(1, "Sky", TilesetDefId(1), 0);
         let b = ParallaxItem::new_layer_tag(2, "Clouds", "bg_far");
         let cloned = assign_fresh_ids(&[a, b], 10);
-        assert_eq!(cloned.iter().map(|i| i.id).collect::<Vec<_>>(), vec![10, 11]);
+        assert_eq!(
+            cloned.iter().map(|i| i.id).collect::<Vec<_>>(),
+            vec![10, 11]
+        );
     }
 
     #[test]

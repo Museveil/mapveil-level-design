@@ -5,18 +5,17 @@ mod prefs;
 
 pub use entity_icon::resolve_entity_tile_icon;
 pub use prefs::{
-    load_explorer_config, load_preferences, load_project_state, preferences_id,
-    project_state_id, store_preferences, store_project_state, ContentMode,
-    ExplorerPreferences, ExplorerView, ProjectExplorerState, PREFERENCES_ID,
-    PROJECT_STATE_ID_PREFIX,
+    load_explorer_config, load_preferences, load_project_state, preferences_id, project_state_id,
+    store_preferences, store_project_state, ContentMode, ExplorerPreferences, ExplorerView,
+    ProjectExplorerState, PREFERENCES_ID, PROJECT_STATE_ID_PREFIX,
 };
 
+use crate::shared::file_icons;
 use egui::ImageSource;
 use mv_core::command::DocKind;
 use mv_core::id::{EntityDefId, EnumDefId, FieldDefId, LayerDefId, LevelId, TilesetDefId, WorldId};
 use mv_core::project::Project;
 use serde::{Deserialize, Serialize};
-use crate::shared::file_icons;
 
 /// Top-level asset category shown under the project root.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]

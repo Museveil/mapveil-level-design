@@ -81,7 +81,10 @@ pub struct StackTileOverlayCommand {
 }
 
 impl mv_core::command::Command for StackTileOverlayCommand {
-    fn apply(&mut self, p: &mut mv_core::project::Project) -> Result<(), mv_core::error::CoreError> {
+    fn apply(
+        &mut self,
+        p: &mut mv_core::project::Project,
+    ) -> Result<(), mv_core::error::CoreError> {
         let lvl = p
             .level_mut(self.level_id)
             .ok_or(mv_core::error::CoreError::LevelNotFound(self.level_id))?;

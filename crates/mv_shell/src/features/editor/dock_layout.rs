@@ -207,14 +207,26 @@ impl ShellDockLayout {
             self.bottom.remove_panel(id);
         }
         match (location, target) {
-            (DockSlotLocation::Left, DockDropTarget::Tab { group_idx, tab_index }) => {
+            (
+                DockSlotLocation::Left,
+                DockDropTarget::Tab {
+                    group_idx,
+                    tab_index,
+                },
+            ) => {
                 self.left
                     .insert_panel_in_group(id.clone(), group_idx, tab_index);
             }
             (DockSlotLocation::Left, DockDropTarget::NewGroup { group_idx }) => {
                 self.left.insert_panel_as_new_group(id.clone(), group_idx);
             }
-            (DockSlotLocation::Right, DockDropTarget::Tab { group_idx, tab_index }) => {
+            (
+                DockSlotLocation::Right,
+                DockDropTarget::Tab {
+                    group_idx,
+                    tab_index,
+                },
+            ) => {
                 self.right
                     .insert_panel_in_group(id.clone(), group_idx, tab_index);
             }

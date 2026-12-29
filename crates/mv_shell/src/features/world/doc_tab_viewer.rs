@@ -556,20 +556,48 @@ mod tests {
 
         let mut dirty = HashSet::new();
         dirty.insert(DocKind::World(WorldId(1)));
-        assert!(is_doc_tab_dirty(&project, &DocKind::World(WorldId(1)), &dirty));
-        assert!(!is_doc_tab_dirty(&project, &DocKind::World(WorldId(2)), &dirty));
-        assert!(!is_doc_tab_dirty(&project, &DocKind::Level(LevelId(2)), &dirty));
+        assert!(is_doc_tab_dirty(
+            &project,
+            &DocKind::World(WorldId(1)),
+            &dirty
+        ));
+        assert!(!is_doc_tab_dirty(
+            &project,
+            &DocKind::World(WorldId(2)),
+            &dirty
+        ));
+        assert!(!is_doc_tab_dirty(
+            &project,
+            &DocKind::Level(LevelId(2)),
+            &dirty
+        ));
 
         dirty.clear();
         dirty.insert(DocKind::Level(LevelId(1)));
-        assert!(is_doc_tab_dirty(&project, &DocKind::Level(LevelId(1)), &dirty));
+        assert!(is_doc_tab_dirty(
+            &project,
+            &DocKind::Level(LevelId(1)),
+            &dirty
+        ));
         assert!(is_doc_tab_dirty(
             &project,
             &DocKind::IsolatedLevel(LevelId(1)),
             &dirty
         ));
-        assert!(is_doc_tab_dirty(&project, &DocKind::World(WorldId(1)), &dirty));
-        assert!(!is_doc_tab_dirty(&project, &DocKind::Level(LevelId(3)), &dirty));
-        assert!(!is_doc_tab_dirty(&project, &DocKind::World(WorldId(2)), &dirty));
+        assert!(is_doc_tab_dirty(
+            &project,
+            &DocKind::World(WorldId(1)),
+            &dirty
+        ));
+        assert!(!is_doc_tab_dirty(
+            &project,
+            &DocKind::Level(LevelId(3)),
+            &dirty
+        ));
+        assert!(!is_doc_tab_dirty(
+            &project,
+            &DocKind::World(WorldId(2)),
+            &dirty
+        ));
     }
 }

@@ -1,9 +1,9 @@
 //! World drag-and-drop reorder logic for the Asset Explorer tree.
 
+use super::super::model::{AssetCategory, AssetNode};
 use egui_ltreeview::{DirPosition, DragAndDrop};
 use mv_core::id::WorldId;
 use mv_core::project::Project;
-use super::super::model::{AssetCategory, AssetNode};
 
 /// Source input accepted by [`compute_world_reorder`].
 pub trait AssetNodeSource {
@@ -123,7 +123,9 @@ pub fn compute_world_reorder(
     }
 }
 
-pub(super) 
-fn world_order_for_drag(project: &Project, drag: &DragAndDrop<AssetNode>) -> Option<Vec<WorldId>> {
+pub(super) fn world_order_for_drag(
+    project: &Project,
+    drag: &DragAndDrop<AssetNode>,
+) -> Option<Vec<WorldId>> {
     compute_world_reorder(project, &drag.source, &drag.target, &drag.position)
 }

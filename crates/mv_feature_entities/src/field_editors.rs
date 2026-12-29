@@ -575,9 +575,8 @@ pub fn field_value_editor(
                 |ui: &mut Ui, current: Option<EntityId>, out: &mut FieldEditorResponse| {
                     let t = Tokens::get(ui.ctx());
                     if ctx.can_pick_canvas {
-                        let pick_btn =
-                            egui::Button::new(Icon::Picker.rich(ui.ctx(), 13.0, t.ink))
-                                .min_size(vec2(26.0, 24.0));
+                        let pick_btn = egui::Button::new(Icon::Picker.rich(ui.ctx(), 13.0, t.ink))
+                            .min_size(vec2(26.0, 24.0));
                         if ui
                             .add(pick_btn)
                             .on_hover_text("Pick target entity on canvas")
@@ -587,9 +586,8 @@ pub fn field_value_editor(
                         }
                     }
                     if let Some(target_id) = current {
-                        let go_btn =
-                            egui::Button::new(Icon::MapPin.rich(ui.ctx(), 13.0, t.ink))
-                                .min_size(vec2(26.0, 24.0));
+                        let go_btn = egui::Button::new(Icon::MapPin.rich(ui.ctx(), 13.0, t.ink))
+                            .min_size(vec2(26.0, 24.0));
                         if ui
                             .add(go_btn)
                             .on_hover_text("Select referenced entity")

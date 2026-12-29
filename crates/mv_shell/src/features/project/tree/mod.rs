@@ -6,15 +6,19 @@ mod row;
 pub use reorder::{compute_world_reorder, AssetNodeRef, AssetNodeSource, DirPositionRef};
 pub use row::WORLD_ROW_CONTROL_H;
 
+use super::model::{AssetCategory, AssetNode};
 use egui::{pos2, CornerRadius, Id, Pos2, Rect, Stroke, Ui};
-use egui_ltreeview::{Action, NodeBuilder, RowLayout, IndentHintStyle, TreeView, TreeViewBuilder, TreeViewState};
+use egui_ltreeview::{
+    Action, IndentHintStyle, NodeBuilder, RowLayout, TreeView, TreeViewBuilder, TreeViewState,
+};
 use mv_canvas::theme::{self, Tokens};
 use mv_core::id::WorldId;
 use mv_core::project::Project;
 use mv_ui_api::AssetService;
-use super::model::{AssetCategory, AssetNode};
 use reorder::world_order_for_drag;
-use row::{paint_closer, paint_node_icon, render_category_label, render_simple_label, render_world_label};
+use row::{
+    paint_closer, paint_node_icon, render_category_label, render_simple_label, render_world_label,
+};
 
 /// Result of rendering the asset tree for the current frame.
 #[derive(Debug, Default)]
@@ -30,7 +34,6 @@ pub struct TreeRenderOutcome {
     /// Rendered node hit rectangles for secondary-click context menus.
     pub node_rows: Vec<(AssetNode, Rect)>,
 }
-
 
 #[allow(clippy::too_many_arguments)]
 fn build_node(

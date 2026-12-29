@@ -57,7 +57,10 @@ pub fn handle_drag_and_drop(app: &mut ShellApp, ui: &mut Ui, geometry: &DockGeom
     }
 }
 
-fn drop_target(geometry: &DockGeometry, pointer: Pos2) -> Option<(DockSlotLocation, DockDropTarget)> {
+fn drop_target(
+    geometry: &DockGeometry,
+    pointer: Pos2,
+) -> Option<(DockSlotLocation, DockDropTarget)> {
     geometry.iter().find_map(|(location, slot)| {
         if !slot.slot_rect.contains(pointer) {
             return None;
@@ -67,7 +70,11 @@ fn drop_target(geometry: &DockGeometry, pointer: Pos2) -> Option<(DockSlotLocati
                 location,
                 DockDropTarget::Tab {
                     group_idx: 0,
-                    tab_index: insertion_index_in_tabs(&slot.tab_strip_rect, &slot.tab_rects, pointer),
+                    tab_index: insertion_index_in_tabs(
+                        &slot.tab_strip_rect,
+                        &slot.tab_rects,
+                        pointer,
+                    ),
                 },
             ));
         }
@@ -93,7 +100,11 @@ fn drop_target(geometry: &DockGeometry, pointer: Pos2) -> Option<(DockSlotLocati
                 location,
                 DockDropTarget::Tab {
                     group_idx,
-                    tab_index: insertion_index_in_tabs(&grp.tab_strip_rect, &grp.tab_rects, pointer),
+                    tab_index: insertion_index_in_tabs(
+                        &grp.tab_strip_rect,
+                        &grp.tab_rects,
+                        pointer,
+                    ),
                 },
             ));
         }
@@ -124,7 +135,11 @@ fn drop_target(geometry: &DockGeometry, pointer: Pos2) -> Option<(DockSlotLocati
     })
 }
 
-fn insertion_index_in_tabs(tab_strip_rect: &Rect, tab_rects: &[(PanelId, Rect)], pointer: Pos2) -> usize {
+fn insertion_index_in_tabs(
+    tab_strip_rect: &Rect,
+    tab_rects: &[(PanelId, Rect)],
+    pointer: Pos2,
+) -> usize {
     if !tab_strip_rect.y_range().contains(pointer.y) {
         return tab_rects.len();
     }
@@ -195,7 +210,11 @@ fn paint_drop_indicator(ui: &Ui, slot: &DockSlotGeometry, target: DockDropTarget
                 .groups
                 .get(group_idx)
                 .map(|g| (g.rect, g.tab_strip_rect, g.tab_rects.as_slice()))
-                .unwrap_or((slot.slot_rect, slot.tab_strip_rect, slot.tab_rects.as_slice()));
+                .unwrap_or((
+                    slot.slot_rect,
+                    slot.tab_strip_rect,
+                    slot.tab_rects.as_slice(),
+                ));
 
             painter.rect(
                 area_rect.shrink(1.0),
@@ -248,11 +267,7 @@ fn paint_drop_indicator(ui: &Ui, slot: &DockSlotGeometry, target: DockDropTarget
                 Stroke::new(1.5, t.accent),
                 StrokeKind::Inside,
             );
-            painter.hline(
-                preview_rect.x_range(),
-                split_y,
-                Stroke::new(2.0, t.accent),
-            );
+            painter.hline(preview_rect.x_range(), split_y, Stroke::new(2.0, t.accent));
         }
     }
 }

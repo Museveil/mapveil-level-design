@@ -5,7 +5,12 @@
 mod card;
 mod drag;
 
-use egui::{vec2, CornerRadius, CursorIcon, FontId, Frame, Id, LayerId, Margin, Order, Pos2, Rect, RichText, ScrollArea, Stroke, StrokeKind, TextEdit, Ui};
+use card::render_layer_card;
+use drag::{build_reorder_command, compute_drop_target, LayerDropTarget};
+use egui::{
+    vec2, CornerRadius, CursorIcon, FontId, Frame, Id, LayerId, Margin, Order, Pos2, Rect,
+    RichText, ScrollArea, Stroke, StrokeKind, TextEdit, Ui,
+};
 use mv_canvas::icons::Icon;
 use mv_canvas::theme::{self, Tokens};
 use mv_canvas::widgets::{collapsible_group, hline};
@@ -16,8 +21,6 @@ use mv_core::level::Level;
 use mv_ui_api::context::EditorCtx;
 use mv_ui_api::events::EditorEvent;
 use mv_ui_api::view::{PanelId, PanelView};
-use card::render_layer_card;
-use drag::{build_reorder_command, compute_drop_target, LayerDropTarget};
 
 /// Deferred actions emitted during UI traversal to prevent borrow conflicts with `cx.project()`.
 #[derive(Default)]
@@ -35,8 +38,6 @@ impl ActionQueue {
         self.events.push(event);
     }
 }
-
-/// Drop target computed while dragging a layer item.
 
 /// Dockable panel view for inspecting, selecting, and reordering the layers of a level.
 #[derive(Default)]
@@ -167,7 +168,10 @@ impl PanelView for LayersPanel {
         let mut group_names: Vec<String> = Vec::new();
         for def in &filtered_layers {
             if let Some(g) = effective_group(def, level_opt) {
-                if !group_names.iter().any(|existing| existing.eq_ignore_ascii_case(g)) {
+                if !group_names
+                    .iter()
+                    .any(|existing| existing.eq_ignore_ascii_case(g))
+                {
                     group_names.push(g.to_string());
                 }
             }
@@ -258,7 +262,10 @@ impl PanelView for LayersPanel {
                         group_geoms.push((
                             tag.clone(),
                             first_member,
-                            Rect::from_min_size(Pos2::new(ui.cursor().min.x, hdr_top), vec2(width, 28.0)),
+                            Rect::from_min_size(
+                                Pos2::new(ui.cursor().min.x, hdr_top),
+                                vec2(width, 28.0),
+                            ),
                         ));
                         collapsible_group(
                             ui,
@@ -362,9 +369,11 @@ impl PanelView for LayersPanel {
                             drag_id,
                             &ordered_ids,
                             target,
-                            project.defs.layer(drag_id).zip(Some(level_opt)).and_then(
-                                |(d, lo)| effective_group(d, lo).map(str::to_string),
-                            ),
+                            project
+                                .defs
+                                .layer(drag_id)
+                                .zip(Some(level_opt))
+                                .and_then(|(d, lo)| effective_group(d, lo).map(str::to_string)),
                         );
                         actions.exec(cmd);
                     }

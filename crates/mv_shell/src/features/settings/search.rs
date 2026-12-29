@@ -53,10 +53,7 @@ pub fn render_search_section(app: &mut ShellApp, ui: &mut Ui, t: &Tokens) {
             ui.horizontal(|ui| {
                 card_label(ui, "Max Results", t);
                 let mut max_r = app.preferences.search.max_results.clamp(10, 200) as u32;
-                if ui
-                    .add(DragValue::new(&mut max_r).range(10..=200))
-                    .changed()
-                {
+                if ui.add(DragValue::new(&mut max_r).range(10..=200)).changed() {
                     app.preferences.search.max_results = max_r as usize;
                     changed = true;
                 }

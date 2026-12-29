@@ -129,14 +129,10 @@ pub(super) fn render_item_row(
         Sense::click(),
     );
     if matches!(action, RowAction::None) && resp.clicked() {
-        let on_handle = drag_rect.is_some_and(|r| {
-            resp.interact_pointer_pos()
-                .is_some_and(|p| r.contains(p))
-        });
-        let on_eye = eye_rect.is_some_and(|r| {
-            resp.interact_pointer_pos()
-                .is_some_and(|p| r.contains(p))
-        });
+        let on_handle =
+            drag_rect.is_some_and(|r| resp.interact_pointer_pos().is_some_and(|p| r.contains(p)));
+        let on_eye =
+            eye_rect.is_some_and(|r| resp.interact_pointer_pos().is_some_and(|p| r.contains(p)));
         if !on_handle && !on_eye {
             action = RowAction::Select;
         }
@@ -158,10 +154,13 @@ fn render_source_badge(ui: &mut Ui, t: &Tokens, icon: Icon, base_color: Color32,
     };
     let border = if dimmed { t.faint } else { base_color };
     let fg = if dimmed { t.faint } else { base_color };
-    ui.painter()
-        .rect_filled(rect, CornerRadius::same(2), bg);
-    ui.painter()
-        .rect_stroke(rect, CornerRadius::same(2), Stroke::new(1.0, border), StrokeKind::Inside);
+    ui.painter().rect_filled(rect, CornerRadius::same(2), bg);
+    ui.painter().rect_stroke(
+        rect,
+        CornerRadius::same(2),
+        Stroke::new(1.0, border),
+        StrokeKind::Inside,
+    );
     paint_icon(ui.painter(), rect.center(), icon, 13.0, fg);
 }
 

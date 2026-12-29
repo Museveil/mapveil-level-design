@@ -215,12 +215,7 @@ pub fn render_world_canvas(
 }
 
 /// Keeps `EntityRef` pick mode visible and cancellable while browsing World mode.
-fn render_entity_ref_pick_banner(
-    ui: &mut egui::Ui,
-    rect: Rect,
-    cx: &mut EditorCtx,
-    t: &Tokens,
-) {
+fn render_entity_ref_pick_banner(ui: &mut egui::Ui, rect: Rect, cx: &mut EditorCtx, t: &Tokens) {
     let Some(mv_ui_api::session::CanvasPickMode::EntityRef {
         level_id: src_lvl_id,
         entity_id: src_ent_id,
@@ -275,11 +270,10 @@ fn render_entity_ref_pick_banner(
                             mv_core::fields::AllowedRefs::OnlySpecificEntity => {
                                 f.allowed_refs_entity_id == Some(e.def_id)
                             }
-                            mv_core::fields::AllowedRefs::OnlyTags => {
-                                f.allowed_ref_tags.iter().any(|tag| {
-                                    tdef.tags.iter().any(|tg| tg.eq_ignore_ascii_case(tag))
-                                })
-                            }
+                            mv_core::fields::AllowedRefs::OnlyTags => f
+                                .allowed_ref_tags
+                                .iter()
+                                .any(|tag| tdef.tags.iter().any(|tg| tg.eq_ignore_ascii_case(tag))),
                         },
                     }
                 })

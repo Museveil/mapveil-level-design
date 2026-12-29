@@ -52,10 +52,7 @@ impl CreateProjectForm {
         if let Some(raw) = recent_path {
             let p = Path::new(raw);
             // Recent entries look like `<projects_dir>/<project_name>/project.mvproj`.
-            let candidate = p
-                .parent()
-                .and_then(Path::parent)
-                .or_else(|| p.parent());
+            let candidate = p.parent().and_then(Path::parent).or_else(|| p.parent());
             if let Some(dir) = candidate {
                 self.location = dir.display().to_string();
             }
@@ -140,7 +137,8 @@ pub fn render_create_project_view(app: &mut ShellApp, ui: &mut Ui) {
         match &sidebar_tex {
             Some(tex) => {
                 let uv = cover_uv(tex.size_vec2(), banner_rect);
-                ui.painter().image(tex.id(), banner_rect, uv, Color32::WHITE);
+                ui.painter()
+                    .image(tex.id(), banner_rect, uv, Color32::WHITE);
             }
             None => {
                 ui.painter()
@@ -286,8 +284,7 @@ pub fn render_create_project_view(app: &mut ShellApp, ui: &mut Ui) {
                         ui.horizontal_wrapped(|ui| {
                             ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
                             for sz in [8_u32, 16, 24, 32] {
-                                let active = app.launcher.create_form.grid_size
-                                    == UVec2::splat(sz);
+                                let active = app.launcher.create_form.grid_size == UVec2::splat(sz);
                                 let (fill, fg, stroke) = if active {
                                     (t.accent, t.bg, Stroke::new(1.0, t.accent))
                                 } else {

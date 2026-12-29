@@ -190,7 +190,11 @@ mod tests {
 
         let top = resolve_animated_tile_in_atlas(&ctx, &ts, 0, 8, 5, 10);
         let bot = resolve_animated_tile_in_atlas(&ctx, &ts, 8, 8, 5, 11);
-        assert_eq!(bot, top + 8, "bottom sub-tile must stay on the same frame as top");
+        assert_eq!(
+            bot,
+            top + 8,
+            "bottom sub-tile must stay on the same frame as top"
+        );
     }
 
     #[test]

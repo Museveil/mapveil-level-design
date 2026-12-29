@@ -1,8 +1,8 @@
 //! Drag-and-drop hit testing and reorder command builder for LayersPanel.
 
+use crate::commands::ReorderLevelLayersCommand;
 use egui::{Pos2, Rect};
 use mv_core::id::LayerDefId;
-use crate::commands::ReorderLevelLayersCommand;
 
 #[derive(Debug, Clone, PartialEq)]
 pub(super) enum LayerDropTarget {
@@ -22,10 +22,7 @@ pub(super) enum LayerDropTarget {
     },
 }
 
-/// Dockable panel view for inspecting, selecting, and reordering the layers of a level.
-
-pub(super) 
-fn compute_drop_target(
+pub(super) fn compute_drop_target(
     pointer: Pos2,
     drag_id: LayerDefId,
     card_geoms: &[(LayerDefId, Rect, Option<String>)],
@@ -60,8 +57,7 @@ fn compute_drop_target(
     None
 }
 
-pub(super) 
-fn build_reorder_command(
+pub(super) fn build_reorder_command(
     level_id: mv_core::id::LevelId,
     drag_id: LayerDefId,
     ordered_ids: &[LayerDefId],

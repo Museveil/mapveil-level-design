@@ -65,9 +65,7 @@ pub(super) fn render_animation_dock_slot(
                                 })
                                 .unwrap_or(0);
                             let anim = TileAnimationDef::new(candidate_id);
-                            commands.push(Box::new(SetTileAnimationCommand::new(
-                                tileset.id, anim,
-                            )));
+                            commands.push(Box::new(SetTileAnimationCommand::new(tileset.id, anim)));
                             state.selected_animation_anchor = Some(candidate_id);
                         }
                     });

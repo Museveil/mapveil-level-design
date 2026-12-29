@@ -325,10 +325,12 @@ pub(crate) fn render_parallax_preview_bar(
                     };
                     if ui
                         .add(
-                            egui::Button::new(egui::RichText::new(mode_lbl).size(11.0).color(mode_fg))
-                                .fill(mode_bg)
-                                .stroke(mode_stroke)
-                                .corner_radius(egui::CornerRadius::ZERO),
+                            egui::Button::new(
+                                egui::RichText::new(mode_lbl).size(11.0).color(mode_fg),
+                            )
+                            .fill(mode_bg)
+                            .stroke(mode_stroke)
+                            .corner_radius(egui::CornerRadius::ZERO),
                         )
                         .on_hover_text("Toggle Flat vs Parallax preview")
                         .clicked()
@@ -352,9 +354,11 @@ pub(crate) fn render_parallax_preview_bar(
                     }
                     if ui
                         .add(
-                            egui::Button::new(
-                                mv_canvas::icons::Icon::Reset.rich(ui.ctx(), 12.0, t.ink),
-                            )
+                            egui::Button::new(mv_canvas::icons::Icon::Reset.rich(
+                                ui.ctx(),
+                                12.0,
+                                t.ink,
+                            ))
                             .frame(false),
                         )
                         .on_hover_text("Reset Mini Camera to level center")

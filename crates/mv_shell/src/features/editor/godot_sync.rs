@@ -16,8 +16,8 @@ use mv_core::command::DocKind;
 use mv_core::project::Project;
 
 use super::godot_sync_server::{
-    build_tileset_asset_map, detect_lan_ipv4, json_opt_str, json_str, spawn_server,
-    LiveSyncShared, ServerStartParams,
+    build_tileset_asset_map, detect_lan_ipv4, json_opt_str, json_str, spawn_server, LiveSyncShared,
+    ServerStartParams,
 };
 
 /// Default port for Godot Live Sync (NDJSON over TCP).
@@ -164,7 +164,12 @@ impl GodotSyncService {
     }
 
     /// Applies updated network/auth config, restarting the server if `LiveSync` is running.
-    pub fn apply_config(&mut self, next: GodotSyncConfig, project: Option<&Project>, path: Option<&Path>) {
+    pub fn apply_config(
+        &mut self,
+        next: GodotSyncConfig,
+        project: Option<&Project>,
+        path: Option<&Path>,
+    ) {
         let needs_restart = self.mode == EngineSyncMode::LiveSync && self.config != next;
         self.config = next;
         if let Some(p) = path {
@@ -240,12 +245,7 @@ impl GodotSyncService {
     }
 
     /// Broadcasts an in-memory `level_patch` (or `defs_patch`/snapshot) after an editor command.
-    pub fn notify_level_changed(
-        &mut self,
-        project: &Project,
-        label: &str,
-        focus: Option<DocKind>,
-    ) {
+    pub fn notify_level_changed(&mut self, project: &Project, label: &str, focus: Option<DocKind>) {
         if self.mode != EngineSyncMode::LiveSync {
             return;
         }
@@ -267,14 +267,16 @@ impl GodotSyncService {
             if let Ok(mut s) = self.shared.lock() {
                 s.project_name = project.name.clone();
                 s.asset_paths = asset_paths;
-                s.last_snapshot_line =
-                    Some(format!("{{\"type\":\"sync_snapshot\",\"project\":{proj_json}}}\n"));
+                s.last_snapshot_line = Some(format!(
+                    "{{\"type\":\"sync_snapshot\",\"project\":{proj_json}}}\n"
+                ));
             }
         }
 
         if let Some(DocKind::Level(lid)) = focus {
             if let Ok(Some(lvl_json)) = mv_io::serialize_live_level_json(project, lid) {
-                let defs_json = mv_io::serialize_live_defs_json(project).unwrap_or_else(|_| "null".to_string());
+                let defs_json =
+                    mv_io::serialize_live_defs_json(project).unwrap_or_else(|_| "null".to_string());
                 self.send_line(format!(
                     "{{\"type\":\"level_patch\",\"level_id\":{},\"label\":{},\"level\":{lvl_json},\"defs\":{defs_json}}}\n",
                     lid.0,
@@ -413,9 +415,11 @@ mod tests {
         let wid = mv_core::id::WorldId(1);
         let lid = mv_core::id::LevelId(7);
         let mut world = mv_core::world::World::new(wid, "Main");
-        world
-            .levels
-            .push(mv_core::level::Level::new(lid, "Stage1", glam::UVec2::new(320, 180)));
+        world.levels.push(mv_core::level::Level::new(
+            lid,
+            "Stage1",
+            glam::UVec2::new(320, 180),
+        ));
         proj.worlds.push(world);
 
         let mut svc = GodotSyncService::new(0);
@@ -445,7 +449,9 @@ mod tests {
         assert!(hello.contains("\"version\":2"));
         assert!(hello.contains("\"auth_required\":true"));
 
-        stream.write_all(b"{\"type\":\"auth\",\"token\":\"1234\"}\n").expect("auth");
+        stream
+            .write_all(b"{\"type\":\"auth\",\"token\":\"1234\"}\n")
+            .expect("auth");
         let mut auth_ok = String::new();
         reader.read_line(&mut auth_ok).expect("auth_ok");
         assert!(auth_ok.contains("\"auth_ok\""));
@@ -469,7 +475,13 @@ mod tests {
     fn base64_encodes_rfc4648_vectors() {
         assert_eq!(super::super::godot_sync_server::base64_encode(b""), "");
         assert_eq!(super::super::godot_sync_server::base64_encode(b"f"), "Zg==");
-        assert_eq!(super::super::godot_sync_server::base64_encode(b"fo"), "Zm8=");
-        assert_eq!(super::super::godot_sync_server::base64_encode(b"foo"), "Zm9v");
+        assert_eq!(
+            super::super::godot_sync_server::base64_encode(b"fo"),
+            "Zm8="
+        );
+        assert_eq!(
+            super::super::godot_sync_server::base64_encode(b"foo"),
+            "Zm9v"
+        );
     }
 }

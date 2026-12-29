@@ -1,10 +1,9 @@
 //! Project search traversal and ranking.
 
-use crate::layer::LayerData;
-use crate::project::Project;
 use super::scoring::{field_value_text, parse_prefix, score_match};
 use super::{SearchHit, SearchHitKind, SearchOptions, SearchScope};
-
+use crate::layer::LayerData;
+use crate::project::Project;
 
 /// Searches `project` and returns ranked [`SearchHit`] entries.
 pub fn search_project(project: &Project, query: &str, opts: &SearchOptions) -> Vec<SearchHit> {
@@ -37,8 +36,7 @@ pub fn search_project(project: &Project, query: &str, opts: &SearchOptions) -> V
             | SearchScope::LevelsOnly
             | SearchScope::WorldsOnly
     );
-    let include_defs = !entity_only
-        && matches!(scope, SearchScope::All | SearchScope::Definitions);
+    let include_defs = !entity_only && matches!(scope, SearchScope::All | SearchScope::Definitions);
 
     let mut hits = Vec::new();
 
@@ -106,7 +104,10 @@ pub fn search_project(project: &Project, query: &str, opts: &SearchOptions) -> V
                             level_id: level.id,
                         },
                         title: level.name.clone(),
-                        subtitle: format!("{} Â· {}x{}", world.name, level.size_px.x, level.size_px.y),
+                        subtitle: format!(
+                            "{} Â· {}x{}",
+                            world.name, level.size_px.x, level.size_px.y
+                        ),
                         score: score + level_boost,
                     });
                 }
@@ -120,12 +121,14 @@ pub fn search_project(project: &Project, query: &str, opts: &SearchOptions) -> V
                     for ent in entities {
                         let def_opt = project.defs.entity(ent.def_id);
                         let def_name = def_opt.map(|d| d.name.as_str()).unwrap_or("Entity");
-                        let tags = def_opt
-                            .map(|d| d.tags.join(" "))
-                            .unwrap_or_default();
+                        let tags = def_opt.map(|d| d.tags.join(" ")).unwrap_or_default();
                         let mut extra = format!(
                             "entity #{} {} {} {} {}",
-                            ent.id.0, ent.iid.as_str(), tags, level.name, world.name
+                            ent.id.0,
+                            ent.iid.as_str(),
+                            tags,
+                            level.name,
+                            world.name
                         );
                         let mut matched_field: Option<String> = None;
                         if opts.include_field_values {

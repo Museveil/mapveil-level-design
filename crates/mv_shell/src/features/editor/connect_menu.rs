@@ -24,10 +24,7 @@ pub fn render_connect_menu(app: &mut ShellApp, ui: &mut Ui, t: &Tokens) {
         SyncStatusKind::Error => t.bad,
     };
     let connect_label = RichText::new(tr(ek::MENU_CONNECT))
-        .font(FontId::new(
-            theme::HUD_SIZE,
-            theme::mono_bold_for(ui.ctx()),
-        ))
+        .font(FontId::new(theme::HUD_SIZE, theme::mono_bold_for(ui.ctx())))
         .color(t.ink_strong);
 
     let resp = ui.menu_button(connect_label, |ui| {
@@ -167,7 +164,10 @@ pub fn render_connect_menu(app: &mut ShellApp, ui: &mut Ui, t: &Tokens) {
         });
     });
 
-    let dot_pos = pos2(resp.response.rect.left() - 6.0, resp.response.rect.center().y);
+    let dot_pos = pos2(
+        resp.response.rect.left() - 6.0,
+        resp.response.rect.center().y,
+    );
     ui.painter().circle_filled(dot_pos, 3.0, dot_color);
     resp.response.on_hover_text(summary);
 }

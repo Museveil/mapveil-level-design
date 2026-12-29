@@ -32,11 +32,11 @@ pub fn render_status_bar(app: &mut ShellApp, ui: &mut Ui) {
         crate::features::editor::i18n::register();
         use crate::features::editor::i18n::keys as ek;
         use crate::shared::i18n::tr;
-        let in_tile_animation =
-            app.active_mode == crate::features::editor::app_mode::AppMode::Tilesets
-                && (app.tileset_view_state.active_mode == "Animation"
-                    || app.tileset_view_state.active_sub_tab
-                        == crate::features::tileset::view::ANIMATION_SUB_TAB);
+        let in_tile_animation = app.active_mode
+            == crate::features::editor::app_mode::AppMode::Tilesets
+            && (app.tileset_view_state.active_mode == "Animation"
+                || app.tileset_view_state.active_sub_tab
+                    == crate::features::tileset::view::ANIMATION_SUB_TAB);
         let hint = if in_tile_animation {
             match app.tileset_view_state.animation_edit_mode {
                 crate::features::tileset::state::AnimationEditMode::Single => {

@@ -57,7 +57,10 @@ pub(super) fn spawn_server(
     listener
         .set_nonblocking(true)
         .map_err(|e| format!("Failed to configure listener: {e}"))?;
-    let local_port = listener.local_addr().map(|a| a.port()).unwrap_or(params.port);
+    let local_port = listener
+        .local_addr()
+        .map(|a| a.port())
+        .unwrap_or(params.port);
 
     let (tx, rx) = mpsc::channel::<String>();
     let handle = thread::Builder::new()
@@ -197,10 +200,7 @@ fn process_client_lines(client: &mut ClientConn, params: &ServerStartParams) {
                 let supplied = extract_json_string(&line, "token").unwrap_or_default();
                 if params.auth_token.is_empty() || supplied == params.auth_token {
                     client.authenticated = true;
-                    let _ = write_all_nonblocking(
-                        &mut client.stream,
-                        b"{\"type\":\"auth_ok\"}\n",
-                    );
+                    let _ = write_all_nonblocking(&mut client.stream, b"{\"type\":\"auth_ok\"}\n");
                     if !client.snapshot_sent {
                         send_cached_snapshot(client, &params.shared);
                     }
@@ -225,7 +225,10 @@ fn process_client_lines(client: &mut ClientConn, params: &ServerStartParams) {
 }
 
 fn send_cached_snapshot(client: &mut ClientConn, shared: &Arc<Mutex<LiveSyncShared>>) {
-    let snap = shared.lock().ok().and_then(|s| s.last_snapshot_line.clone());
+    let snap = shared
+        .lock()
+        .ok()
+        .and_then(|s| s.last_snapshot_line.clone());
     if let Some(line) = snap {
         if write_all_nonblocking(&mut client.stream, line.as_bytes()) {
             client.snapshot_sent = true;

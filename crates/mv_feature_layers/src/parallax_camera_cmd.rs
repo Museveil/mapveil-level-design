@@ -92,7 +92,8 @@ mod tests {
     fn apply_merge_and_revert_parallax_camera() {
         let mut p = Project::new("CamTest");
         let mut w = World::new(WorldId(1), "W");
-        w.levels.push(Level::new(LevelId(1), "L", UVec2::new(640, 360)));
+        w.levels
+            .push(Level::new(LevelId(1), "L", UVec2::new(640, 360)));
         p.worlds.push(w);
 
         let mut c1 = UpdateParallaxCameraCommand::new(

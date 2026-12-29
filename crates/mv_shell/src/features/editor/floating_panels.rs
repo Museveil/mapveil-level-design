@@ -39,12 +39,8 @@ pub fn render_floating_panels(app: &mut ShellApp, ctx: &egui::Context, modal_ope
             .unwrap_or_else(|| PanelId::new("project"));
         let w = fg.size[0].clamp(220.0, (screen.width() - 32.0).max(220.0));
         let h = fg.size[1].clamp(180.0, (screen.height() - 48.0).max(180.0));
-        let x = fg
-            .pos[0]
-            .clamp(screen.left(), (screen.right() - w).max(screen.left()));
-        let y = fg
-            .pos[1]
-            .clamp(screen.top(), (screen.bottom() - h).max(screen.top()));
+        let x = fg.pos[0].clamp(screen.left(), (screen.right() - w).max(screen.left()));
+        let y = fg.pos[1].clamp(screen.top(), (screen.bottom() - h).max(screen.top()));
 
         let area_resp = egui::Area::new(Id::new(("floating_panel_group", fg.id)))
             .order(Order::Middle)
@@ -58,18 +54,13 @@ pub fn render_floating_panels(app: &mut ShellApp, ctx: &egui::Context, modal_ope
                         .corner_radius(CornerRadius::ZERO)
                         .shadow(theme::shadow(&t))
                         .show(ui, |ui| {
-                            let win_rect =
-                                Rect::from_min_size(ui.cursor().min, vec2(w, h));
+                            let win_rect = Rect::from_min_size(ui.cursor().min, vec2(w, h));
                             ui.set_min_size(vec2(w, h));
                             ui.set_max_size(vec2(w, h));
 
                             // 1. Draggable header / tab bar
-                            let hdr_rect = Rect::from_min_size(
-                                win_rect.min,
-                                vec2(w, theme::TAB_H),
-                            );
-                            ui.painter()
-                                .rect_filled(hdr_rect, CornerRadius::ZERO, t.bg);
+                            let hdr_rect = Rect::from_min_size(win_rect.min, vec2(w, theme::TAB_H));
+                            ui.painter().rect_filled(hdr_rect, CornerRadius::ZERO, t.bg);
                             ui.painter().hline(
                                 hdr_rect.x_range(),
                                 hdr_rect.bottom() - 0.5,
@@ -158,10 +149,8 @@ pub fn render_floating_panels(app: &mut ShellApp, ctx: &egui::Context, modal_ope
                                     ui.add_space(6.0);
                                     if ui
                                         .add(
-                                            egui::Button::new(
-                                                Icon::Close.rich(ctx, 12.0, t.muted),
-                                            )
-                                            .frame(false),
+                                            egui::Button::new(Icon::Close.rich(ctx, 12.0, t.muted))
+                                                .frame(false),
                                         )
                                         .on_hover_text("Close floating (dock back)")
                                         .clicked()
@@ -199,12 +188,9 @@ pub fn render_floating_panels(app: &mut ShellApp, ctx: &egui::Context, modal_ope
                             body_ui.set_min_size(body_rect.size());
                             body_ui.set_max_size(body_rect.size());
                             theme::apply_form_style(&mut body_ui, &t);
-                            body_ui.push_id(
-                                ("floating_panel_content", fg.id, &active_id),
-                                |ui| {
-                                    render_panel_body(app, ui, &active_id);
-                                },
-                            );
+                            body_ui.push_id(("floating_panel_content", fg.id, &active_id), |ui| {
+                                render_panel_body(app, ui, &active_id);
+                            });
 
                             // 3. Bottom-right resize grip
                             let grip_rect = Rect::from_min_size(

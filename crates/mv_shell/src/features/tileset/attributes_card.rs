@@ -183,8 +183,7 @@ pub fn render_identifier_row(app: &mut ShellApp, ui: &mut Ui, t: &Tokens, tilese
             .map(|other| other.name.clone())
             .collect();
 
-        let validation =
-            validate_identifier(&name_buf, &existing_names, Some(&tileset.name));
+        let validation = validate_identifier(&name_buf, &existing_names, Some(&tileset.name));
         let error_msg = validation.err().map(|e| e.to_string());
 
         let mut style = FieldStyle::default().with_outline_preset(FieldOutline::Hairline);

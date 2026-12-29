@@ -200,7 +200,8 @@ impl Command for AddAnimationFrameCommand {
         self.had_frame_sizes = !anim.frame_sizes.is_empty();
         if let Some(sz) = self.frame_size {
             while anim.frame_sizes.len() < anim.frames.len() {
-                anim.frame_sizes.push(anim.size_in_tiles.max(glam::UVec2::ONE));
+                anim.frame_sizes
+                    .push(anim.size_in_tiles.max(glam::UVec2::ONE));
             }
             anim.frames.push(self.frame_tile_id);
             anim.frame_sizes.push(sz);

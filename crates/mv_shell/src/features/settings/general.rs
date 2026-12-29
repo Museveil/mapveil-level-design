@@ -177,8 +177,13 @@ pub fn render_general_section(
             }
             ui.add_space(4.0);
             let has_recent = !app.preferences.general.recent_projects.is_empty();
-            if button(ui, tr(sk::GEN_CLEAR_RECENT_PROJECTS), ButtonKind::Ghost, has_recent)
-                .clicked()
+            if button(
+                ui,
+                tr(sk::GEN_CLEAR_RECENT_PROJECTS),
+                ButtonKind::Ghost,
+                has_recent,
+            )
+            .clicked()
             {
                 app.clear_recent_projects();
             }

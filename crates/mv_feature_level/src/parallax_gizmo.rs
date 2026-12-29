@@ -146,11 +146,15 @@ fn item_source_size(
                 }
                 return Vec2::new(ts.tile_size.x.max(1) as f32, ts.tile_size.y.max(1) as f32);
             }
-            Vec2::new(level.size_px.x.max(16) as f32, level.size_px.y.max(16) as f32)
+            Vec2::new(
+                level.size_px.x.max(16) as f32,
+                level.size_px.y.max(16) as f32,
+            )
         }
-        ParallaxSource::Layer { .. } | ParallaxSource::LayerTag { .. } => {
-            Vec2::new(level.size_px.x.max(16) as f32, level.size_px.y.max(16) as f32)
-        }
+        ParallaxSource::Layer { .. } | ParallaxSource::LayerTag { .. } => Vec2::new(
+            level.size_px.x.max(16) as f32,
+            level.size_px.y.max(16) as f32,
+        ),
     }
 }
 
@@ -198,8 +202,8 @@ pub fn render_and_handle_parallax_gizmo(
     let cam = level.parallax_camera;
     let cam_delta = cam.resolved_delta(level);
     let level_pos = Vec2::new(level.world_pos.x as f32, level.world_pos.y as f32);
-    let level_center = level_pos
-        + Vec2::new(level.size_px.x as f32 * 0.5, level.size_px.y as f32 * 0.5);
+    let level_center =
+        level_pos + Vec2::new(level.size_px.x as f32 * 0.5, level.size_px.y as f32 * 0.5);
     let half_view = Vec2::new(cam.view_size.x as f32 * 0.5, cam.view_size.y as f32 * 0.5);
     let cam_wmin = level_center + cam_delta - half_view;
     let cam_wmax = level_center + cam_delta + half_view;
@@ -241,8 +245,7 @@ pub fn render_and_handle_parallax_gizmo(
         .painter()
         .layout_no_wrap(badge_text, egui::FontId::monospace(10.0), t.bg);
     let badge_size = galley.size() + vec2(12.0, 6.0);
-    let badge_rect =
-        Rect::from_min_size(cam_rect.left_top() - vec2(0.0, badge_size.y), badge_size);
+    let badge_rect = Rect::from_min_size(cam_rect.left_top() - vec2(0.0, badge_size.y), badge_size);
     clipped.rect_filled(badge_rect, CornerRadius::ZERO, t.accent);
     clipped.galley(badge_rect.min + vec2(6.0, 3.0), galley, t.bg);
 
@@ -336,7 +339,12 @@ pub fn render_and_handle_parallax_gizmo(
             let hp = h.pos_on(item_rect);
             let hr = Rect::from_center_size(hp, vec2(handle_sz, handle_sz));
             clipped.rect_filled(hr, CornerRadius::ZERO, t.ink_strong);
-            clipped.rect_stroke(hr, CornerRadius::ZERO, Stroke::new(1.0, t.bg), StrokeKind::Inside);
+            clipped.rect_stroke(
+                hr,
+                CornerRadius::ZERO,
+                Stroke::new(1.0, t.bg),
+                StrokeKind::Inside,
+            );
 
             let hit_r = hr.expand(5.0);
             if can_hit
@@ -436,18 +444,30 @@ pub fn render_and_handle_parallax_gizmo(
                     let mut new_off = start_offset;
                     let mut new_sz = start_sz;
 
-                    if matches!(handle, ResizeHandle::E | ResizeHandle::Ne | ResizeHandle::Se) {
+                    if matches!(
+                        handle,
+                        ResizeHandle::E | ResizeHandle::Ne | ResizeHandle::Se
+                    ) {
                         new_sz.x = (start_sz.x + wd.x).max(8.0);
                     }
-                    if matches!(handle, ResizeHandle::W | ResizeHandle::Nw | ResizeHandle::Sw) {
+                    if matches!(
+                        handle,
+                        ResizeHandle::W | ResizeHandle::Nw | ResizeHandle::Sw
+                    ) {
                         let clamped = wd.x.min(start_sz.x - 8.0);
                         new_off.x = start_offset.x + clamped;
                         new_sz.x = (start_sz.x - clamped).max(8.0);
                     }
-                    if matches!(handle, ResizeHandle::S | ResizeHandle::Se | ResizeHandle::Sw) {
+                    if matches!(
+                        handle,
+                        ResizeHandle::S | ResizeHandle::Se | ResizeHandle::Sw
+                    ) {
                         new_sz.y = (start_sz.y + wd.y).max(8.0);
                     }
-                    if matches!(handle, ResizeHandle::N | ResizeHandle::Nw | ResizeHandle::Ne) {
+                    if matches!(
+                        handle,
+                        ResizeHandle::N | ResizeHandle::Nw | ResizeHandle::Ne
+                    ) {
                         let clamped = wd.y.min(start_sz.y - 8.0);
                         new_off.y = start_offset.y + clamped;
                         new_sz.y = (start_sz.y - clamped).max(8.0);

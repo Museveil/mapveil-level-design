@@ -3,7 +3,9 @@
 use super::detail_modal::format_log_entry;
 use super::ring_buffer::{CollapsedLogEntry, ConsoleFilter, LogEntry, SharedRingBuffer};
 use crate::shared::ui::context_menu::{show_context_menu, MenuAnchor, MenuItem};
-use egui::{vec2, Align, CornerRadius, FontId, Id, Layout, Rect, RichText, ScrollArea, Sense, TextEdit, Ui};
+use egui::{
+    vec2, Align, CornerRadius, FontId, Id, Layout, Rect, RichText, ScrollArea, Sense, TextEdit, Ui,
+};
 use mv_canvas::icons::Icon;
 use mv_canvas::theme::{self, Tokens};
 use mv_canvas::widgets::{button, hud, hud_elided, tag, toggle_chip, ButtonKind};
@@ -257,11 +259,9 @@ impl PanelView for ConsolePanel {
                         MenuItem::destructive(LogCtxAction::Delete, "Delete Entry", Icon::Delete),
                         MenuItem::destructive(LogCtxAction::ClearAll, "Clear All", Icon::Delete),
                     ];
-                    if let Some(act) = show_context_menu(
-                        ui,
-                        MenuAnchor::context_menu(&row_resp),
-                        &menu_items,
-                    ) {
+                    if let Some(act) =
+                        show_context_menu(ui, MenuAnchor::context_menu(&row_resp), &menu_items)
+                    {
                         match act {
                             LogCtxAction::Detail => open_detail = Some(item.clone()),
                             LogCtxAction::CopyMessage => {

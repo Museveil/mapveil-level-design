@@ -8,8 +8,8 @@
 use std::path::PathBuf;
 
 use egui::{
-    vec2, Align, Button, CornerRadius, Frame, Key, Layout, Margin, Modifiers, RichText,
-    ScrollArea, Stroke, Ui, ViewportBuilder, ViewportId,
+    vec2, Align, Button, CornerRadius, Frame, Key, Layout, Margin, Modifiers, RichText, ScrollArea,
+    Stroke, Ui, ViewportBuilder, ViewportId,
 };
 use mv_canvas::icons::Icon;
 use mv_canvas::theme::{self, form_text_edit, Tokens, FORM_CONTROL_H};
@@ -386,9 +386,9 @@ pub fn render_export_window(app: &mut ShellApp, ctx: &egui::Context) {
                                 let export_btn = ui.add_enabled(
                                     can_export,
                                     Button::new(
-                                        RichText::new("Export JSON").strong().color(
-                                            if can_export { t.invert_fg } else { t.muted },
-                                        ),
+                                        RichText::new("Export JSON")
+                                            .strong()
+                                            .color(if can_export { t.invert_fg } else { t.muted }),
                                     )
                                     .fill(if can_export { t.accent } else { t.sunken })
                                     .stroke(if can_export {
@@ -416,11 +416,8 @@ pub fn render_export_window(app: &mut ShellApp, ctx: &egui::Context) {
             match export_project_json(&app.project, &dest, &app.export_window.options) {
                 Ok(bytes) => {
                     let kb = (bytes as f64) / 1024.0;
-                    app.export_window.status = Some(Ok(format!(
-                        "Exported {:.1} KB to {}",
-                        kb,
-                        dest.display()
-                    )));
+                    app.export_window.status =
+                        Some(Ok(format!("Exported {:.1} KB to {}", kb, dest.display())));
                     app.status_message = format!("Exported JSON to {}", dest.display());
                 }
                 Err(err) => {

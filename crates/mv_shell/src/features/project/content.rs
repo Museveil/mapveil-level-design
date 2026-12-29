@@ -131,7 +131,16 @@ fn render_grid_card(
 
     let icon_rect =
         Rect::from_center_size(pos2(rect.center().x, rect.top() + 27.0), vec2(26.0, 26.0));
-    paint_node_icon_at(ui, node, project, assets, show_entity_icons, icon_rect, t, selected);
+    paint_node_icon_at(
+        ui,
+        node,
+        project,
+        assets,
+        show_entity_icons,
+        icon_rect,
+        t,
+        selected,
+    );
 
     let color = if selected { t.ink_strong } else { t.ink };
     let title = node.title(project);
@@ -173,7 +182,16 @@ fn render_list_row(
 
     let icon_rect =
         Rect::from_center_size(pos2(rect.left() + 16.0, rect.center().y), vec2(16.0, 16.0));
-    paint_node_icon_at(ui, node, project, assets, show_entity_icons, icon_rect, t, selected);
+    paint_node_icon_at(
+        ui,
+        node,
+        project,
+        assets,
+        show_entity_icons,
+        icon_rect,
+        t,
+        selected,
+    );
 
     let color = if selected { t.ink_strong } else { t.ink };
     let title = node.title(project);

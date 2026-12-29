@@ -9,8 +9,8 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use egui::{
-    vec2, ColorImage, CornerRadius, Frame, Id, Margin, Modifiers, Order, PointerButton, Pos2,
-    Rect, RichText, Stroke, TextureHandle, TextureOptions,
+    vec2, ColorImage, CornerRadius, Frame, Id, Margin, Modifiers, Order, PointerButton, Pos2, Rect,
+    RichText, Stroke, TextureHandle, TextureOptions,
 };
 use mv_canvas::theme::Tokens;
 use mv_canvas::widgets::combo_item::ComboUiExt;

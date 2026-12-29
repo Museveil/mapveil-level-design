@@ -21,9 +21,9 @@ use mv_ui_api::context::EditorCtx;
 use mv_ui_api::events::EditorEvent;
 use mv_ui_api::selection::Selection;
 
-use super::inspector_panel::{two_col_or_stack, ROW_GAP, ROW_H};
 use self::sections::{render_item_meta_group, render_motion_group, render_transform_group};
 use self::source_section::render_source_group;
+use super::inspector_panel::{two_col_or_stack, ROW_GAP, ROW_H};
 
 const CLIPBOARD_TEMP_ID: &str = "mv_parallax_clipboard_items";
 
@@ -111,7 +111,11 @@ pub(super) fn render_parallax_inspector(
         copy_to_clipboard(ui.ctx(), &[draft.clone()]);
     }
     if changed {
-        cx.exec(UpdateParallaxItemCommand::new(level_id, layer_def_id, draft));
+        cx.exec(UpdateParallaxItemCommand::new(
+            level_id,
+            layer_def_id,
+            draft,
+        ));
     }
     if dup_now {
         let clones = assign_fresh_ids(std::slice::from_ref(item), next_id);

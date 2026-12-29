@@ -200,7 +200,7 @@ pub struct TilesetViewState {
     pub show_animation_preview: bool,
     /// Timestamp when animation playback started.
     pub animation_start_time: std::time::Instant,
-        /// Active tool in Collision mode (Select, Box, Polygon).
+    /// Active tool in Collision mode (Select, Box, Polygon).
     pub collision_tool: CollisionTool,
     /// Snapping mode in Collision mode (Pixel, Tile, Off).
     pub collision_snap: CollisionSnapMode,

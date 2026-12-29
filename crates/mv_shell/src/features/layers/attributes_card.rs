@@ -92,8 +92,7 @@ pub fn render_general_layer_settings(
                                 draft.name = normalized.clone();
                                 changed = true;
                             }
-                            ui.ctx()
-                                .data_mut(|d| d.insert_temp(buf_id, normalized));
+                            ui.ctx().data_mut(|d| d.insert_temp(buf_id, normalized));
                         } else {
                             ui.ctx()
                                 .data_mut(|d| d.insert_temp(buf_id, def.name.clone()));

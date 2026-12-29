@@ -2,13 +2,15 @@
 
 use mv_canvas::icons::Icon;
 use mv_core::command::DocKind;
-use mv_core::search::{score_match, search_project, SearchCategory, SearchHitKind, SearchOptions, SearchScope};
+use mv_core::search::{
+    score_match, search_project, SearchCategory, SearchHitKind, SearchOptions, SearchScope,
+};
 use mv_ui_api::events::EditorEvent;
 
+use super::{DisplayCategory, PaletteItem, PaletteScope, PaletteTarget};
 use crate::features::editor::app_mode::AppMode;
 use crate::features::editor::shell_app::ShellApp;
 use crate::features::settings::SettingsCategory;
-use super::{DisplayCategory, PaletteItem, PaletteScope, PaletteTarget};
 
 fn icon_for_hit(kind: SearchHitKind) -> (Icon, &'static str) {
     match kind {
@@ -46,12 +48,42 @@ fn collect_workspace_items(
     let mut out = Vec::new();
 
     let workspaces: [(AppMode, &str, &str, Icon); 6] = [
-        (AppMode::Editor, "Editor Workspace", "Level & world canvas editor", Icon::Pencil),
-        (AppMode::Layers, "Layers Workspace", "Layer definitions & auto-rules", Icon::Layer),
-        (AppMode::Entities, "Entities Workspace", "Entity definitions & fields", Icon::Entity),
-        (AppMode::Tilesets, "Tilesets Workspace", "Tileset atlases & marking", Icon::Tileset),
-        (AppMode::Enums, "Enums Workspace", "Enum definitions & values", Icon::Enum),
-        (AppMode::Settings, "Settings Workspace", "Application & project settings", Icon::Settings),
+        (
+            AppMode::Editor,
+            "Editor Workspace",
+            "Level & world canvas editor",
+            Icon::Pencil,
+        ),
+        (
+            AppMode::Layers,
+            "Layers Workspace",
+            "Layer definitions & auto-rules",
+            Icon::Layer,
+        ),
+        (
+            AppMode::Entities,
+            "Entities Workspace",
+            "Entity definitions & fields",
+            Icon::Entity,
+        ),
+        (
+            AppMode::Tilesets,
+            "Tilesets Workspace",
+            "Tileset atlases & marking",
+            Icon::Tileset,
+        ),
+        (
+            AppMode::Enums,
+            "Enums Workspace",
+            "Enum definitions & values",
+            Icon::Enum,
+        ),
+        (
+            AppMode::Settings,
+            "Settings Workspace",
+            "Application & project settings",
+            Icon::Settings,
+        ),
     ];
 
     for (mode, title, subtitle, icon) in workspaces {
@@ -107,10 +139,13 @@ pub(super) fn collect_palette_items(app: &ShellApp) -> Vec<PaletteItem> {
     };
     let prefs = &app.preferences.search;
 
-    let active_level = app.session.active_level.or_else(|| match app.session.active_document {
-        Some(DocKind::Level(id)) => Some(id),
-        _ => None,
-    });
+    let active_level = app
+        .session
+        .active_level
+        .or_else(|| match app.session.active_document {
+            Some(DocKind::Level(id)) => Some(id),
+            _ => None,
+        });
     let active_world = active_level
         .and_then(|lid| app.project.level_and_world(lid))
         .map(|(w, _)| w.id);
@@ -166,7 +201,8 @@ pub(super) fn activate_item(app: &mut ShellApp, target: PaletteTarget) {
         PaletteTarget::Project(kind) => match kind {
             SearchHitKind::World(wid) => {
                 app.active_mode = AppMode::Editor;
-                app.events.push(EditorEvent::OpenDocument(DocKind::World(wid)));
+                app.events
+                    .push(EditorEvent::OpenDocument(DocKind::World(wid)));
             }
             SearchHitKind::Level { level_id, .. } => {
                 app.active_mode = AppMode::Editor;

@@ -82,8 +82,7 @@ pub fn window_chrome_bar(
                             }
 
                             if spec.show_maximize {
-                                let is_max =
-                                    ui.input(|i| i.viewport().maximized.unwrap_or(false));
+                                let is_max = ui.input(|i| i.viewport().maximized.unwrap_or(false));
                                 let win_icon = if is_max {
                                     Icon::Duplicate
                                 } else {

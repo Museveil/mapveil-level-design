@@ -86,10 +86,7 @@ pub(super) fn render_item_meta_group(
                                     grp_changed = true;
                                 }
                                 for g in existing_groups {
-                                    if ui
-                                        .combo_item(grp_buf.eq_ignore_ascii_case(g), g)
-                                        .clicked()
-                                    {
+                                    if ui.combo_item(grp_buf.eq_ignore_ascii_case(g), g).clicked() {
                                         grp_buf = g.clone();
                                         grp_changed = true;
                                     }

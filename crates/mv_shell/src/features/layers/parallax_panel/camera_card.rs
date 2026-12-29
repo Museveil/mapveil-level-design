@@ -1,6 +1,8 @@
 //! Built-in non-deletable Mini Camera card pinned at the top of the Parallax panel.
 
-use egui::{vec2, Align, Button, ComboBox, CornerRadius, Frame, Layout, Margin, RichText, Stroke, Ui};
+use egui::{
+    vec2, Align, Button, ComboBox, CornerRadius, Frame, Layout, Margin, RichText, Stroke, Ui,
+};
 use mv_canvas::icons::Icon;
 use mv_canvas::theme::Tokens;
 use mv_canvas::widgets::combo_item::ComboUiExt;

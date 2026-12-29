@@ -13,7 +13,9 @@ mod tests;
 pub use engine::search_project;
 pub use scoring::score_match;
 
-use crate::id::{EntityDefId, EntityId, EnumDefId, FieldDefId, LayerDefId, LevelId, TilesetDefId, WorldId};
+use crate::id::{
+    EntityDefId, EntityId, EnumDefId, FieldDefId, LayerDefId, LevelId, TilesetDefId, WorldId,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum SearchScope {

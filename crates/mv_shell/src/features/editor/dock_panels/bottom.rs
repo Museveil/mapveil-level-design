@@ -11,7 +11,9 @@ use super::helpers::panel_title_and_drag;
 use crate::features::editor::dock_layout::{BottomDockState, DockSlotLocation};
 use crate::features::editor::shell_app::ShellApp;
 use crate::shared::ui::context_menu::{show_context_menu, MenuAnchor, MenuItem};
-use crate::shared::ui::dock_tabs::{craft_dock_tab, paint_craft_grip_ticks, paint_craft_header_bar};
+use crate::shared::ui::dock_tabs::{
+    craft_dock_tab, paint_craft_grip_ticks, paint_craft_header_bar,
+};
 
 /// Renders the collapsible bottom dock panel in the center column.
 pub fn render_bottom_dock(app: &mut ShellApp, ui: &mut Ui) -> Option<DockSlotGeometry> {

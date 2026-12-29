@@ -450,8 +450,12 @@ fn render_assistant_left_form(
                 && ui
                     .add_enabled(
                         interactive,
-                        egui::Button::new(mv_canvas::icons::Icon::Reset.rich(ui.ctx(), 13.0, t.ink))
-                            .min_size(vec2(CONTROL_HEIGHT_COMPACT, CONTROL_HEIGHT_COMPACT)),
+                        egui::Button::new(mv_canvas::icons::Icon::Reset.rich(
+                            ui.ctx(),
+                            13.0,
+                            t.ink,
+                        ))
+                        .min_size(vec2(CONTROL_HEIGHT_COMPACT, CONTROL_HEIGHT_COMPACT)),
                     )
                     .on_hover_text("Reset template tile color to accent")
                     .clicked()

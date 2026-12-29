@@ -1,11 +1,11 @@
 //! Disk load/save helpers for AppPreferences and editor layout files.
 
+use super::AppPreferences;
 use crate::error::IoError;
 use crate::io::{format_json, write_file_atomic};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
-use super::AppPreferences;
 
 /// Subdirectory inside the user config root for Mapveil settings.
 const CONFIG_DIR_NAME: &str = "MapveilLevelDesign";
@@ -115,8 +115,8 @@ pub fn load_editor_layout_file<T: for<'de> Deserialize<'de>>(path: &Path) -> Opt
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::super::{recent_project_name, record_recent_project, RECENT_PROJECT_LIMIT};
+    use super::*;
 
     #[test]
     fn record_recent_project_moves_existing_entry_to_the_front_and_caps_the_list() {

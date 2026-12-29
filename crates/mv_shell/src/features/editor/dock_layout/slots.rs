@@ -3,9 +3,7 @@
 use mv_ui_api::view::PanelId;
 use serde::{Deserialize, Serialize};
 
-use super::{
-    default_flyout_width, DockGroupState, DEFAULT_SIDE_DOCK_WIDTH,
-};
+use super::{default_flyout_width, DockGroupState, DEFAULT_SIDE_DOCK_WIDTH};
 
 /// State of a single dock slot containing a collection of panel tabs and optional stacked groups.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -176,13 +174,21 @@ impl DockSlotState {
     }
 
     /// Moves or inserts `id` as a tab inside the stacked group at `group_idx`.
-    pub fn insert_panel_in_group(&mut self, id: PanelId, mut group_idx: usize, mut tab_index: usize) {
+    pub fn insert_panel_in_group(
+        &mut self,
+        id: PanelId,
+        mut group_idx: usize,
+        mut tab_index: usize,
+    ) {
         self.sync_groups();
         // Track whether `id` is already in this slot so same-group/earlier-group
         // removals keep `group_idx` and `tab_index` accurate.
-        if let Some((src_g, src_t)) = self.groups.iter().enumerate().find_map(|(gi, g)| {
-            g.panels.iter().position(|p| p == &id).map(|ti| (gi, ti))
-        }) {
+        if let Some((src_g, src_t)) = self
+            .groups
+            .iter()
+            .enumerate()
+            .find_map(|(gi, g)| g.panels.iter().position(|p| p == &id).map(|ti| (gi, ti)))
+        {
             let src_will_empty = self.groups[src_g].panels.len() == 1;
             if src_g == group_idx && src_t < tab_index {
                 tab_index -= 1;

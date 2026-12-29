@@ -4,7 +4,16 @@ mod actions;
 mod breadcrumb;
 mod context_menu;
 
-use std::collections::BTreeSet;
+use super::content::{render_content, ContentOutcome};
+use super::model::{
+    container_for, load_explorer_config, load_preferences, load_project_state, project_state_id,
+    store_preferences, store_project_state, AssetNode, ExplorerPreferences, ExplorerView,
+    ProjectExplorerState,
+};
+use super::tree::{render_tree, TreeRenderOutcome};
+use crate::shared::file_icons;
+use crate::shared::ui::icon_button::{icon_button, IconButtonStyle};
+use crate::shared::ui::split_panel::ResizableSplitPanel;
 use egui::{vec2, Align, FontId, Id, Image, Layout, Pos2, Rect, RichText, ScrollArea, Sense, Ui};
 use mv_canvas::icons::Icon;
 use mv_canvas::theme::{self, Tokens};
@@ -15,16 +24,7 @@ use mv_core::id::WorldId;
 use mv_core::project::Project;
 use mv_core::world::World;
 use mv_ui_api::{EditorCtx, EditorEvent, PanelId, PanelView};
-use crate::shared::file_icons;
-use crate::shared::ui::icon_button::{icon_button, IconButtonStyle};
-use crate::shared::ui::split_panel::ResizableSplitPanel;
-use super::content::{render_content, ContentOutcome};
-use super::model::{
-    container_for, load_explorer_config, load_preferences, load_project_state,
-    project_state_id, store_preferences, store_project_state, AssetNode,
-    ExplorerPreferences, ExplorerView, ProjectExplorerState,
-};
-use super::tree::{render_tree, TreeRenderOutcome};
+use std::collections::BTreeSet;
 
 /// avoiding borrow conflicts with `cx.project()`.
 #[derive(Default)]
@@ -368,7 +368,10 @@ impl PanelView for ProjectPanel {
 
         // Opening folders in Split view requires left double-click when configured.
         let open_folder_event = if explorer_cfg.double_click_to_open_folders {
-            ui.input(|i| i.pointer.button_double_clicked(egui::PointerButton::Primary))
+            ui.input(|i| {
+                i.pointer
+                    .button_double_clicked(egui::PointerButton::Primary)
+            })
         } else {
             ui.input(|i| i.pointer.primary_clicked())
         };

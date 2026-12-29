@@ -212,12 +212,13 @@ impl ShellApp {
                                         },
                                     );
                                 } else {
-                                    dock_geometry.left =
-                                        Some(crate::features::editor::dock_panels::render_dock_slot(
+                                    dock_geometry.left = Some(
+                                        crate::features::editor::dock_panels::render_dock_slot(
                                             self,
                                             ui,
                                             DockSlotLocation::Left,
-                                        ));
+                                        ),
+                                    );
                                 }
                                 ui.painter().rect_stroke(
                                     panel_rect,
@@ -272,12 +273,13 @@ impl ShellApp {
                                         },
                                     );
                                 } else {
-                                    dock_geometry.right =
-                                        Some(crate::features::editor::dock_panels::render_dock_slot(
+                                    dock_geometry.right = Some(
+                                        crate::features::editor::dock_panels::render_dock_slot(
                                             self,
                                             ui,
                                             DockSlotLocation::Right,
-                                        ));
+                                        ),
+                                    );
                                 }
                                 ui.painter().rect_stroke(
                                     panel_rect,
@@ -353,7 +355,8 @@ impl ShellApp {
         let pending_detail_id =
             egui::Id::new(crate::features::editor::console::panel::PENDING_LOG_DETAIL_ID);
         if let Some(req) = ui.ctx().data_mut(|d| {
-            let v = d.get_temp::<crate::features::editor::console::CollapsedLogEntry>(pending_detail_id);
+            let v = d
+                .get_temp::<crate::features::editor::console::CollapsedLogEntry>(pending_detail_id);
             if v.is_some() {
                 d.remove::<crate::features::editor::console::CollapsedLogEntry>(pending_detail_id);
             }

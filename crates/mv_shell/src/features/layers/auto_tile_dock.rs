@@ -140,7 +140,15 @@ pub(super) fn render_auto_tile_workspace_docks(
                     );
                     if let Some(active_id) = state.auto_dock_layout.right_top.active.clone() {
                         render_slot_body(
-                            app, ui, t, state, def, &ctx, &active_id, panels_enabled, "right_top",
+                            app,
+                            ui,
+                            t,
+                            state,
+                            def,
+                            &ctx,
+                            &active_id,
+                            panels_enabled,
+                            "right_top",
                         );
                     }
                 }

@@ -1,7 +1,7 @@
 //! Token, substring, and fuzzy subsequence scoring helpers.
 
-use crate::fields::FieldValue;
 use super::SearchScope;
+use crate::fields::FieldValue;
 
 /// Computes a match score for a single lowercase token against `text_lower`.
 /// Returns `None` when the token does not match even as a subsequence.
@@ -34,7 +34,11 @@ fn score_token(token: &str, text_lower: &str) -> Option<i32> {
         let (idx, _) = found?;
         if let Some(prev) = last_idx {
             let gap = idx.saturating_sub(prev + 1);
-            score += if gap == 0 { 10 } else { (6 - gap as i32).max(1) };
+            score += if gap == 0 {
+                10
+            } else {
+                (6 - gap as i32).max(1)
+            };
         } else {
             score += 8 - (idx as i32).min(6);
         }

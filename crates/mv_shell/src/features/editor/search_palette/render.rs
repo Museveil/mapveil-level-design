@@ -1,11 +1,14 @@
 //! Rendering helpers for the floating search palette modal.
 
-use egui::{vec2, Align, CornerRadius, CursorIcon, FontId, Frame, Id, Layout, Margin, Order, Pos2, Rect, RichText, ScrollArea, Sense, Stroke, StrokeKind, TextEdit, Ui};
+use egui::{
+    vec2, Align, CornerRadius, CursorIcon, FontId, Frame, Id, Layout, Margin, Order, Pos2, Rect,
+    RichText, ScrollArea, Sense, Stroke, StrokeKind, TextEdit, Ui,
+};
 use mv_canvas::icons::{paint_icon, Icon};
 use mv_canvas::theme::{self, Tokens};
 
-use crate::features::editor::shell_app::ShellApp;
 use super::{DisplayCategory, PaletteItem, PaletteScope, PaletteTarget};
+use crate::features::editor::shell_app::ShellApp;
 
 pub(super) fn render_palette_modal(
     app: &mut ShellApp,
@@ -80,37 +83,45 @@ pub(super) fn render_palette_modal(
                                 for s in PaletteScope::ALL {
                                     let active = app.search_palette.scope == s;
                                     let fg = if active { t.invert_fg } else { t.muted };
-                                    let btn_resp = ui.scope(|ui| {
-                                        let mut job = egui::text::LayoutJob::default();
-                                        job.append(
-                                            s.icon().glyph(),
-                                            0.0,
-                                            egui::TextFormat {
-                                                font_id: FontId::new(11.0, mv_canvas::icons::family(ui.ctx())),
-                                                color: fg,
-                                                ..Default::default()
-                                            },
-                                        );
-                                        job.append(
-                                            &format!(" {}", s.label()),
-                                            0.0,
-                                            egui::TextFormat {
-                                                font_id: FontId::new(11.0, theme::medium_for(ui.ctx())),
-                                                color: fg,
-                                                ..Default::default()
-                                            },
-                                        );
-                                        ui.add(
-                                            egui::Button::new(job)
-                                                .fill(if active { t.accent } else { t.sunken })
-                                                .stroke(if active {
-                                                    Stroke::new(1.0, t.accent)
-                                                } else {
-                                                    t.hairline()
-                                                })
-                                                .corner_radius(CornerRadius::ZERO),
-                                        )
-                                    }).inner;
+                                    let btn_resp = ui
+                                        .scope(|ui| {
+                                            let mut job = egui::text::LayoutJob::default();
+                                            job.append(
+                                                s.icon().glyph(),
+                                                0.0,
+                                                egui::TextFormat {
+                                                    font_id: FontId::new(
+                                                        11.0,
+                                                        mv_canvas::icons::family(ui.ctx()),
+                                                    ),
+                                                    color: fg,
+                                                    ..Default::default()
+                                                },
+                                            );
+                                            job.append(
+                                                &format!(" {}", s.label()),
+                                                0.0,
+                                                egui::TextFormat {
+                                                    font_id: FontId::new(
+                                                        11.0,
+                                                        theme::medium_for(ui.ctx()),
+                                                    ),
+                                                    color: fg,
+                                                    ..Default::default()
+                                                },
+                                            );
+                                            ui.add(
+                                                egui::Button::new(job)
+                                                    .fill(if active { t.accent } else { t.sunken })
+                                                    .stroke(if active {
+                                                        Stroke::new(1.0, t.accent)
+                                                    } else {
+                                                        t.hairline()
+                                                    })
+                                                    .corner_radius(CornerRadius::ZERO),
+                                            )
+                                        })
+                                        .inner;
                                     if btn_resp.clicked() {
                                         app.search_palette.scope = s;
                                         app.search_palette.selected_index = 0;
@@ -121,11 +132,8 @@ pub(super) fn render_palette_modal(
                             });
                         });
 
-                    ui.painter().hline(
-                        ui.max_rect().x_range(),
-                        ui.cursor().min.y,
-                        t.hairline(),
-                    );
+                    ui.painter()
+                        .hline(ui.max_rect().x_range(), ui.cursor().min.y, t.hairline());
 
                     // Results list
                     let max_list_h = (screen.height() - 280.0).clamp(160.0, 420.0);
@@ -168,11 +176,8 @@ pub(super) fn render_palette_modal(
                             }
                         });
 
-                    ui.painter().hline(
-                        ui.max_rect().x_range(),
-                        ui.cursor().min.y,
-                        t.hairline(),
-                    );
+                    ui.painter()
+                        .hline(ui.max_rect().x_range(), ui.cursor().min.y, t.hairline());
 
                     // Footer key hints
                     Frame::new()
@@ -181,9 +186,11 @@ pub(super) fn render_palette_modal(
                         .show(ui, |ui| {
                             ui.horizontal(|ui| {
                                 ui.label(
-                                    RichText::new("↑↓ Navigate  ·  ↵ Open  ·  Tab Scope  ·  Esc Close")
-                                        .size(10.5)
-                                        .color(t.muted),
+                                    RichText::new(
+                                        "↑↓ Navigate  ·  ↵ Open  ·  Tab Scope  ·  Esc Close",
+                                    )
+                                    .size(10.5)
+                                    .color(t.muted),
                                 );
                                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                     ui.label(

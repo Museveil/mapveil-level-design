@@ -1157,8 +1157,11 @@ fn asset_explorer_view_and_content_mode_preferences_persist() {
     assert_eq!(load_preferences(&egui_ctx).view, ExplorerView::FileTree);
     assert_eq!(load_preferences(&egui_ctx).content_mode, ContentMode::Grid);
 
-    let split_rect = find_text_rect_in(&out0.shapes, mv_canvas::icons::Icon::SplitHorizontal.glyph())
-        .expect("Split File Tree icon button must render");
+    let split_rect = find_text_rect_in(
+        &out0.shapes,
+        mv_canvas::icons::Icon::SplitHorizontal.glyph(),
+    )
+    .expect("Split File Tree icon button must render");
     asset_explorer_click(
         &egui_ctx,
         &mut panel,
@@ -1232,8 +1235,7 @@ fn asset_explorer_view_and_content_mode_preferences_persist() {
     let mut fresh_texts = Vec::new();
     collect_render_info(&out_fresh.shapes, &mut fresh_texts, &mut textured);
     assert!(
-        fresh_texts.iter().any(|t| t == grid_glyph)
-            && fresh_texts.iter().any(|t| t == list_glyph),
+        fresh_texts.iter().any(|t| t == grid_glyph) && fresh_texts.iter().any(|t| t == list_glyph),
         "fresh panel must open in Split File Tree: {fresh_texts:?}"
     );
 
@@ -1561,7 +1563,11 @@ fn asset_explorer_add_world_via_empty_state_and_context_menu() {
         &mut events,
         &mut commands,
     );
-    assert_eq!(commands.len(), 1, "empty state button must dispatch one command");
+    assert_eq!(
+        commands.len(),
+        1,
+        "empty state button must dispatch one command"
+    );
     let mut updated = empty.clone();
     commands
         .pop()

@@ -11,9 +11,9 @@ use mv_core::layer::{LayerData, LayerInstance, LayerKind};
 use mv_core::level::Level;
 use mv_core::parallax::{compute_repeat_range, ParallaxItem, ParallaxSource};
 use mv_core::project::Project;
-use mv_ui_api::selection::Selection;
 use mv_ui_api::assets::AssetService;
 use mv_ui_api::canvas::{LayerHandler, LayerRenderCtx};
+use mv_ui_api::selection::Selection;
 use mv_ui_api::viewport::Viewport;
 
 /// Shared rendering context passed to [`render_parallax_items`].
@@ -214,7 +214,9 @@ fn render_image_item(
         let wy = origin.y + ry as f32 * period.y;
         for rx in rx0..=rx1 {
             let wx = origin.x + rx as f32 * period.x;
-            let s_min = rcx.viewport.world_to_screen(IVec2::new(wx as i32, wy as i32));
+            let s_min = rcx
+                .viewport
+                .world_to_screen(IVec2::new(wx as i32, wy as i32));
             let s_max = rcx.viewport.world_to_screen(IVec2::new(
                 (wx + draw_size.x) as i32,
                 (wy + draw_size.y) as i32,

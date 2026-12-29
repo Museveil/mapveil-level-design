@@ -453,14 +453,12 @@ pub fn render_atlas_view(
                             // Combine entire dragged region into a single flexible stamp frame.
                             if let Some(aid) = app.tileset_view_state.selected_animation_anchor {
                                 let frame_anchor = rect.top_left_id(&grid);
-                                app.execute_command(Box::new(
-                                    AddAnimationFrameCommand::with_size(
-                                        tileset.id,
-                                        aid,
-                                        frame_anchor,
-                                        rect_size,
-                                    ),
-                                ));
+                                app.execute_command(Box::new(AddAnimationFrameCommand::with_size(
+                                    tileset.id,
+                                    aid,
+                                    frame_anchor,
+                                    rect_size,
+                                )));
                                 app.status_message = format!(
                                     "Added {}×{} stamp frame at tile #{}",
                                     rect.w, rect.h, frame_anchor

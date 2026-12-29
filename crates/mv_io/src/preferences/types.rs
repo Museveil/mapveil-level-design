@@ -1,7 +1,7 @@
 //! Strongly-typed preference sections and enums persisted in AppPreferences.
 
-use serde::{Deserialize, Serialize};
 use super::RecentProject;
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum ExplorerViewPreference {
@@ -106,7 +106,6 @@ impl Default for SearchPreferences {
         }
     }
 }
-
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum WorkspaceStartupMode {

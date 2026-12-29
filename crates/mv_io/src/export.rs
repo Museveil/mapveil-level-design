@@ -169,8 +169,10 @@ mod tests {
 
         let mut w = World::new(WorldId(1), "Main");
         let mut lvl = Level::new(LevelId(1), "Stage1", UVec2::new(320, 180));
-        lvl.layers
-            .push(LayerInstance::new(LayerDefId(1), LayerData::Parallax(Vec::new())));
+        lvl.layers.push(LayerInstance::new(
+            LayerDefId(1),
+            LayerData::Parallax(Vec::new()),
+        ));
         w.levels.push(lvl);
         p.worlds.push(w);
 

@@ -35,7 +35,10 @@ pub fn render_log_detail_modal(
 ) -> bool {
     // Register with ShellApp's modal blocking guard (Golden Rule #12).
     ctx.data_mut(|d| {
-        d.insert_temp(Id::new("mv_floating_modal_frame"), ctx.cumulative_frame_nr());
+        d.insert_temp(
+            Id::new("mv_floating_modal_frame"),
+            ctx.cumulative_frame_nr(),
+        );
     });
 
     let screen = ctx.content_rect();
@@ -161,7 +164,8 @@ pub fn render_log_detail_modal(
                                     ctx.copy_text(item.entry.message.clone());
                                     cx.status("Copied log message");
                                 }
-                                if button(ui, "COPY FULL ENTRY", ButtonKind::Ghost, true).clicked() {
+                                if button(ui, "COPY FULL ENTRY", ButtonKind::Ghost, true).clicked()
+                                {
                                     ctx.copy_text(format_log_entry(item));
                                     cx.status("Copied full log entry");
                                 }

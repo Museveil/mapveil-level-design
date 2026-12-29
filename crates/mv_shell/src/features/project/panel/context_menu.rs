@@ -1,19 +1,19 @@
 //! Context menu definitions and rendering for ProjectPanel.
 
+use super::super::model::{AssetCategory, AssetNode};
+use super::{ActionQueue, ProjectPanel};
+use crate::shared::ui::context_menu::{show_context_menu_contents, ContextMenuTheme, MenuItem};
 use egui::{Id, Ui};
 use mv_canvas::icons::Icon;
 use mv_canvas::theme::Tokens;
 use mv_core::command::DocKind;
 use mv_core::commands::{AddLevelCommand, AddWorldCommand, RemoveLevelCommand, RemoveWorldCommand};
 use mv_core::id::LevelId;
+use mv_core::id::WorldId;
 use mv_core::level::Level;
 use mv_core::project::Project;
 use mv_core::world::World;
-use mv_core::id::WorldId;
 use mv_ui_api::EditorEvent;
-use crate::shared::ui::context_menu::{show_context_menu_contents, ContextMenuTheme, MenuItem};
-use super::super::model::{AssetCategory, AssetNode};
-use super::{ActionQueue, ProjectPanel};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum ExplorerMenuAction {
@@ -105,8 +105,7 @@ fn menu_items_for_node(node: &AssetNode) -> Vec<MenuItem<ExplorerMenuAction>> {
 /// Internal action queue to defer event and command emissions during UI rendering,
 
 impl ProjectPanel {
-    pub(super) 
-fn render_context_menu(
+    pub(super) fn render_context_menu(
         &mut self,
         ui: &mut Ui,
         actions: &mut ActionQueue,

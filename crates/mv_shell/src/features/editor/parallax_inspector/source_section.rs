@@ -145,9 +145,8 @@ pub(super) fn render_source_group(
                         if !images.is_empty() {
                             let modal_id =
                                 Id::new(("parallax_img_picker_open", layer_def_id, draft.id));
-                            let was_open = ui
-                                .data(|d| d.get_temp::<bool>(modal_id))
-                                .unwrap_or(false);
+                            let was_open =
+                                ui.data(|d| d.get_temp::<bool>(modal_id)).unwrap_or(false);
                             let mut is_open = was_open;
                             let cur_img = images.get(*tile_id as usize);
                             let cur_label = cur_img
@@ -165,17 +164,13 @@ pub(super) fn render_source_group(
                                 let btn_w = (w - thumb - gap).max(40.0);
                                 ui.horizontal(|ui| {
                                     ui.spacing_mut().item_spacing.x = gap;
-                                    let (rect, _) = ui.allocate_exact_size(
-                                        vec2(thumb, thumb),
-                                        Sense::hover(),
-                                    );
+                                    let (rect, _) =
+                                        ui.allocate_exact_size(vec2(thumb, thumb), Sense::hover());
                                     ui.painter().rect_filled(rect, CornerRadius::ZERO, t.sunken);
                                     if let Some(im) = cur_img {
                                         if let Ok(tex) = assets.load_texture(ui.ctx(), &im.path) {
-                                            let uv = Rect::from_min_max(
-                                                Pos2::ZERO,
-                                                Pos2::new(1.0, 1.0),
-                                            );
+                                            let uv =
+                                                Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
                                             ui.painter().image(
                                                 tex.id(),
                                                 rect.shrink(2.0),
@@ -293,10 +288,7 @@ pub(super) fn render_source_group(
                                             format!("  [{}]", ld.tags.join(", "))
                                         };
                                         if ui
-                                            .combo_item(
-                                                active,
-                                                format!("{}{tag_suffix}", ld.name),
-                                            )
+                                            .combo_item(active, format!("{}{tag_suffix}", ld.name))
                                             .clicked()
                                         {
                                             draft.source = ParallaxSource::Layer {
@@ -322,10 +314,7 @@ pub(super) fn render_source_group(
                                             ParallaxSource::LayerTag { tag }
                                                 if tag.eq_ignore_ascii_case(cand)
                                         );
-                                        if ui
-                                            .combo_item(active, format!("#{cand}"))
-                                            .clicked()
-                                        {
+                                        if ui.combo_item(active, format!("#{cand}")).clicked() {
                                             draft.source =
                                                 ParallaxSource::LayerTag { tag: cand.clone() };
                                             *changed = true;
@@ -369,10 +358,8 @@ pub(super) fn render_source_group(
                     };
                     table_row(ui, t, "MATCHES", |ui| {
                         ui.add(
-                            egui::Label::new(
-                                RichText::new(match_text).size(10.5).color(t.muted),
-                            )
-                            .truncate(),
+                            egui::Label::new(RichText::new(match_text).size(10.5).color(t.muted))
+                                .truncate(),
                         );
                     });
                 }

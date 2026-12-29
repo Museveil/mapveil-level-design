@@ -1,8 +1,14 @@
 //! Individual layer row card rendering for LayersPanel.
 
+use super::ActionQueue;
+use crate::commands::ToggleLayerVisibilityCommand;
+use crate::kind_icons::{layer_kind_color, layer_kind_svg};
 use egui::emath::GuiRounding;
 use egui::load::TexturePoll;
-use egui::{vec2, Align, CornerRadius, CursorIcon, Frame, Layout, Margin, Pos2, Rect, RichText, Sense, Stroke, StrokeKind, Ui};
+use egui::{
+    vec2, Align, CornerRadius, CursorIcon, Frame, Layout, Margin, Pos2, Rect, RichText, Sense,
+    Stroke, StrokeKind, Ui,
+};
 use mv_canvas::icons::Icon;
 use mv_canvas::theme::{self, Tokens};
 use mv_core::command::DocKind;
@@ -11,9 +17,6 @@ use mv_core::id::LayerDefId;
 use mv_core::layer::LayerKind;
 use mv_core::level::Level;
 use mv_ui_api::events::EditorEvent;
-use crate::commands::ToggleLayerVisibilityCommand;
-use crate::kind_icons::{layer_kind_color, layer_kind_svg};
-use super::ActionQueue;
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn render_layer_card(
@@ -125,9 +128,8 @@ pub(super) fn render_layer_card(
     } else if !started_drag {
         // Clickable region excludes both the drag handle and the eye button.
         let click_min_x = drag_rect.map_or(card_resp.rect.min.x, |r| r.right() + 2.0);
-        let click_max_x = eye_rect.map_or(card_resp.rect.max.x, |r| {
-            (r.left() - 4.0).max(click_min_x)
-        });
+        let click_max_x =
+            eye_rect.map_or(card_resp.rect.max.x, |r| (r.left() - 4.0).max(click_min_x));
         let click_rect = Rect::from_min_max(
             Pos2::new(click_min_x, card_resp.rect.min.y),
             Pos2::new(click_max_x, card_resp.rect.max.y),
@@ -148,7 +150,6 @@ pub(super) fn render_layer_card(
     ui.add_space(5.0);
     (card_resp.rect, started_drag)
 }
-
 
 /// Paints the same 22x22 SVG kind icon used by the Layers workspace list.
 fn render_kind_icon(ui: &mut Ui, t: &Tokens, kind: LayerKind, dimmed: bool) {

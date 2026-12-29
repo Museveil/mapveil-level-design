@@ -107,7 +107,8 @@ impl ShellApp {
         }
         let grid_size = self.launcher.create_form.grid_size;
         let mut project = Project::new_seeded(&name, fresh_iid_seed());
-        project.settings.default_grid_size = glam::UVec2::new(grid_size.x.max(4), grid_size.y.max(4));
+        project.settings.default_grid_size =
+            glam::UVec2::new(grid_size.x.max(4), grid_size.y.max(4));
         self.project = project;
         self.enum_saved = self.project.defs.enums.clone();
         self.enum_draft = self.project.defs.enums.clone();

@@ -8,10 +8,10 @@ pub use io::{
     load_preferences_or_default, save_editor_layout_file, save_preferences,
 };
 pub use types::{
-    AppearancePreferences, AssetExplorerPreferences, CanvasPreferences,
-    DocumentationDisplayMode, ExplorerContentModePreference, ExplorerViewPreference,
-    GeneralPreferences, SearchPreferences, SystemPreferences, ThemeFamilyPreference,
-    ThemePreference, WorkspaceStartupMode, WorldRenderMode,
+    AppearancePreferences, AssetExplorerPreferences, CanvasPreferences, DocumentationDisplayMode,
+    ExplorerContentModePreference, ExplorerViewPreference, GeneralPreferences, SearchPreferences,
+    SystemPreferences, ThemeFamilyPreference, ThemePreference, WorkspaceStartupMode,
+    WorldRenderMode,
 };
 
 use crate::shortcuts::ShortcutMap;

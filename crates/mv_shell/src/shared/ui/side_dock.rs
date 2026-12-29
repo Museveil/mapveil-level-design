@@ -244,11 +244,14 @@ fn render_quadrant_tab_strip(
             .painter()
             .layout_no_wrap(spec.title.to_owned(), font.clone(), t.ink_strong);
         let remaining = (bar_rect.max.x - x).max(0.0);
-        let tab_w = (galley.size().x + 24.0).clamp(64.0, remaining.max(64.0)).min(remaining);
+        let tab_w = (galley.size().x + 24.0)
+            .clamp(64.0, remaining.max(64.0))
+            .min(remaining);
         if tab_w <= 1.0 {
             break;
         }
-        let tab_rect = Rect::from_min_size(pos2(x, bar_rect.min.y), vec2(tab_w, DOCK_TAB_HEADER_HEIGHT));
+        let tab_rect =
+            Rect::from_min_size(pos2(x, bar_rect.min.y), vec2(tab_w, DOCK_TAB_HEADER_HEIGHT));
         x += tab_w;
 
         let drag_id = Id::new(("dock_panel_corner_drag", spec.id));
@@ -274,8 +277,7 @@ fn render_quadrant_tab_strip(
                 Stroke::new(2.0, t.accent),
             );
         } else if tab_resp.hovered() {
-            ui.painter()
-                .rect_filled(tab_rect, CornerRadius::ZERO, t.bg);
+            ui.painter().rect_filled(tab_rect, CornerRadius::ZERO, t.bg);
         }
 
         ui.painter().vline(
@@ -303,11 +305,7 @@ fn render_quadrant_tab_strip(
                 if tab_resp.dragged() && target != *current_corner {
                     let preview = target.preview_rect(workspace_rect, preview_width);
                     let painter = ctx.layer_painter(LayerId::new(Order::Foreground, drag_id));
-                    painter.rect_filled(
-                        preview,
-                        CornerRadius::ZERO,
-                        theme::tint(t.accent, 0.14),
-                    );
+                    painter.rect_filled(preview, CornerRadius::ZERO, theme::tint(t.accent, 0.14));
                     painter.rect_stroke(
                         preview,
                         CornerRadius::ZERO,
@@ -323,7 +321,10 @@ fn render_quadrant_tab_strip(
     }
 
     // Subtle grip ticks in the remaining header space.
-    let grip_rect = Rect::from_min_max(pos2(x + 4.0, bar_rect.min.y), pos2(bar_rect.max.x - 6.0, bar_rect.max.y));
+    let grip_rect = Rect::from_min_max(
+        pos2(x + 4.0, bar_rect.min.y),
+        pos2(bar_rect.max.x - 6.0, bar_rect.max.y),
+    );
     paint_craft_grip_ticks(ui, t, grip_rect);
 
     if x < bar_rect.max.x {
