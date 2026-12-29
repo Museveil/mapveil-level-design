@@ -18,6 +18,7 @@ const MIN_PREVIEW_THUMB_SIZE: f32 = 32.0;
 const MAX_PREVIEW_THUMB_SIZE: f32 = 256.0;
 
 /// Renders the floating, resizable animation preview card at the bottom-left corner of the atlas viewport.
+#[allow(clippy::too_many_arguments)]
 pub fn render_animation_preview_card(
     ui: &mut Ui,
     t: &Tokens,

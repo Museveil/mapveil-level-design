@@ -125,9 +125,6 @@ pub fn load_project_state(ctx: &Context, project: &Project) -> ProjectExplorerSt
         .unwrap_or_default()
 }
 
-/// Resolves an entity definition's custom icon (preferring `ui_tile_rect`,
-/// then `tile_rect` / legacy `tile`, then image-collection tile) into a
-
 /// Stores per-project tree state in egui persisted data.
 pub fn store_project_state(ctx: &Context, project: &Project, state: &ProjectExplorerState) {
     ctx.data_mut(|data| data.insert_persisted(project_state_id(project), state.clone()));

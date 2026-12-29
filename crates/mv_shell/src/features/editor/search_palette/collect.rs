@@ -142,7 +142,7 @@ pub(super) fn collect_palette_items(app: &ShellApp) -> Vec<PaletteItem> {
     let active_level = app
         .session
         .active_level
-        .or_else(|| match app.session.active_document {
+        .or(match app.session.active_document {
             Some(DocKind::Level(id)) => Some(id),
             _ => None,
         });

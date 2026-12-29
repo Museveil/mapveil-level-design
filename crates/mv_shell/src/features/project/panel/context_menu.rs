@@ -102,8 +102,6 @@ fn menu_items_for_node(node: &AssetNode) -> Vec<MenuItem<ExplorerMenuAction>> {
     }
 }
 
-/// Internal action queue to defer event and command emissions during UI rendering,
-
 impl ProjectPanel {
     pub(super) fn render_context_menu(
         &mut self,

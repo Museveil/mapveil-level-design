@@ -1,6 +1,6 @@
 Mapveil Level Design
 License: MIT OR Apache-2.0
-Copyright (c) Mapveil Team
+Copyright (c) Museveil
 
 This application embeds and/or bundles the following third-party assets:
 

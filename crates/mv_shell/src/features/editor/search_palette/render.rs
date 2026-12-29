@@ -34,7 +34,7 @@ pub(super) fn render_palette_modal(
                 .fill(t.panel)
                 .stroke(Stroke::new(1.5, t.accent))
                 .corner_radius(CornerRadius::ZERO)
-                .shadow(theme::shadow(&t))
+                .shadow(theme::shadow(t))
                 .inner_margin(Margin::same(0))
                 .show(ui, |ui| {
                     ui.set_width(palette_w);
@@ -158,12 +158,12 @@ pub(super) fn render_palette_modal(
                                 let item = &items[item_idx];
                                 if group_by_category && last_cat != Some(item.category) {
                                     last_cat = Some(item.category);
-                                    render_category_header(ui, &t, item.category);
+                                    render_category_header(ui, t, item.category);
                                 }
                                 let selected = vis_idx == app.search_palette.selected_index;
                                 if render_result_row(
                                     ui,
-                                    &t,
+                                    t,
                                     item,
                                     selected,
                                     selected && scroll_to_sel,

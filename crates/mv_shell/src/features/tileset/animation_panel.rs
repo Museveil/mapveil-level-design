@@ -24,6 +24,7 @@ use crate::shared::ui::reorder::{reorder_item, Slot as DragSlot};
 
 /// Renders either slot `0` (Anchor Animation list) or slot `1` (Frame Animation)
 /// inside a shared workspace dock column.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn render_animation_dock_slot(
     slot: usize,
     ui: &mut Ui,

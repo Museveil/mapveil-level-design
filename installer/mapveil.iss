@@ -8,7 +8,7 @@
 
 #define MyAppName      "Mapveil Level Design"
 #define MyAppShortName "Mapveil"
-#define MyAppPublisher "Mapveil Team"
+#define MyAppPublisher "Museveil"
 #define MyAppExeName   "mapveil.exe"
 #define MyAppAssocDir  "{app}\assets\file_icons"
 

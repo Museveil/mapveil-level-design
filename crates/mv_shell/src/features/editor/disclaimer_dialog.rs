@@ -38,7 +38,6 @@ pub fn render_disclaimer_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                 .rect_filled(r, CornerRadius::ZERO, t.bg.gamma_multiply(0.65));
         });
 
-    let mut dont_show_again = false;
     let mut dismissed = false;
 
     egui::Area::new(Id::new("mv_disclaimer_dialog"))
@@ -97,7 +96,6 @@ pub fn render_disclaimer_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                             if styled_checkbox(ui, &t, &mut hide, tr(ek::DISCLAIMER_DONT_SHOW))
                                 .changed()
                             {
-                                dont_show_again = hide;
                                 app.preferences.general.show_disclaimer_on_startup = !hide;
                                 app.save_preferences();
                             }
@@ -129,9 +127,9 @@ pub fn render_disclaimer_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                 });
         });
 
-    if dismissed || dont_show_again && ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
-        app.disclaimer_dismissed_this_session = true;
-    } else if ctx.input(|i| i.key_pressed(egui::Key::Enter) || i.key_pressed(egui::Key::Escape)) {
+    if dismissed
+        || ctx.input(|i| i.key_pressed(egui::Key::Enter) || i.key_pressed(egui::Key::Escape))
+    {
         app.disclaimer_dismissed_this_session = true;
     }
 }
