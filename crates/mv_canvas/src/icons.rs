@@ -152,6 +152,8 @@ define_icons! {
     Perlin => WAVE_SINE, "Perlin noise filter.";
     Shuffle => SHUFFLE, "Randomize seed.";
     Prohibit => PROHIBIT, "Forbid condition.";
+    Discord => DISCORD_LOGO, "Discord community link.";
+    GitHub => GITHUB_LOGO, "GitHub repository link.";
 }
 
 impl Icon {

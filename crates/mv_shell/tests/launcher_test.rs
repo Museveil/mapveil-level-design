@@ -128,21 +128,35 @@ fn banner_cover_uv_crops_instead_of_stretching() {
 
 #[test]
 fn opening_a_recent_project_closes_the_launcher_and_enters_the_editor() {
+    let dir = std::env::temp_dir().join(format!("mv-open-recent-{}", std::process::id()));
+    let _ = mv_io::remove_dir_all_if_exists(&dir);
+    mv_io::ensure_dir(&dir).expect("temp dir");
+    let sample_path = dir.join("project.mvproj");
+
+    let mut project = mv_core::project::Project::new("SyntheticSample");
+    let mut world = mv_core::world::World::new(mv_core::id::WorldId(1), "World_1");
+    world.levels.push(mv_core::level::Level::new(
+        mv_core::id::LevelId(1),
+        "Level_1",
+        glam::UVec2::new(256, 256),
+    ));
+    project.worlds.push(world);
+    mv_io::save_project(&project, &sample_path).expect("save synthetic project");
+
     let mut app = ShellApp::default();
-    let sample = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../examples/sample_project/project.mvproj");
-    let sample = sample.as_path();
     app.launcher.open();
 
-    app.open_recent_project(sample).expect("sample opens");
+    app.open_recent_project(&sample_path).expect("sample opens");
 
     assert!(!app.launcher.visible);
     assert_eq!(app.active_mode, AppMode::Editor);
-    assert_eq!(app.project_path.as_deref(), Some(sample));
+    assert_eq!(app.project_path.as_deref(), Some(sample_path.as_path()));
     assert!(
         app.session.active_level.is_some(),
         "the first level must be focused"
     );
+
+    let _ = mv_io::remove_dir_all_if_exists(&dir);
 }
 
 #[test]
@@ -329,5 +343,106 @@ fn launcher_wordmark_uses_the_same_brand_font_as_the_top_bar() {
         family,
         Some(mv_canvas::theme::brand()),
         "the launcher wordmark must use the Marcellus SC brand face"
+    );
+}
+
+#[test]
+fn launcher_social_icon_buttons_open_github_and_discord_urls() {
+    let ctx = egui::Context::default();
+    mv_canvas::theme::install_fonts(&ctx);
+    mv_canvas::theme::apply(&ctx, mv_canvas::theme::ThemeChoice::Dark);
+
+    let mut app = ShellApp::default();
+    app.launcher.open();
+
+    let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1366.0, 768.0));
+    let run = |app: &mut ShellApp, events: Vec<egui::Event>| {
+        let mut out = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(screen),
+                events,
+                ..Default::default()
+            },
+            |ui| render_launcher(app, ui),
+        );
+        out.textures_delta.clear();
+        (out.platform_output.commands, out.shapes)
+    };
+
+    // Warm up layout so glyph positions are settled.
+    let _ = run(&mut app, Vec::new());
+
+    // Locate the painted GitHub and Discord glyph centers from the frame shapes.
+    fn find_glyph(shape: &egui::Shape, glyph: &str, out: &mut Option<egui::Pos2>) {
+        if out.is_some() {
+            return;
+        }
+        match shape {
+            egui::Shape::Text(t) if t.galley.text() == glyph => {
+                *out = Some(t.visual_bounding_rect().center());
+            }
+            egui::Shape::Vec(v) => {
+                for child in v {
+                    find_glyph(child, glyph, out);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    let (_, shapes) = run(&mut app, Vec::new());
+
+    let mut github_pos = None;
+    let mut discord_pos = None;
+    for shape in &shapes {
+        find_glyph(
+            &shape.shape,
+            mv_canvas::icons::Icon::GitHub.glyph(),
+            &mut github_pos,
+        );
+        find_glyph(
+            &shape.shape,
+            mv_canvas::icons::Icon::Discord.glyph(),
+            &mut discord_pos,
+        );
+    }
+
+    let github_pos = github_pos.expect("GitHub icon must be rendered in the launcher header");
+    let discord_pos = discord_pos.expect("Discord icon must be rendered in the launcher header");
+
+    let click = |pos: egui::Pos2| {
+        vec![
+            egui::Event::PointerMoved(pos),
+            egui::Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed: true,
+                modifiers: egui::Modifiers::NONE,
+            },
+            egui::Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed: false,
+                modifiers: egui::Modifiers::NONE,
+            },
+        ]
+    };
+
+    let (gh_cmds, _) = run(&mut app, click(github_pos));
+    assert!(
+        gh_cmds.iter().any(|c| matches!(
+            c,
+            egui::OutputCommand::OpenUrl(u) if u.url == mv_shell::shared::branding::GITHUB_URL
+        )),
+        "clicking GitHub icon must emit OpenUrl for repo, got {gh_cmds:?}"
+    );
+
+    let (dc_cmds, _) = run(&mut app, click(discord_pos));
+    assert!(
+        dc_cmds.iter().any(|c| matches!(
+            c,
+            egui::OutputCommand::OpenUrl(u) if u.url == mv_shell::shared::branding::DISCORD_URL
+        )),
+        "clicking Discord icon must emit OpenUrl for invite, got {dc_cmds:?}"
     );
 }

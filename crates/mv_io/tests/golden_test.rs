@@ -4,13 +4,8 @@ use mv_io::*;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-fn sample_project_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("crates/")
-        .parent()
-        .expect("workspace root")
-        .join("examples/sample_project")
+fn fixture_tileset_png() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/color_tiles_4x4.png")
 }
 
 fn create_sample_project() -> Project {
@@ -235,14 +230,17 @@ fn copy_dir_all(source: &Path, destination: &Path) {
 
 #[test]
 fn test_golden_sample_project_round_trip() {
-    let sample_dir = sample_project_dir();
+    let fixture_png = fixture_tileset_png();
+    let sample_dir = std::env::temp_dir().join(format!("golden_test_src_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&sample_dir);
     let sample_proj_file = sample_dir.join("project.mvproj");
+    let sample_tileset_dest = sample_dir.join("assets/tilesets/dungeon.png");
+    fs::create_dir_all(sample_tileset_dest.parent().expect("tilesets parent"))
+        .expect("create tilesets dir");
+    fs::copy(&fixture_png, &sample_tileset_dest).expect("copy synthetic colorful tileset fixture");
 
-    // Ensure golden sample project is written and valid
-    if !sample_proj_file.exists() {
-        let sample = create_sample_project();
-        save_project(&sample, &sample_proj_file).expect("Failed to write golden project");
-    }
+    let sample = create_sample_project();
+    save_project(&sample, &sample_proj_file).expect("Failed to write golden project");
 
     // 1. Load golden sample project
     let loaded = load_project(&sample_proj_file).expect("Failed to load golden project");
@@ -272,6 +270,7 @@ fn test_golden_sample_project_round_trip() {
     compare_dirs_byte_identical(&temp_dir_1, &temp_dir_2);
 
     // Clean up temp dirs
+    let _ = fs::remove_dir_all(&sample_dir);
     let _ = fs::remove_dir_all(&temp_dir_1);
     let _ = fs::remove_dir_all(&temp_dir_2);
 }

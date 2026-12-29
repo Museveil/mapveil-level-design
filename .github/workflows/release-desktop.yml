@@ -13,6 +13,7 @@ jobs:
   build:
     name: Build ${{ matrix.label }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -27,16 +28,11 @@ jobs:
             target: x86_64-pc-windows-msvc
             bin: mapveil.exe
             archive: mapveil-windows-x86_64.zip
-          - label: macos-arm64
+          - label: macos
             os: macos-latest
             target: aarch64-apple-darwin
+            secondary_target: x86_64-apple-darwin
             bin: mapveil
-            archive: mapveil-macos-arm64.tar.gz
-          - label: macos-x86_64
-            os: macos-latest
-            target: x86_64-apple-darwin
-            bin: mapveil
-            archive: mapveil-macos-x86_64.tar.gz
 
     steps:
       - name: Checkout repository
@@ -45,10 +41,15 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@1.99.0
         with:
-          targets: ${{ matrix.target }}
+          targets: ${{ matrix.target }}${{ matrix.secondary_target && format(',{0}', matrix.secondary_target) || '' }}
 
-      - name: Ensure Rust target is installed
-        run: rustup target add ${{ matrix.target }}
+      - name: Ensure Rust targets are installed
+        run: |
+          rustup target add ${{ matrix.target }}
+          if [ -n "${{ matrix.secondary_target }}" ]; then
+            rustup target add ${{ matrix.secondary_target }}
+          fi
+        shell: bash
 
       - name: Install Linux GUI system dependencies
         if: runner.os == 'Linux'
@@ -77,7 +78,14 @@ jobs:
           echo "Building Mapveil version ${VER}"
 
       - name: Build release binary
+        if: runner.os != 'macOS'
         run: cargo build --release -p mv_app --target ${{ matrix.target }}
+
+      - name: Build release binaries (macOS arm64 & x86_64)
+        if: runner.os == 'macOS'
+        run: |
+          cargo build --release -p mv_app --target ${{ matrix.target }}
+          cargo build --release -p mv_app --target ${{ matrix.secondary_target }}
 
       - name: Package (Linux)
         if: runner.os == 'Linux'
@@ -131,9 +139,15 @@ jobs:
       - name: Package (macOS)
         if: runner.os == 'macOS'
         run: |
-          mkdir -p dist-artifact dist-packages
-          cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" "dist-artifact/"
-          tar -czf "dist-packages/${{ matrix.archive }}" -C dist-artifact .
+          set -euo pipefail
+          rm -rf dist-arm64 dist-x86_64 dist-packages-arm64 dist-packages-x86_64
+          mkdir -p dist-arm64 dist-x86_64 dist-packages-arm64 dist-packages-x86_64
+
+          cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" "dist-arm64/"
+          tar -czf "dist-packages-arm64/mapveil-macos-arm64.tar.gz" -C dist-arm64 .
+
+          cp "target/${{ matrix.secondary_target }}/release/${{ matrix.bin }}" "dist-x86_64/"
+          tar -czf "dist-packages-x86_64/mapveil-macos-x86_64.tar.gz" -C dist-x86_64 .
 
       - name: Package (Windows)
         if: runner.os == 'Windows'
@@ -144,9 +158,28 @@ jobs:
           Compress-Archive -Path "dist-artifact/*" -DestinationPath "dist-packages/${{ matrix.archive }}" -Force
 
       - name: Upload artifact
+        if: runner.os != 'macOS'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.label }}
           path: dist-packages/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload artifact (macOS arm64)
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-arm64
+          path: dist-packages-arm64/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload artifact (macOS x86_64)
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-x86_64
+          path: dist-packages-x86_64/*
           if-no-files-found: error
           retention-days: 30

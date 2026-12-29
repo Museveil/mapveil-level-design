@@ -921,19 +921,31 @@ mod tests {
         theme::install_fonts(&ctx);
         theme::apply(&ctx, ThemeChoice::Dark);
 
+        let fixture_dir =
+            std::env::temp_dir().join(format!("mv-tile-picker-unit-{}", std::process::id()));
+        let png_path = fixture_dir.join("color_4x4.png");
+        if !png_path.is_file() {
+            mv_io::ensure_dir(&fixture_dir).expect("create unit fixture dir");
+            let img = image::RgbaImage::from_fn(64, 64, |x, y| {
+                let idx = (y / 16) * 4 + (x / 16);
+                let r = ((idx.wrapping_mul(67) + 40) % 216 + 40) as u8;
+                let g = ((idx.wrapping_mul(131) + 90) % 216 + 40) as u8;
+                let b = ((idx.wrapping_mul(197) + 140) % 216 + 40) as u8;
+                image::Rgba([r, g, b, 255])
+            });
+            img.save(&png_path).expect("save unit color tileset png");
+        }
         let tileset = TilesetData {
             id: TilesetDefId(1),
-            name: "dungeon".to_string(),
-            path: "examples/sample_project/assets/tilesets/dungeon.png".to_string(),
+            name: "ColorTiles".to_string(),
+            path: "color_4x4.png".to_string(),
             tile_size: glam::UVec2::new(16, 16),
             spacing: 0,
             padding: 0,
             is_empty: false,
         };
         let mut picker = TilePicker::new();
-        picker.set_project_root(Some(
-            &std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."),
-        ));
+        picker.set_project_root(Some(&fixture_dir));
         picker.open(None, Some(tileset.id), None);
 
         let screen = Rect::from_min_size(Pos2::ZERO, vec2(1000.0, 800.0));

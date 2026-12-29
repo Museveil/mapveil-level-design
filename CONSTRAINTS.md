@@ -19,7 +19,7 @@
 ## Testing (Rust)
 - Unit tests live next to the code (`#[cfg(test)] mod tests`). Integration tests in `crates/<name>/tests/`.
 - Every `Command` has tests: `apply` changes what it claims; `apply` then `revert` restores a byte-identical `Project`; `merge` behaves.
-- Every serialized type has a round-trip test. `examples/sample_project` must load and save to identical files (golden test).
+- Every serialized type has a round-trip test. `mv_io`'s golden test (`crates/mv_io/tests/golden_test.rs`) must save and reload to identical files using the synthetic colorful tileset fixture.
 - `Viewport` / coordinate conversion code gets unit tests (screen <-> world <-> grid), including negative coords and zoom.
 - UI: use `egui_kittest` for interaction tests where practical (verify the crate/version first). Otherwise add a manual check list to the PR.
 - Tests are deterministic: no sleeps, no wall-clock, no network, seeded randomness.

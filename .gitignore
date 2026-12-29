@@ -24,3 +24,9 @@
 /capture
 *.figcraft.bak
 *.figcraft.original.bak
+
+# Excluded local tooling, screenshots, samples, and design mockups
+/.kiro
+/picture
+/examples
+/Level Craft Example UI.figcraft

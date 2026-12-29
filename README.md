@@ -8,6 +8,15 @@
   A 2D level editor written in Rust and egui.
 </p>
 
+<p align="center">
+  <a href="https://github.com/Museveil/mapveil-level-design">
+    <img src="https://img.shields.io/badge/GitHub-Museveil%2Fmapveil--level--design-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub repository" />
+  </a>
+  <a href="https://discord.gg/edQ3bvAV6">
+    <img src="https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord community" />
+  </a>
+</p>
+
 Mapveil combines a hierarchical project model inspired by LDtk (project, worlds, levels, layers, entities, enums, and tilesets) with a tabbed desktop workspace inspired by Tiled. Everything opens in tabs inside the main editor, side panels dock or collapse into icon rails, and a collapsible console and asset explorer sit at the bottom.
 
 ## Screenshots
@@ -106,10 +115,10 @@ Open the launcher:
 ./target/release/mapveil --launcher
 ```
 
-Or open the included sample project directly in the editor:
+Or open a project file directly in the editor:
 
 ```bash
-./target/release/mapveil examples/sample_project/project.mvproj
+./target/release/mapveil /path/to/your_project/project.mvproj
 ```
 
 ### Install on Linux (optional)
@@ -164,8 +173,7 @@ crates/
   mv_app/               Desktop binary entry point (mapveil)
 xtask/                  Workspace check runner and architecture lint
 assets/                 Branding, bundled fonts, icons, and localization files
-examples/               Sample project (GoldenSample.mvproj)
-docs/                   Architecture notes, data model docs, and screenshots
+docs/                    Architecture notes, data model docs, and screenshots
 ```
 
 Feature crates do not depend on each other. Shared behavior goes through types in `mv_core` or traits and events in `mv_ui_api`, and project edits go through `Command` objects so undo and redo stay consistent.

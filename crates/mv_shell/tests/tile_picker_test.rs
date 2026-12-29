@@ -5,7 +5,30 @@ use mv_shell::shared::ui::tile_bounds::{TileGrid, TileRect};
 use mv_shell::shared::ui::tile_picker::{TilePicker, TilePickerEvent, TilesetData};
 
 fn workspace_root() -> std::path::PathBuf {
-    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+    static FIXTURE_DIR: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+    FIXTURE_DIR
+        .get_or_init(|| {
+            let dir =
+                std::env::temp_dir().join(format!("mv-tile-picker-fixture-{}", std::process::id()));
+            let tilesets = dir.join("assets/tilesets");
+            mv_io::ensure_dir(&tilesets).expect("create fixture tilesets dir");
+            write_color_tileset(&tilesets.join("color_4x4.png"), 4, 4, 16);
+            write_color_tileset(&tilesets.join("color_32x64.png"), 32, 64, 16);
+            dir
+        })
+        .clone()
+}
+
+/// Generates a deterministic colorful PNG where each tile has a distinct solid color.
+fn write_color_tileset(path: &std::path::Path, cols: u32, rows: u32, tile_px: u32) {
+    let img = image::RgbaImage::from_fn(cols * tile_px, rows * tile_px, |x, y| {
+        let idx = (y / tile_px) * cols + (x / tile_px);
+        let r = ((idx.wrapping_mul(67) + 40) % 216 + 40) as u8;
+        let g = ((idx.wrapping_mul(131) + 90) % 216 + 40) as u8;
+        let b = ((idx.wrapping_mul(197) + 140) % 216 + 40) as u8;
+        image::Rgba([r, g, b, 255])
+    });
+    img.save(path).expect("save synthetic color tileset png");
 }
 
 #[test]
@@ -115,7 +138,7 @@ fn test_tile_picker_keyboard_shortcuts() {
     let def = TilesetDef {
         id: TilesetDefId(1),
         name: "DungeonTiles".to_string(),
-        path: "examples/sample_project/assets/tilesets/dungeon.png".to_string(),
+        path: "assets/tilesets/color_4x4.png".to_string(),
         tile_size: glam::UVec2::new(16, 16),
         spacing: 0,
         padding: 0,
@@ -286,7 +309,7 @@ fn test_tile_picker_texture_caching_and_registration() {
     let dungeon_def = TilesetDef {
         id: TilesetDefId(1),
         name: "DungeonTiles".to_string(),
-        path: "examples/sample_project/assets/tilesets/dungeon.png".to_string(),
+        path: "assets/tilesets/color_4x4.png".to_string(),
         tile_size: glam::UVec2::new(16, 16),
         spacing: 0,
         padding: 0,
@@ -302,8 +325,7 @@ fn test_tile_picker_texture_caching_and_registration() {
     let icons_def = TilesetDef {
         id: TilesetDefId(2),
         name: "Icons".to_string(),
-        path: "examples/sample_project/assets/tilesets/finalbossblues-icons_full_16.png"
-            .to_string(),
+        path: "assets/tilesets/color_32x64.png".to_string(),
         tile_size: glam::UVec2::new(16, 16),
         spacing: 0,
         padding: 0,
@@ -345,7 +367,7 @@ fn test_tile_picker_page_centering_and_view() {
     let def = TilesetDef {
         id: TilesetDefId(1),
         name: "DungeonTiles".to_string(),
-        path: "examples/sample_project/assets/tilesets/dungeon.png".to_string(),
+        path: "assets/tilesets/color_4x4.png".to_string(),
         tile_size: glam::UVec2::new(16, 16),
         spacing: 0,
         padding: 0,
@@ -391,7 +413,7 @@ fn test_tile_picker_multi_select_right_drag_and_cancel() {
     let def = TilesetDef {
         id: TilesetDefId(1),
         name: "DungeonTiles".to_string(),
-        path: "examples/sample_project/assets/tilesets/dungeon.png".to_string(),
+        path: "assets/tilesets/color_4x4.png".to_string(),
         tile_size: glam::UVec2::new(16, 16),
         spacing: 0,
         padding: 0,
@@ -524,7 +546,7 @@ fn test_tile_picker_floating_combo_renders_top_left_and_switches_without_picking
     let def = TilesetDef {
         id: TilesetDefId(1),
         name: "DungeonTiles".to_string(),
-        path: "examples/sample_project/assets/tilesets/dungeon.png".to_string(),
+        path: "assets/tilesets/color_4x4.png".to_string(),
         tile_size: glam::UVec2::new(16, 16),
         spacing: 0,
         padding: 0,

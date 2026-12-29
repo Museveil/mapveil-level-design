@@ -4,6 +4,11 @@
 //! `assets/branding/app_icon.png`; both the OS icon and the in-app wordmark
 //! read from that single file.
 
+/// Public Discord community invite URL.
+pub const DISCORD_URL: &str = "https://discord.gg/edQ3bvAV6";
+/// Public GitHub repository URL.
+pub const GITHUB_URL: &str = "https://github.com/Museveil/mapveil-level-design";
+
 const APP_ICON_PNG: &[u8] = include_bytes!("../../../../assets/branding/app_icon.png");
 const ICON_TEXTURE_NAME: &str = "mv_brand_app_icon";
 const ICON_TEXTURE_ID: &str = "mv_brand_app_icon_handle";

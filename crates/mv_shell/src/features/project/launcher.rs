@@ -12,6 +12,7 @@ use crate::features::editor::app_mode::AppMode;
 use crate::features::editor::shell_app::ShellApp;
 use crate::features::project::recent::visible_recent_projects;
 use crate::shared::branding;
+use crate::shared::ui::icon_button::{icon_button, IconButtonStyle};
 
 /// Active screen inside the Launcher window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -169,6 +170,33 @@ pub fn render_launcher(app: &mut ShellApp, ui: &mut Ui) {
                     {
                         go_settings = true;
                     }
+                    ui.add_space(4.0);
+                    let social_style = IconButtonStyle::ghost();
+                    if icon_button(
+                        ui,
+                        mv_canvas::icons::Icon::GitHub,
+                        theme::FORM_CONTROL_H,
+                        social_style,
+                    )
+                    .on_hover_text("GitHub")
+                    .clicked()
+                    {
+                        ui.ctx()
+                            .open_url(egui::OpenUrl::new_tab(branding::GITHUB_URL));
+                    }
+                    if icon_button(
+                        ui,
+                        mv_canvas::icons::Icon::Discord,
+                        theme::FORM_CONTROL_H,
+                        social_style,
+                    )
+                    .on_hover_text("Discord")
+                    .clicked()
+                    {
+                        ui.ctx()
+                            .open_url(egui::OpenUrl::new_tab(branding::DISCORD_URL));
+                    }
+                    ui.add_space(4.0);
                     if let Some((_, first_path)) = recent_owned.first() {
                         if ui
                             .add_enabled(

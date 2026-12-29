@@ -186,14 +186,40 @@ fn test_atlas_view_missing_and_empty_image_labels() {
 
 #[test]
 fn test_atlas_view_multi_frame_render_no_deadlock() {
+    let dir = std::env::temp_dir().join(format!("mv-atlas-render-{}", std::process::id()));
+    let tilesets = dir.join("assets/tilesets");
+    mv_io::ensure_dir(&tilesets).expect("create temp tilesets dir");
+    let png_path = tilesets.join("color_4x4.png");
+    let img = image::RgbaImage::from_fn(64, 64, |x, y| {
+        let idx = (y / 16) * 4 + (x / 16);
+        let r = ((idx.wrapping_mul(67) + 40) % 216 + 40) as u8;
+        let g = ((idx.wrapping_mul(131) + 90) % 216 + 40) as u8;
+        let b = ((idx.wrapping_mul(197) + 140) % 216 + 40) as u8;
+        image::Rgba([r, g, b, 255])
+    });
+    img.save(&png_path)
+        .expect("save synthetic color tileset png");
+
+    let mut project = Project::new("Sample");
+    project.defs.tilesets.push(mv_core::defs::TilesetDef {
+        id: TilesetDefId(1),
+        name: "ColorTiles".to_string(),
+        path: "assets/tilesets/color_4x4.png".to_string(),
+        tile_size: glam::UVec2::new(16, 16),
+        spacing: 0,
+        padding: 0,
+        tags: Vec::new(),
+        marking: TileMarking::EMPTY,
+        custom_data: Default::default(),
+        animations: Default::default(),
+        collisions: Default::default(),
+        collection: None,
+    });
+    let sample = dir.join("project.mvproj");
+    mv_io::save_project(&project, &sample).expect("save synthetic project");
+
     let mut app = ShellApp::new(Project::new("Sample"));
-    let mut sample = std::path::PathBuf::from("examples/sample_project/project.mvproj");
-    if !sample.exists() {
-        sample = std::path::PathBuf::from("../../examples/sample_project/project.mvproj");
-    }
-    if sample.exists() {
-        app.open_project_from_path(&sample).unwrap();
-    }
+    app.open_project_from_path(&sample).unwrap();
 
     app.active_mode = AppMode::Tilesets;
 
