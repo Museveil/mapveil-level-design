@@ -1339,7 +1339,7 @@ fn asset_explorer_tree_activates_documents_and_level_fields_modal() {
     let project = asset_explorer_test_project();
 
     let cases: [(&str, Option<DocKind>, bool); 6] = [
-        ("Start", Some(DocKind::Level(LevelId(1))), false),
+        ("Start", Some(DocKind::IsolatedLevel(LevelId(1))), false),
         (
             "Player",
             Some(DocKind::EntityDef(mv_core::EntityDefId(1))),

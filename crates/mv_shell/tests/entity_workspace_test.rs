@@ -529,15 +529,9 @@ fn typing_in_right_card_persists_without_wiping_and_supports_array_defaults() {
         |ui| render_entity_view(&mut app, ui),
     );
     out0.textures_delta.clear();
-    let name_rect = find_text_rect_in(&out0.shapes, "hp")
-        .or_else(|| find_text_rect_in(&out0.shapes, "Field identifier"))
-        .unwrap();
     // Click to focus the Field identifier TextEdit (positioned to the right of "Field identifier" label).
     let label_rect = find_text_rect_in(&out0.shapes, "Field identifier").unwrap();
-    let input_pos = Pos2::new(
-        label_rect.max.x + 80.0,
-        label_rect.center().y.max(name_rect.top()),
-    );
+    let input_pos = Pos2::new(label_rect.max.x + 80.0, label_rect.center().y);
     click_at(
         &ctx,
         &mut app,
@@ -584,7 +578,7 @@ fn typing_in_right_card_persists_without_wiping_and_supports_array_defaults() {
     out_type.textures_delta.clear();
     app.process_commands_and_events();
 
-    // Run extra idle frame: typed text must NOT wipe back to "hp"!
+    // Run extra idle frame: typed text must NOT wipe back to "hp" while editing!
     let mut out_next = ctx.run_ui(
         RawInput {
             screen_rect: Some(full),
@@ -593,11 +587,29 @@ fn typing_in_right_card_persists_without_wiping_and_supports_array_defaults() {
         |ui| render_entity_view(&mut app, ui),
     );
     out_next.textures_delta.clear();
+    assert!(find_text_rect_in(&out_next.shapes, "armor").is_some());
+
+    // Pressing Enter commits the buffered identifier to the project model.
+    let mut out_commit = ctx.run_ui(
+        RawInput {
+            screen_rect: Some(full),
+            events: vec![egui::Event::Key {
+                key: egui::Key::Enter,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: egui::Modifiers::NONE,
+            }],
+            ..Default::default()
+        },
+        |ui| render_entity_view(&mut app, ui),
+    );
+    out_commit.textures_delta.clear();
+    app.process_commands_and_events();
     assert_eq!(
         app.project.defs.entity(EntityDefId::new(1)).unwrap().fields[0].name,
         "armor"
     );
-    assert!(find_text_rect_in(&out_next.shapes, "armor").is_some());
 }
 
 #[test]
@@ -820,7 +832,7 @@ fn click_add_type_card(ctx: &Context, app: &mut ShellApp, full: Rect, trigger: &
 }
 
 #[test]
-fn creating_scalar_multiline_field_auto_opens_text_editor_dialog() {
+fn creating_scalar_multiline_field_does_not_auto_open_text_editor_dialog() {
     let mut app = make_entity_app();
     app.entity_view_state.collapse_settings = true;
     let ctx = Context::default();
@@ -836,23 +848,14 @@ fn creating_scalar_multiline_field_auto_opens_text_editor_dialog() {
     assert_eq!(new_field.field_type, FieldType::Multilines);
 
     assert!(
-        app.field_text_editor.is_open(),
-        "creating a Multilines field must open the text-editor dialog"
+        !app.field_text_editor.is_open(),
+        "creating a Multilines field must not auto-open the text-editor dialog"
     );
-    assert_eq!(app.field_text_editor.dialog.text_buffer, "");
-    assert!(app.field_text_editor.dialog.title.contains(&new_field.name));
-    assert!(matches!(
-        app.field_text_editor.target,
-        Some(mv_shell::features::editor::field_text_editor::FieldTextEditorTarget::EntityFieldDefault {
-            entity_def_id,
-            ref field_name,
-            array_index: None,
-        }) if entity_def_id == EntityDefId::new(1) && *field_name == new_field.name
-    ));
+    assert!(app.field_text_editor.target.is_none());
 }
 
 #[test]
-fn creating_multiline_array_field_auto_opens_text_editor_dialog_for_first_element() {
+fn creating_multiline_array_field_does_not_auto_open_text_editor_dialog() {
     let mut app = make_entity_app();
     app.entity_view_state.collapse_settings = true;
     let ctx = Context::default();
@@ -871,20 +874,8 @@ fn creating_multiline_array_field_auto_opens_text_editor_dialog_for_first_elemen
     );
 
     assert!(
-        app.field_text_editor.is_open(),
-        "creating an Array<Multilines> field must open the text-editor dialog"
+        !app.field_text_editor.is_open(),
+        "creating an Array<Multilines> field must not auto-open the text-editor dialog"
     );
-    assert_eq!(app.field_text_editor.dialog.text_buffer, "");
-    assert!(
-        app.field_text_editor.dialog.title.contains(&new_field.name)
-            && app.field_text_editor.dialog.title.contains("[0]")
-    );
-    assert!(matches!(
-        app.field_text_editor.target,
-        Some(mv_shell::features::editor::field_text_editor::FieldTextEditorTarget::EntityFieldDefault {
-            entity_def_id,
-            ref field_name,
-            array_index: Some(0),
-        }) if entity_def_id == EntityDefId::new(1) && *field_name == new_field.name
-    ));
+    assert!(app.field_text_editor.target.is_none());
 }
