@@ -290,10 +290,8 @@ impl ShellApp {
                     .join("worlds")
                     .join(format!("world_{}", world_id.raw()))
                     .join("levels");
-                let picked_canon =
-                    std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-                let dir_canon =
-                    std::fs::canonicalize(&world_levels_dir).unwrap_or(world_levels_dir);
+                let picked_canon = mv_io::canonicalize_lossy(path);
+                let dir_canon = mv_io::canonicalize_lossy(&world_levels_dir);
                 picked_canon.starts_with(&dir_canon)
             });
         if owned_by_path {

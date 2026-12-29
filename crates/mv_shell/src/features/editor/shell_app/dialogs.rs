@@ -98,12 +98,7 @@ impl ShellApp {
             });
         };
         if let Some(parent) = project_path.parent() {
-            if let Err(source) = std::fs::create_dir_all(parent) {
-                return Err(mv_io::IoError::Fs {
-                    path: parent.to_path_buf(),
-                    source,
-                });
-            }
+            mv_io::ensure_dir(parent)?;
         }
         let grid_size = self.launcher.create_form.grid_size;
         let mut project = Project::new_seeded(&name, fresh_iid_seed());

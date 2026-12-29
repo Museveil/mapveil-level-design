@@ -31,8 +31,8 @@ impl FileDialogService for CountingDialogs {
 fn startup_prefers_cli_then_last_project_then_launcher() {
     fn scratch_dir(tag: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("mv-launcher-{tag}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).expect("temp dir");
+        let _ = mv_io::remove_dir_all_if_exists(&dir);
+        mv_io::ensure_dir(&dir).expect("temp dir");
         dir
     }
 
@@ -52,7 +52,7 @@ fn startup_prefers_cli_then_last_project_then_launcher() {
 
     let dir = scratch_dir("startup");
     let project = dir.join("project.mvproj");
-    std::fs::write(&project, "{}").expect("write");
+    mv_io::write_bytes(&project, b"{}").expect("write");
     prefs.general.last_project_path = Some(project.display().to_string());
     assert_eq!(
         resolve_startup_target(None, &prefs),
@@ -62,16 +62,16 @@ fn startup_prefers_cli_then_last_project_then_launcher() {
     prefs.general.show_launcher_on_startup = false;
     prefs.general.last_project_path = None;
     assert_eq!(resolve_startup_target(None, &prefs), StartupTarget::Editor);
-    std::fs::remove_dir_all(&dir).ok();
+    let _ = mv_io::remove_dir_all_if_exists(&dir);
 }
 
 #[test]
 fn visible_recent_projects_skips_paths_that_no_longer_exist() {
     let dir = std::env::temp_dir().join(format!("mv-launcher-recent-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).expect("temp dir");
+    let _ = mv_io::remove_dir_all_if_exists(&dir);
+    mv_io::ensure_dir(&dir).expect("temp dir");
     let present = dir.join("present.mvproj");
-    std::fs::write(&present, "{}").expect("write");
+    mv_io::write_bytes(&present, b"{}").expect("write");
     let entries = vec![
         RecentProject {
             path: present.display().to_string(),
@@ -87,7 +87,7 @@ fn visible_recent_projects_skips_paths_that_no_longer_exist() {
     let visible = visible_recent_projects(&entries);
     assert_eq!(visible.len(), 1);
     assert_eq!(visible[0].name, "Present");
-    std::fs::remove_dir_all(&dir).ok();
+    let _ = mv_io::remove_dir_all_if_exists(&dir);
 }
 
 #[test]
@@ -148,8 +148,8 @@ fn opening_a_recent_project_closes_the_launcher_and_enters_the_editor() {
 #[test]
 fn creating_a_project_saves_it_and_records_it_as_recent() {
     let dir = std::env::temp_dir().join(format!("mv-new-project-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).expect("temp dir");
+    let _ = mv_io::remove_dir_all_if_exists(&dir);
+    mv_io::ensure_dir(&dir).expect("temp dir");
     let path = dir.join("project.mvproj");
 
     let mut app = ShellApp::default();
@@ -172,7 +172,7 @@ fn creating_a_project_saves_it_and_records_it_as_recent() {
         path.display().to_string()
     );
 
-    std::fs::remove_dir_all(&dir).ok();
+    let _ = mv_io::remove_dir_all_if_exists(&dir);
 }
 
 #[test]

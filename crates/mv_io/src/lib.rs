@@ -48,3 +48,40 @@ pub use preferences::{
     RECENT_PROJECT_LIMIT,
 };
 pub use shortcuts::{ShortcutAction, ShortcutBinding, ShortcutKey, ShortcutMap};
+
+/// Creates `path` and any missing parent directories.
+pub fn ensure_dir(path: &std::path::Path) -> Result<(), IoError> {
+    std::fs::create_dir_all(path).map_err(|source| IoError::Fs {
+        path: path.to_path_buf(),
+        source,
+    })
+}
+
+/// Removes `path` recursively if it exists.
+pub fn remove_dir_all_if_exists(path: &std::path::Path) -> Result<(), IoError> {
+    if !path.exists() {
+        return Ok(());
+    }
+    std::fs::remove_dir_all(path).map_err(|source| IoError::Fs {
+        path: path.to_path_buf(),
+        source,
+    })
+}
+
+/// Writes `bytes` to `path`, creating parent directories when needed.
+pub fn write_bytes(path: &std::path::Path, bytes: &[u8]) -> Result<(), IoError> {
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty() {
+            ensure_dir(parent)?;
+        }
+    }
+    std::fs::write(path, bytes).map_err(|source| IoError::Fs {
+        path: path.to_path_buf(),
+        source,
+    })
+}
+
+/// Returns the canonicalized path when available, otherwise `path` unchanged.
+pub fn canonicalize_lossy(path: &std::path::Path) -> std::path::PathBuf {
+    std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
+}

@@ -7,7 +7,6 @@ use mv_shell::features::editor::app_mode::AppMode;
 use mv_shell::features::tileset::creation::{create_collection_image, CreateTilesetError};
 use mv_shell::features::tileset::view::render_tileset_view;
 use mv_shell::ShellApp;
-use std::fs;
 use std::path::PathBuf;
 
 fn run_tileset_frame(app: &mut ShellApp) -> Vec<String> {
@@ -53,8 +52,8 @@ fn collection_project() -> Project {
 fn temp_dir(name: &str) -> PathBuf {
     let dir =
         std::env::temp_dir().join(format!("mv_collection_view_{name}_{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("create temp dir");
+    let _ = mv_io::remove_dir_all_if_exists(&dir);
+    mv_io::ensure_dir(&dir).expect("create temp dir");
     dir
 }
 
@@ -122,7 +121,7 @@ fn new_kind_modal_offers_both_kinds() {
 fn create_collection_image_validates_and_returns_relative_size() {
     let root = temp_dir("validate");
     let asset = root.join("assets").join("coin.png");
-    fs::create_dir_all(asset.parent().unwrap()).expect("assets dir");
+    mv_io::ensure_dir(asset.parent().unwrap()).expect("assets dir");
     image::save_buffer(&asset, &[255; 12 * 7 * 4], 12, 7, image::ColorType::Rgba8)
         .expect("write png");
 
@@ -140,7 +139,7 @@ fn create_collection_image_validates_and_returns_relative_size() {
     );
 
     let not_png = root.join("notes.txt");
-    fs::write(&not_png, b"hello").expect("write text");
+    mv_io::write_bytes(&not_png, b"hello").expect("write text");
     assert_eq!(
         create_collection_image(&root, &not_png),
         Err(CreateTilesetError::NotPng)
