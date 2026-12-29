@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-mapveil-project">
+    <comment>Mapveil Project</comment>
+    <icon name="application-x-mapveil-project"/>
+    <glob pattern="*.mvproj"/>
+  </mime-type>
+  <mime-type type="application/x-mapveil-world">
+    <comment>Mapveil World</comment>
+    <icon name="application-x-mapveil-world"/>
+    <glob pattern="*.mvw"/>
+  </mime-type>
+  <mime-type type="application/x-mapveil-level">
+    <comment>Mapveil Level</comment>
+    <icon name="application-x-mapveil-level"/>
+    <glob pattern="*.mvlevel"/>
+  </mime-type>
+  <mime-type type="application/x-mapveil-layer">
+    <comment>Mapveil Layer</comment>
+    <icon name="application-x-mapveil-layer"/>
+    <glob pattern="*.mvl"/>
+  </mime-type>
+  <mime-type type="application/x-mapveil-tileset">
+    <comment>Mapveil Tileset</comment>
+    <icon name="application-x-mapveil-tileset"/>
+    <glob pattern="*.mvt"/>
+  </mime-type>
+  <mime-type type="application/x-mapveil-entity">
+    <comment>Mapveil Entity</comment>
+    <icon name="application-x-mapveil-entity"/>
+    <glob pattern="*.mve"/>
+  </mime-type>
+  <mime-type type="application/x-mapveil-enum">
+    <comment>Mapveil Enum</comment>
+    <icon name="application-x-mapveil-enum"/>
+    <glob pattern="*.mvn"/>
+  </mime-type>
+</mime-info>

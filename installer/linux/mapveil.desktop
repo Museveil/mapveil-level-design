@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Mapveil Level Design
+GenericName=2D Level Editor
+Comment=2D level editor written in Rust and egui
+Exec=mapveil %f
+Icon=mapveil
+Terminal=false
+Categories=Graphics;2DGraphics;
+MimeType=application/x-mapveil-project;application/x-mapveil-world;application/x-mapveil-level;application/x-mapveil-layer;application/x-mapveil-tileset;application/x-mapveil-entity;application/x-mapveil-enum;
+StartupWMClass=mapveil_launcher
+Keywords=level;editor;tilemap;game;2d;mapveil;

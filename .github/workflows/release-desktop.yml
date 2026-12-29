@@ -68,28 +68,85 @@ jobs:
         with:
           key: ${{ matrix.target }}
 
+      - name: Read workspace version
+        id: version
+        shell: bash
+        run: |
+          VER="$(grep -m1 '^version = ' Cargo.toml | cut -d '"' -f2)"
+          echo "value=${VER}" >> "$GITHUB_OUTPUT"
+          echo "Building Mapveil version ${VER}"
+
       - name: Build release binary
         run: cargo build --release -p mv_app --target ${{ matrix.target }}
 
-      - name: Package (Unix)
-        if: runner.os != 'Windows'
+      - name: Package (Linux)
+        if: runner.os == 'Linux'
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
         run: |
-          mkdir -p dist-artifact
+          set -euo pipefail
+          mkdir -p dist-artifact dist-packages
+
+          # Portable tarball
           cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" "dist-artifact/"
-          tar -czf "${{ matrix.archive }}" -C dist-artifact .
+          cp installer/linux/mapveil.desktop assets/branding/app_icon.png "dist-artifact/"
+          tar -czf "dist-packages/${{ matrix.archive }}" -C dist-artifact .
+
+          # Native distro packages (.deb, .rpm, .pkg.tar.zst) via nFPM
+          echo 'deb [trusted=yes] https://repo.goreleaser.com/apt/ /' | sudo tee /etc/apt/sources.list.d/goreleaser.list
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends nfpm desktop-file-utils
+          desktop-file-validate installer/linux/mapveil.desktop
+
+          nfpm pkg --config installer/linux/nfpm.yaml --packager deb \
+            --target "dist-packages/mapveil-${VERSION}-x86_64.deb"
+          nfpm pkg --config installer/linux/nfpm.yaml --packager rpm \
+            --target "dist-packages/mapveil-${VERSION}-x86_64.rpm"
+          nfpm pkg --config installer/linux/nfpm.yaml --packager archlinux \
+            --target "dist-packages/mapveil-${VERSION}-x86_64.pkg.tar.zst"
+
+          # Universal AppImage (uses host GPU/X11/Wayland libs to avoid driver conflicts)
+          rm -rf AppDir
+          mkdir -p AppDir/usr/bin AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/256x256/apps
+          install -m 755 "target/${{ matrix.target }}/release/${{ matrix.bin }}" AppDir/usr/bin/mapveil
+          cp installer/linux/mapveil.desktop AppDir/mapveil.desktop
+          cp installer/linux/mapveil.desktop AppDir/usr/share/applications/mapveil.desktop
+          cp assets/branding/app_icon.png AppDir/mapveil.png
+          cp assets/branding/app_icon.png AppDir/.DirIcon
+          cp assets/branding/app_icon.png AppDir/usr/share/icons/hicolor/256x256/apps/mapveil.png
+          cat > AppDir/AppRun <<'EOF'
+          #!/bin/sh
+          HERE="$(dirname "$(readlink -f "$0")")"
+          exec "$HERE/usr/bin/mapveil" "$@"
+          EOF
+          chmod 755 AppDir/AppRun
+
+          curl -fsSL -o appimagetool-x86_64.AppImage \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool-x86_64.AppImage
+          ARCH=x86_64 ./appimagetool-x86_64.AppImage --appimage-extract-and-run \
+            AppDir "dist-packages/mapveil-${VERSION}-x86_64.AppImage"
+          ls -lh dist-packages/
+
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p dist-artifact dist-packages
+          cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" "dist-artifact/"
+          tar -czf "dist-packages/${{ matrix.archive }}" -C dist-artifact .
 
       - name: Package (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path dist-artifact | Out-Null
+          New-Item -ItemType Directory -Force -Path dist-artifact, dist-packages | Out-Null
           Copy-Item "target/${{ matrix.target }}/release/${{ matrix.bin }}" "dist-artifact/"
-          Compress-Archive -Path "dist-artifact/*" -DestinationPath "${{ matrix.archive }}" -Force
+          Compress-Archive -Path "dist-artifact/*" -DestinationPath "dist-packages/${{ matrix.archive }}" -Force
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.label }}
-          path: ${{ matrix.archive }}
+          path: dist-packages/*
           if-no-files-found: error
           retention-days: 30

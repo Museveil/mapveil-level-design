@@ -1,0 +1,142 @@
+name: "mapveil"
+arch: "amd64"
+platform: "linux"
+version: "${VERSION}"
+release: "1"
+section: "devel"
+priority: "optional"
+maintainer: "Museveil <museveil@users.noreply.github.com>"
+description: |
+  Mapveil Level Design is a 2D level editor written in Rust and egui.
+  It combines a hierarchical project model (worlds, levels, layers, entities,
+  enums, and tilesets) with a tabbed desktop workspace.
+vendor: "Museveil"
+homepage: "https://github.com/Museveil/mapveil-level-design"
+license: "MIT OR Apache-2.0"
+
+contents:
+  - src: target/x86_64-unknown-linux-gnu/release/mapveil
+    dst: /usr/bin/mapveil
+    file_info:
+      mode: 0755
+
+  - src: installer/linux/mapveil.desktop
+    dst: /usr/share/applications/mapveil.desktop
+    file_info:
+      mode: 0644
+
+  - src: assets/branding/app_icon.png
+    dst: /usr/share/icons/hicolor/256x256/apps/mapveil.png
+    file_info:
+      mode: 0644
+
+  - src: installer/linux/mapveil-mime.xml
+    dst: /usr/share/mime/packages/mapveil.xml
+    file_info:
+      mode: 0644
+
+  - src: assets/file_icons/mvproj.svg
+    dst: /usr/share/icons/hicolor/scalable/mimetypes/application-x-mapveil-project.svg
+    file_info:
+      mode: 0644
+
+  - src: assets/file_icons/mvw.svg
+    dst: /usr/share/icons/hicolor/scalable/mimetypes/application-x-mapveil-world.svg
+    file_info:
+      mode: 0644
+
+  - src: assets/file_icons/mvlevel.svg
+    dst: /usr/share/icons/hicolor/scalable/mimetypes/application-x-mapveil-level.svg
+    file_info:
+      mode: 0644
+
+  - src: assets/file_icons/mvl.svg
+    dst: /usr/share/icons/hicolor/scalable/mimetypes/application-x-mapveil-layer.svg
+    file_info:
+      mode: 0644
+
+  - src: assets/file_icons/mvt.svg
+    dst: /usr/share/icons/hicolor/scalable/mimetypes/application-x-mapveil-tileset.svg
+    file_info:
+      mode: 0644
+
+  - src: assets/file_icons/mve.svg
+    dst: /usr/share/icons/hicolor/scalable/mimetypes/application-x-mapveil-entity.svg
+    file_info:
+      mode: 0644
+
+  - src: assets/file_icons/mvn.svg
+    dst: /usr/share/icons/hicolor/scalable/mimetypes/application-x-mapveil-enum.svg
+    file_info:
+      mode: 0644
+
+  - src: installer/THIRD_PARTY_NOTICES.txt
+    dst: /usr/share/licenses/mapveil/THIRD_PARTY_NOTICES.txt
+    file_info:
+      mode: 0644
+
+  - src: assets/fonts/LICENSE-Phosphor.txt
+    dst: /usr/share/licenses/mapveil/LICENSE-Phosphor.txt
+    file_info:
+      mode: 0644
+
+  - src: assets/fonts/LICENSE-egui-phosphor.txt
+    dst: /usr/share/licenses/mapveil/LICENSE-egui-phosphor.txt
+    file_info:
+      mode: 0644
+
+  - src: assets/fonts/MarcellusSC-OFL.txt
+    dst: /usr/share/licenses/mapveil/MarcellusSC-OFL.txt
+    file_info:
+      mode: 0644
+
+  - src: assets/fonts/OFL-Archivo.txt
+    dst: /usr/share/licenses/mapveil/OFL-Archivo.txt
+    file_info:
+      mode: 0644
+
+  - src: assets/fonts/OFL-GeistMono.txt
+    dst: /usr/share/licenses/mapveil/OFL-GeistMono.txt
+    file_info:
+      mode: 0644
+
+  - src: assets/fonts/OFL-Inter.txt
+    dst: /usr/share/licenses/mapveil/OFL-Inter.txt
+    file_info:
+      mode: 0644
+
+scripts:
+  postinstall: installer/linux/postinstall.sh
+  postremove: installer/linux/postremove.sh
+
+overrides:
+  deb:
+    depends:
+      - libc6
+    recommends:
+      - libgl1
+      - libx11-xcb1
+      - libxkbcommon-x11-0
+      - libwayland-client0
+      - libxcursor1
+      - libxi6
+  rpm:
+    depends:
+      - glibc
+    recommends:
+      - mesa-libGL
+      - libxcb
+      - libxkbcommon-x11
+      - libwayland-client
+      - libXcursor
+      - libXi
+  archlinux:
+    depends:
+      - glibc
+    recommends:
+      - libglvnd
+      - libxcb
+      - libxkbcommon-x11
+      - wayland
+      - libxcursor
+      - libxi

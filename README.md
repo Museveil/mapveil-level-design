@@ -34,14 +34,33 @@ Mapveil combines a hierarchical project model inspired by LDtk (project, worlds,
 
 ## Download prebuilt binaries
 
-Every push to `main` runs the desktop release workflow and builds archives for four desktop targets:
+Every push to `main` runs the desktop release workflow and builds packages for four desktop targets:
 
-- Linux x86_64 (`mapveil-linux-x86_64.tar.gz`)
+- Linux x86_64: Debian/Ubuntu (`.deb`), Fedora/RHEL/openSUSE (`.rpm`), Arch Linux (`.pkg.tar.zst`), portable `.AppImage`, and `.tar.gz`
 - Windows x86_64 (`mapveil-windows-x86_64.zip`)
 - macOS Apple Silicon (`mapveil-macos-arm64.tar.gz`)
 - macOS Intel (`mapveil-macos-x86_64.tar.gz`)
 
-Open the **Actions** tab on GitHub, pick the latest **Build Desktop Platforms** run on `main`, and download the archive for your OS from the **Artifacts** section. Artifacts are kept for 30 days.
+Open the **Actions** tab on GitHub, pick the latest **Build Desktop Platforms** run on `main`, and download the package for your OS from the **Artifacts** section. Artifacts are kept for 30 days.
+
+On Linux, install the package that matches your distro (replace `0.1.0` with the downloaded version):
+
+```bash
+# Debian / Ubuntu / Linux Mint / Pop!_OS
+sudo apt install ./mapveil-0.1.0-x86_64.deb
+
+# Fedora / RHEL / openSUSE
+sudo dnf install ./mapveil-0.1.0-x86_64.rpm
+
+# Arch Linux / Manjaro / EndeavourOS
+sudo pacman -U ./mapveil-0.1.0-x86_64.pkg.tar.zst
+
+# Any Linux distro (AppImage, no install needed)
+chmod +x mapveil-0.1.0-x86_64.AppImage
+./mapveil-0.1.0-x86_64.AppImage
+```
+
+The `.deb`, `.rpm`, and `.pkg.tar.zst` packages register the desktop launcher entry, app icon, and MIME types for `.mvproj`, `.mvw`, `.mvlevel`, `.mvl`, `.mvt`, `.mve`, and `.mvn` files.
 
 ## Build from source
 
