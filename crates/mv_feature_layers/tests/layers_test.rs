@@ -468,7 +468,7 @@ fn test_layer_reorder_command_revert() {
     let cmd = ReorderLayerDefsCommand::new(vec![l2_id, l1_id]);
     undo.execute(Box::new(cmd), &mut project).unwrap();
 
-    // Reordered: [l2, l1]
+    // Reordered defs: [l2, l1]; per-level render order stays [l1, l2].
     assert_eq!(
         project.defs.layers.iter().map(|l| l.id).collect::<Vec<_>>(),
         vec![l2_id, l1_id]
@@ -481,7 +481,7 @@ fn test_layer_reorder_command_revert() {
             .iter()
             .map(|l| l.def_id)
             .collect::<Vec<_>>(),
-        vec![l2_id, l1_id]
+        vec![l1_id, l2_id]
     );
 
     // Undo reverts back to [l1, l2]
