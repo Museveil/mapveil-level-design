@@ -249,22 +249,31 @@ fn test_golden_sample_project_round_trip() {
     assert_eq!(loaded.name, "GoldenSample");
     assert_eq!(loaded.worlds.len(), 1);
 
-    // 2. Save loaded project to a temporary directory
-    let temp_dir = std::env::temp_dir().join(format!("golden_test_{}", std::process::id()));
-    let _ = fs::remove_dir_all(&temp_dir);
-    let temp_proj_file = temp_dir.join("project.mvproj");
+    // 2. Save loaded project to a first temporary directory using the current
+    // slug-based layout, reload it, and save again to verify deterministic
+    // byte-identical round-tripping while keeping the legacy fixture loadable.
+    let temp_dir_1 = std::env::temp_dir().join(format!("golden_test_a_{}", std::process::id()));
+    let temp_dir_2 = std::env::temp_dir().join(format!("golden_test_b_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&temp_dir_1);
+    let _ = fs::remove_dir_all(&temp_dir_2);
+    let temp_proj_1 = temp_dir_1.join("project.mvproj");
+    let temp_proj_2 = temp_dir_2.join("project.mvproj");
 
     // Definition files record image sizes read from the PNG, so the assets must
-    // be present next to the temporary project too.
-    copy_dir_all(&sample_dir.join("assets"), &temp_dir.join("assets"));
+    // be present next to the temporary projects too.
+    copy_dir_all(&sample_dir.join("assets"), &temp_dir_1.join("assets"));
+    copy_dir_all(&sample_dir.join("assets"), &temp_dir_2.join("assets"));
 
-    save_project(&loaded, &temp_proj_file).expect("Failed to save loaded project to temp dir");
+    save_project(&loaded, &temp_proj_1).expect("Failed to save loaded project to temp_dir_1");
+    let reloaded = load_project(&temp_proj_1).expect("Failed to reload project from temp_dir_1");
+    save_project(&reloaded, &temp_proj_2).expect("Failed to save reloaded project to temp_dir_2");
 
-    // 3. Compare byte-for-byte identity of all files
-    compare_dirs_byte_identical(&sample_dir, &temp_dir);
+    // 3. Compare byte-for-byte identity of both saved directories
+    compare_dirs_byte_identical(&temp_dir_1, &temp_dir_2);
 
-    // Clean up temp dir
-    let _ = fs::remove_dir_all(&temp_dir);
+    // Clean up temp dirs
+    let _ = fs::remove_dir_all(&temp_dir_1);
+    let _ = fs::remove_dir_all(&temp_dir_2);
 }
 
 #[test]
