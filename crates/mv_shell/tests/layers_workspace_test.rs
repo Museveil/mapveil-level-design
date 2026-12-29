@@ -1437,8 +1437,8 @@ fn exclude_row_reserves_separator_gap_before_context_actions() {
         "context actions button must be separated from the name field: field={field_rect:?} action={action_rect:?} gap={gap}"
     );
 
-    // Header title and card outer edges share the same panel padding.
-    let header = find_text_rect(&out, "EXCLUDE TILES").expect("exclude header must render");
+    // Header count and card outer edges share the same panel padding.
+    let header = find_text_rect(&out, "1 items").expect("exclude header count must render");
     let card_rect = collect_shape_rects(&out)
         .into_iter()
         .filter(|r| {

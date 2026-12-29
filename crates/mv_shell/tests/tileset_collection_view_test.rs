@@ -111,16 +111,11 @@ fn new_kind_modal_offers_both_kinds() {
     app.active_mode = AppMode::Tilesets;
     app.tileset_view_state.pending_new_kind_choice = true;
     let texts = run_tileset_frame(&mut app);
-    assert!(texts.iter().any(|t| t == "New Tileset"), "{texts:?}");
-    assert!(
-        texts.iter().any(|t| t == "Choose the tileset kind."),
-        "{texts:?}"
-    );
+    assert!(texts.iter().any(|t| t == "NEW TILESET"), "{texts:?}");
     assert!(texts.iter().any(|t| t == "Tileset"), "{texts:?}");
-    assert!(
-        texts.iter().any(|t| t == "Collection of Images"),
-        "{texts:?}"
-    );
+    assert!(texts.iter().any(|t| t == "Atlas"), "{texts:?}");
+    assert!(texts.iter().any(|t| t == "Collection"), "{texts:?}");
+    assert!(texts.iter().any(|t| t == "Images"), "{texts:?}");
 }
 
 #[test]

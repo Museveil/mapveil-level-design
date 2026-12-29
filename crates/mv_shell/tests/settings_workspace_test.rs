@@ -245,9 +245,9 @@ fn set_theme_syncs_preferences_and_project_commands_are_undoable() {
 
 #[test]
 fn project_categories_are_grouped_under_current_project() {
-    assert_eq!(SettingsCategory::APPLICATION.len(), 5);
+    assert_eq!(SettingsCategory::APPLICATION.len(), 7);
     assert_eq!(SettingsCategory::PROJECT.len(), 4);
-    assert_eq!(SettingsCategory::ALL.len(), 9);
+    assert_eq!(SettingsCategory::ALL.len(), 11);
 
     let project_labels: Vec<&str> = SettingsCategory::PROJECT
         .iter()
@@ -405,6 +405,7 @@ fn settings_rail_button_renders_inside_full_shell_app() {
     let t = Tokens::get(&ctx);
 
     let mut app = ShellApp::new(Project::new("Settings Rail Visibility"));
+    app.disclaimer_dismissed_this_session = true;
     app.active_mode = AppMode::Settings;
 
     let raw_input = RawInput {

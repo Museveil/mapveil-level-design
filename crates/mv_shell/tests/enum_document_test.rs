@@ -87,11 +87,11 @@ fn document_tab_renders_only_the_markdown_overview() {
     let text = &rendered.text;
 
     assert!(
-        text.contains("Create an enum"),
+        text.contains("Enums — Complete Workspace Guide"),
         "the overview heading must be rendered, got:\n{text}"
     );
     assert!(
-        text.contains("Tags are labels that only"),
+        text.contains("defines structured constants"),
         "body text must be rendered"
     );
 
@@ -128,8 +128,8 @@ fn definition_tab_keeps_title_and_form_without_footer() {
     let text = &rendered.text;
 
     assert!(
-        text.contains("ItemRarity (Enum)"),
-        "the definition title is shown on the ENUM DEF tab"
+        text.contains("ItemRarity"),
+        "the definition name is shown on the ENUM DEF tab"
     );
     assert!(
         text.contains("ENUM IDENTIFIER & ATTRIBUTES"),

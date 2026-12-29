@@ -263,7 +263,7 @@ fn test_none_mode_shows_overlay_markers() {
 
         // When mode is "None" (is_marking_mode = false):
         // tile 50 (has Gold tag) and tile 52 (has tags + custom data) must still draw overlay indicators!
-        let cx_none = TileOverlayContext::new(
+        let mut cx_none = TileOverlayContext::new(
             tileset,
             Some(enum_def),
             false,
@@ -271,6 +271,8 @@ fn test_none_mode_shows_overlay_markers() {
             &app.project,
             app.assets.as_ref(),
         );
+        cx_none.show_all_markings = true;
+        cx_none.show_custom_data = true;
 
         render_tile_overlay(painter, ui.ctx(), tile_rect, 50, &cx_none);
         render_tile_overlay(painter, ui.ctx(), tile_rect, 52, &cx_none);

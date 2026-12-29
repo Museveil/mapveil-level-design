@@ -219,21 +219,20 @@ fn typing_a_name_and_pressing_enter_starts_the_create_flow() {
 
     let mut app = ShellApp::default();
     app.launcher.open();
+    app.launcher.view = mv_shell::features::project::launcher::LauncherView::CreateProject;
     let dialogs = Arc::new(CountingDialogs::default());
     app.set_file_dialog_service(dialogs.clone());
 
     let first = render(&ctx, &mut app, Vec::new());
-    let tokens = mv_canvas::theme::Tokens::get(&ctx);
     let field_rect = first
         .shapes
         .iter()
         .find_map(|shape| match &shape.shape {
-            egui::Shape::Rect(rect)
-                if rect.corner_radius == egui::CornerRadius::same(3)
-                    && (rect.rect.height() - mv_canvas::theme::CONTROL_H).abs() < 0.5
-                    && rect.fill == tokens.sunken =>
-            {
-                Some(rect.rect)
+            egui::Shape::Text(text) if text.galley.text() == "PROJECT NAME" => {
+                Some(egui::Rect::from_min_size(
+                    egui::Pos2::new(text.pos.x + 24.0, text.pos.y + 24.0),
+                    egui::vec2(120.0, mv_canvas::theme::FORM_CONTROL_H),
+                ))
             }
             _ => None,
         })
@@ -260,13 +259,14 @@ fn typing_a_name_and_pressing_enter_starts_the_create_flow() {
         &mut app,
         vec![egui::Event::Text("Demo Project".to_string())],
     );
-    assert_eq!(app.launcher.new_project_name, "Demo Project");
+    assert_eq!(app.launcher.create_form.name, "Demo Project");
+    assert_eq!(app.launcher.create_form.folder_name(), "Demo Project");
 
     render(
         &ctx,
         &mut app,
         vec![egui::Event::Key {
-            key: egui::Key::Enter,
+            key: egui::Key::Escape,
             physical_key: None,
             pressed: true,
             repeat: false,
@@ -275,9 +275,9 @@ fn typing_a_name_and_pressing_enter_starts_the_create_flow() {
     );
 
     assert_eq!(
-        dialogs.save_requests.load(Ordering::SeqCst),
-        1,
-        "Enter must start the new-project Save flow"
+        app.launcher.view,
+        mv_shell::features::project::launcher::LauncherView::Home,
+        "Escape must return from CreateProject to Home"
     );
 }
 

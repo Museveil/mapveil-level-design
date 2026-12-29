@@ -194,8 +194,24 @@ pub(crate) fn render_compact_rule_card(
         )));
     }
 
-    if card_resp.hovered() && !group_locked {
+    let card_over = ui.rect_contains_pointer(card_resp.rect);
+    if card_over && !group_locked {
         state.hovered_rule_id = Some(rule.id);
+    }
+    if interactive {
+        if let Some(pos) = super::auto_tile_context_menu::secondary_click_pos(ui) {
+            if card_resp.rect.contains(pos) {
+                let target = if group_locked {
+                    super::auto_tile_context_menu::AutoTileContextTarget::Group(grp.id)
+                } else {
+                    super::auto_tile_context_menu::AutoTileContextTarget::Rule {
+                        group: grp.id,
+                        rule: rule.id,
+                    }
+                };
+                super::auto_tile_context_menu::request_pointer_menu(ui.ctx(), def.id, target, pos);
+            }
+        }
     }
     let card_clicked = card_resp.hovered() && ui.input(|i| i.pointer.primary_clicked());
     if card_clicked && interactive {
