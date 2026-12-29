@@ -14,9 +14,10 @@ impl ShellApp {
         if ui.input(|i| i.viewport().close_requested()) {
             self.request_close(ui.ctx());
         }
+        let frame_nr = ui.ctx().cumulative_frame_nr();
         let floating_modal_open = ui.ctx().data(|d| {
             d.get_temp::<u64>(egui::Id::new("mv_floating_modal_frame"))
-                .is_some_and(|f| f + 1 >= ui.ctx().cumulative_frame_nr())
+                .is_some_and(|f| f + 1 >= frame_nr)
         });
         let modal_open = self.is_modal_dialog_open() || floating_modal_open;
         self.session.modal_open = modal_open;

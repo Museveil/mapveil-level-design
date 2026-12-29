@@ -355,11 +355,9 @@ impl TilePicker {
         );
         let popup_rect = Rect::from_min_size(popup_min, popup_size);
 
+        let frame_nr = ctx.cumulative_frame_nr();
         ctx.data_mut(|d| {
-            d.insert_temp(
-                Id::new("mv_floating_modal_frame"),
-                ctx.cumulative_frame_nr(),
-            );
+            d.insert_temp(Id::new("mv_floating_modal_frame"), frame_nr);
         });
 
         // 3. Subtle theme-aware backdrop behind modal (Order::Foreground)

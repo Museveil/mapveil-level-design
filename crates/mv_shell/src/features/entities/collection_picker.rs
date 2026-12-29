@@ -86,11 +86,9 @@ pub fn render_collection_picker(
     let mut close = false;
     let mut picked: Option<(TilesetDefId, u32)> = None;
 
+    let frame_nr = ctx.cumulative_frame_nr();
     ctx.data_mut(|d| {
-        d.insert_temp(
-            Id::new("mv_floating_modal_frame"),
-            ctx.cumulative_frame_nr(),
-        );
+        d.insert_temp(Id::new("mv_floating_modal_frame"), frame_nr);
     });
 
     egui::Area::new(Id::new("entity_collection_picker_backdrop"))
