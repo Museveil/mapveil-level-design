@@ -189,10 +189,22 @@ mod tests {
         let raw = fs::read_to_string(&tmp).unwrap_or_default();
         let _ = fs::remove_file(&tmp);
         let val: serde_json::Value = serde_json::from_str(&raw).unwrap_or(serde_json::Value::Null);
-        assert_eq!(val["name"], "ExportTest");
-        assert!(val["defs"]["layers"].as_array().is_some_and(Vec::is_empty));
-        assert!(val["worlds"][0]["levels"][0]["layers"]
-            .as_array()
+        assert_eq!(
+            val.get("name").and_then(serde_json::Value::as_str),
+            Some("ExportTest")
+        );
+        assert!(val
+            .get("defs")
+            .and_then(|d| d.get("layers"))
+            .and_then(serde_json::Value::as_array)
+            .is_some_and(Vec::is_empty));
+        assert!(val
+            .get("worlds")
+            .and_then(|w| w.get(0))
+            .and_then(|w| w.get("levels"))
+            .and_then(|l| l.get(0))
+            .and_then(|l| l.get("layers"))
+            .and_then(serde_json::Value::as_array)
             .is_some_and(Vec::is_empty));
     }
 }

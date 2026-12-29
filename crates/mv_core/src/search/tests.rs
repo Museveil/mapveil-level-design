@@ -65,11 +65,11 @@ fn prioritizes_active_level_and_world() {
     );
     assert_eq!(hits.len(), 2);
     assert!(matches!(
-        hits[0].kind,
-        SearchHitKind::Level {
+        hits.first().map(|h| h.kind),
+        Some(SearchHitKind::Level {
             level_id: LevelId(2),
             ..
-        }
+        })
     ));
 }
 
@@ -86,11 +86,11 @@ fn respects_include_field_values_setting() {
     );
     assert_eq!(with_fields.len(), 1);
     assert!(matches!(
-        with_fields[0].kind,
-        SearchHitKind::EntityInstance {
+        with_fields.first().map(|h| h.kind),
+        Some(SearchHitKind::EntityInstance {
             entity_id: EntityId(10),
             ..
-        }
+        })
     ));
 
     let without_fields = search_project(
