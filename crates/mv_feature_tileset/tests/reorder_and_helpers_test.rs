@@ -178,6 +178,7 @@ fn test_tileset_usage_counts() {
                 tile_id: 0,
                 flip_x: false,
                 flip_y: false,
+                rotation: 0,
             }),
         }],
     });

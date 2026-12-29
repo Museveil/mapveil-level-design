@@ -303,6 +303,8 @@ fn test_rename_enum_value_id_cascades_to_instances() {
         opacity: 1.0,
         px_offset: glam::IVec2::ZERO,
         doc: None,
+        ui_group: None,
+        tile_overlays: Default::default(),
         auto_seed: 0,
         data: LayerData::Entities(vec![entity_inst]),
     });
