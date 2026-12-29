@@ -116,6 +116,7 @@ fn test_mode_shortcuts_ctrl_4_ctrl_5_and_enabled_ctrl_1() {
     assert_eq!(app.active_mode, AppMode::Enums);
 
     // 4. Ctrl+4 through full app.ui frame switches to Tilesets
+    app.disclaimer_dismissed_this_session = true;
     let mut raw_input = RawInput::default();
     raw_input.events.push(Event::Key {
         key: Key::Num4,
@@ -148,6 +149,7 @@ fn test_shows_unsaved_only_for_enums() {
 #[test]
 fn test_ctrl_2_switches_to_layers_workspace_and_dockind_focuses() {
     let mut app = ShellApp::new(Project::new("Test Layers Mode"));
+    app.disclaimer_dismissed_this_session = true;
     assert_eq!(app.active_mode, AppMode::Editor);
     let ctx = Context::default();
 
@@ -175,6 +177,7 @@ fn test_ctrl_2_switches_to_layers_workspace_and_dockind_focuses() {
 #[test]
 fn test_ctrl_3_switches_to_entities_workspace_and_dockind_focuses() {
     let mut app = ShellApp::new(Project::new("Test Entities Mode"));
+    app.disclaimer_dismissed_this_session = true;
     assert_eq!(app.active_mode, AppMode::Editor);
     let ctx = Context::default();
 
