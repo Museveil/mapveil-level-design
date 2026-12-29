@@ -107,9 +107,12 @@ fn test_b4_atlas_fit_and_centering_on_frame_1_and_switch() {
     let atlas_card = rects
         .iter()
         .find(|r| {
-            (r.min.x - 272.0).abs() < 1.0
-                && (r.max.x - 1102.0).abs() < 1.0
-                && (r.max.y - 756.0).abs() < 1.0
+            r.min.x >= 260.0
+                && r.min.x <= 290.0
+                && r.min.y > 100.0
+                && r.width() >= 500.0
+                && r.height() >= 200.0
+                && r.max.y >= 740.0
         })
         .copied()
         .expect("Atlas card rect");

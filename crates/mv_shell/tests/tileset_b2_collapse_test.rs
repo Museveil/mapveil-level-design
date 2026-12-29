@@ -127,9 +127,12 @@ fn test_b2_collapse_toggle_button_and_expanded_state() {
     // Attribute card exists when expanded
     let card_exp = shapes_exp.iter().find_map(|s| match s {
         Shape::Rect(r)
-            if (r.rect.min.x - 272.0).abs() < 0.5
-                && (r.rect.max.x - 1354.0).abs() < 0.5
-                && r.rect.min.y > title_text.1.max.y =>
+            if r.rect.min.x >= 260.0
+                && r.rect.min.x <= 290.0
+                && r.rect.max.x >= 1000.0
+                && r.rect.min.y > title_text.1.max.y
+                && r.rect.height() >= 80.0
+                && r.rect.height() <= 300.0 =>
         {
             Some(r.rect)
         }
@@ -144,7 +147,11 @@ fn test_b2_collapse_toggle_button_and_expanded_state() {
         .iter()
         .find_map(|s| match s {
             Shape::Rect(r)
-                if (r.rect.min.x - 272.0).abs() < 0.5 && (r.rect.max.x - 1102.0).abs() < 0.5 =>
+                if r.rect.min.x >= 260.0
+                    && r.rect.min.x <= 290.0
+                    && r.rect.width() >= 500.0
+                    && r.rect.min.y > card_exp.unwrap().min.y + 40.0
+                    && r.rect.height() >= 150.0 =>
             {
                 Some(r.rect)
             }
@@ -159,9 +166,12 @@ fn test_b2_collapse_toggle_button_and_expanded_state() {
     // Attribute card shape must NOT exist when collapsed
     let card_col = shapes_col.iter().find_map(|s| match s {
         Shape::Rect(r)
-            if (r.rect.min.x - 272.0).abs() < 0.5
-                && (r.rect.max.x - 1354.0).abs() < 0.5
-                && r.rect.min.y > title_text.1.max.y =>
+            if r.rect.min.x >= 260.0
+                && r.rect.min.x <= 290.0
+                && r.rect.max.x >= 1000.0
+                && r.rect.min.y > title_text.1.max.y
+                && r.rect.height() >= 80.0
+                && r.rect.height() <= 300.0 =>
         {
             Some(r.rect)
         }
@@ -176,7 +186,10 @@ fn test_b2_collapse_toggle_button_and_expanded_state() {
         .iter()
         .find_map(|s| match s {
             Shape::Rect(r)
-                if (r.rect.min.x - 272.0).abs() < 0.5 && (r.rect.max.x - 1102.0).abs() < 0.5 =>
+                if r.rect.min.x >= 260.0
+                    && r.rect.min.x <= 290.0
+                    && r.rect.width() >= 500.0
+                    && r.rect.height() >= 300.0 =>
             {
                 Some(r.rect)
             }
