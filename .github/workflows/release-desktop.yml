@@ -1,0 +1,92 @@
+name: Build Desktop Platforms
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: linux-x86_64
+            os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            bin: mapveil
+            archive: mapveil-linux-x86_64.tar.gz
+          - label: windows-x86_64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            bin: mapveil.exe
+            archive: mapveil-windows-x86_64.zip
+          - label: macos-arm64
+            os: macos-latest
+            target: aarch64-apple-darwin
+            bin: mapveil
+            archive: mapveil-macos-arm64.tar.gz
+          - label: macos-x86_64
+            os: macos-latest
+            target: x86_64-apple-darwin
+            bin: mapveil
+            archive: mapveil-macos-x86_64.tar.gz
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install Linux GUI system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libasound2-dev \
+            libgl1-mesa-dev \
+            libx11-xcb-dev \
+            libxkbcommon-x11-dev \
+            libwayland-dev \
+            libxcursor-dev \
+            libxi-dev
+
+      - name: Rust Cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+
+      - name: Build release binary
+        run: cargo build --release -p mv_app --target ${{ matrix.target }}
+
+      - name: Package (Unix)
+        if: runner.os != 'Windows'
+        run: |
+          mkdir -p dist-artifact
+          cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" "dist-artifact/"
+          tar -czf "${{ matrix.archive }}" -C dist-artifact .
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist-artifact | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/${{ matrix.bin }}" "dist-artifact/"
+          Compress-Archive -Path "dist-artifact/*" -DestinationPath "${{ matrix.archive }}" -Force
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.label }}
+          path: ${{ matrix.archive }}
+          if-no-files-found: error
+          retention-days: 30

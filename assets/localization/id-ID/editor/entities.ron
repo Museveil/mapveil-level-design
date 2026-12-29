@@ -1,0 +1,11 @@
+{
+    "entities.header": "DEFINISI ENTITY",
+    "entities.new_button": "+ Entity Baru",
+    "entities.tab.definition": "DEF ENTITY",
+    "entities.tab.document": "DOKUMEN",
+    "entities.description": "Atur template entity, pivot 3×3, mode render tile/9-slice/lingkaran, batas instance, dan field kustom bertipe.",
+    "entities.empty.message": "Belum ada definisi entity.",
+    "entities.empty.create": "+ Buat Entity Pertama",
+    "entities.menu.duplicate": "Duplikat",
+    "entities.menu.delete": "Hapus",
+}

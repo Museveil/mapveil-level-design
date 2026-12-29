@@ -1,0 +1,12 @@
+{
+    "layers.header": "DEFINISI LAYER",
+    "layers.new_button": "+ Layer Baru",
+    "layers.tab.definition": "DEF LAYER",
+    "layers.tab.auto_tile": "AUTO TILE",
+    "layers.tab.document": "DOKUMEN",
+    "layers.description": "Atur template layer, ukuran grid, ikatan tileset, urutan render, tag, nilai IntGrid, aturan Auto-Tile, dan Parallax.",
+    "layers.empty.message": "Belum ada definisi layer.",
+    "layers.empty.create": "+ Buat Layer Pertama",
+    "layers.menu.duplicate": "Duplikat",
+    "layers.menu.delete": "Hapus",
+}

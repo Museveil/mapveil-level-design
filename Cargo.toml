@@ -1,0 +1,64 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/mv_core",
+    "crates/mv_io",
+    "crates/mv_ui_api",
+    "crates/mv_canvas",
+    "crates/mv_feature_level",
+    "crates/mv_feature_tileset",
+    "crates/mv_feature_layers",
+    "crates/mv_feature_enums",
+    "crates/mv_feature_entities",
+    "crates/mv_feature_world",
+    "crates/mv_shell",
+    "crates/mv_app",
+    "xtask",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+authors = ["Mapveil Team"]
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+
+[workspace.dependencies]
+egui = { version = "0.36.0", features = ["persistence"] }
+egui_extras = { version = "0.36.0", features = ["svg"] }
+eframe = { version = "0.36.0", features = ["persistence"] }
+egui_dock = "0.21.1"
+egui_ltreeview = "0.9.0"
+egui_commonmark = "0.25.0"
+egui-phosphor = "0.14.0"
+thiserror = "2.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "ansi", "registry"] }
+anyhow = "1.0"
+cargo_metadata = "0.23"
+glam = { version = "0.29", features = ["serde"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+# Internal workspace crates
+mv_core = { path = "crates/mv_core" }
+mv_io = { path = "crates/mv_io" }
+mv_ui_api = { path = "crates/mv_ui_api" }
+mv_canvas = { path = "crates/mv_canvas" }
+mv_feature_level = { path = "crates/mv_feature_level" }
+mv_feature_tileset = { path = "crates/mv_feature_tileset" }
+mv_feature_layers = { path = "crates/mv_feature_layers" }
+mv_feature_enums = { path = "crates/mv_feature_enums" }
+mv_feature_entities = { path = "crates/mv_feature_entities" }
+mv_feature_world = { path = "crates/mv_feature_world" }
+mv_shell = { path = "crates/mv_shell" }

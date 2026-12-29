@@ -1,0 +1,22 @@
+[package]
+name = "mv_app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "mapveil"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+mv_shell = { workspace = true }
+eframe = { workspace = true }
+egui = { workspace = true }
+tracing = { workspace = true }
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"

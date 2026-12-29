@@ -1,0 +1,23 @@
+Mapveil Level Design
+License: MIT OR Apache-2.0
+Copyright (c) Mapveil Team
+
+This application embeds and/or bundles the following third-party assets:
+
+1. Inter Variable Font
+   License: SIL Open Font License 1.1 (see OFL-Inter.txt)
+
+2. Archivo Variable Font
+   License: SIL Open Font License 1.1 (see OFL-Archivo.txt)
+
+3. Geist Mono Variable Font
+   License: SIL Open Font License 1.1 (see OFL-GeistMono.txt)
+
+4. Marcellus SC Font
+   License: SIL Open Font License 1.1 (see MarcellusSC-OFL.txt)
+
+5. Phosphor Icons / egui-phosphor
+   License: MIT (see LICENSE-Phosphor.txt and LICENSE-egui-phosphor.txt)
+
+Note: Some branding/illustration assets in this early build were created with
+AI assistance, and parts of the codebase were iterated with AI assistance.
