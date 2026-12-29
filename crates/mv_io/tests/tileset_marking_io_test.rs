@@ -17,6 +17,10 @@ fn test_project_file_without_marking_is_byte_identical() {
     "default_grid_size": [
       16,
       16
+    ],
+    "default_camera_size": [
+      320,
+      180
     ]
   },
   "defs": {
