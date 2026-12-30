@@ -637,11 +637,11 @@ fn update_dialog_blocks_launcher_and_renders_revision_and_patch_notes() {
         "tag_name": "v9.9.9",
         "name": "Major Test Release",
         "html_url": "https://github.com/Museveil/mapveil-level-design/releases/tag/v9.9.9",
-        "body": "## What's New\n- Added Rename & Remove in Launcher\n- Fixed macOS release build",
+        "body": "## What's New\n- **Bold feature**: Added Rename & Remove in Launcher\n- Fixed macOS release build\n\n**Full Changelog**: https://github.com/Museveil/mapveil-level-design/compare/v0.1.1...v9.9.9",
         "assets": [
             {
-                "name": "mapveil-9.9.9-x86_64.AppImage",
-                "browser_download_url": "https://example.com/mapveil.AppImage",
+                "name": "mapveil-9.9.9-x86_64.deb",
+                "browser_download_url": "https://example.com/mapveil.deb",
                 "size": 12582912
             }
         ]
@@ -652,7 +652,11 @@ fn update_dialog_blocks_launcher_and_renders_revision_and_patch_notes() {
     let mut app = ShellApp::default();
     app.launcher.open();
     app.preferences.system.check_updates_on_startup = false;
-    app.updater.state = mv_shell::shared::updater::UpdateState::Available { release, asset };
+    app.updater.state = mv_shell::shared::updater::UpdateState::Available {
+        release,
+        asset,
+        format: mv_io::updater::InstallFormat::Deb,
+    };
     app.updater.dialog_open = true;
 
     assert!(
@@ -724,12 +728,52 @@ fn update_dialog_blocks_launcher_and_renders_revision_and_patch_notes() {
         "missing second patch note bullet: {joined}"
     );
     assert!(
+        !joined.contains("**"),
+        "inline markdown bold markers must not leak as raw **: {joined}"
+    );
+    assert!(
+        joined.contains("Full Changelog"),
+        "missing full changelog label: {joined}"
+    );
+    assert!(
         joined.contains("Later"),
         "optional update must have Later button"
     );
     assert!(
-        joined.contains("Update Now"),
-        "update dialog must offer Update Now button"
+        joined.contains("Download (.deb)"),
+        "update dialog must offer format-specific Download (.deb) button: {joined}"
+    );
+
+    // Revision must sit on the same header row as UPDATE AVAILABLE.
+    let find_y = |needle: &str| {
+        out.shapes.iter().find_map(|s| match &s.shape {
+            egui::Shape::Text(t) if t.galley.text().contains(needle) => Some(t.pos.y),
+            _ => None,
+        })
+    };
+    let title_y = find_y("UPDATE AVAILABLE").expect("title y");
+    let rev_y = find_y("→  v9.9.9").expect("header revision y");
+    assert!(
+        (title_y - rev_y).abs() <= 12.0,
+        "revision must align inside header bar with UPDATE AVAILABLE (title_y={title_y}, rev_y={rev_y})"
+    );
+    // Top purple accent stripe in the header bar must span the full dialog width (620px).
+    let accent = mv_canvas::theme::Tokens::DARK.accent;
+    let accent_bar_w = out
+        .shapes
+        .iter()
+        .filter_map(|s| match &s.shape {
+            egui::Shape::LineSegment { points, stroke }
+                if stroke.color == accent && (points[0].y - points[1].y).abs() < 0.5 =>
+            {
+                Some((points[1].x - points[0].x).abs())
+            }
+            _ => None,
+        })
+        .fold(0.0_f32, f32::max);
+    assert!(
+        accent_bar_w >= 600.0,
+        "header accent line must span full dialog width, got {accent_bar_w}"
     );
 
     // Dismissing with Escape closes the optional dialog and unblocks the UI.
@@ -782,6 +826,7 @@ fn update_dialog_renders_empty_patch_notes_fallback() {
     app.updater.state = mv_shell::shared::updater::UpdateState::Available {
         release,
         asset: None,
+        format: mv_io::updater::InstallFormat::Unknown,
     };
     app.updater.dialog_open = true;
 
@@ -826,6 +871,67 @@ fn update_dialog_renders_empty_patch_notes_fallback() {
     assert!(
         joined.contains("Open Release Page"),
         "missing matching asset must offer Open Release Page fallback"
+    );
+}
+
+#[test]
+fn update_dialog_ready_to_install_deb_shows_install_button() {
+    fn collect_texts(shape: &egui::Shape, out: &mut Vec<String>) {
+        match shape {
+            egui::Shape::Text(t) => out.push(t.galley.text().to_string()),
+            egui::Shape::Vec(v) => {
+                for child in v {
+                    collect_texts(child, out);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    let json = r#"{ "tag_name": "v0.1.2", "body": "- Fixed updater", "assets": [] }"#;
+    let release = mv_io::updater::parse_latest_release_json(json).expect("valid release JSON");
+
+    let mut app = ShellApp::default();
+    app.updater.state = mv_shell::shared::updater::UpdateState::ReadyToInstall {
+        release,
+        file_path: std::path::PathBuf::from("/tmp/mapveil-0.1.2-x86_64.deb"),
+        format: mv_io::updater::InstallFormat::Deb,
+    };
+    app.updater.status_line = "Downloaded v0.1.2 (.deb). Ready to install.".to_string();
+    app.updater.dialog_open = true;
+
+    let ctx = egui::Context::default();
+    mv_canvas::theme::install_fonts(&ctx);
+    mv_canvas::theme::apply(&ctx, mv_canvas::theme::ThemeChoice::Dark);
+
+    let input = egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            egui::vec2(1280.0, 800.0),
+        )),
+        ..Default::default()
+    };
+    let mut warmup = ctx.run_ui(input.clone(), |ui| {
+        mv_shell::features::editor::update_dialog::render_update_dialog(&mut app, ui.ctx())
+    });
+    warmup.textures_delta.clear();
+    let mut out = ctx.run_ui(input, |ui| {
+        mv_shell::features::editor::update_dialog::render_update_dialog(&mut app, ui.ctx())
+    });
+    out.textures_delta.clear();
+
+    let mut texts = Vec::new();
+    for s in &out.shapes {
+        collect_texts(&s.shape, &mut texts);
+    }
+    let joined = texts.join("\n");
+    assert!(
+        joined.contains("Install Update (.deb)"),
+        "ReadyToInstall(.deb) must show Install Update (.deb): {joined}"
+    );
+    assert!(
+        joined.contains("Debian package (.deb)"),
+        "must show detected install format: {joined}"
     );
 }
 

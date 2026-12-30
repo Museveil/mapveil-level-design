@@ -9,9 +9,10 @@ use std::process::Command;
 use std::sync::mpsc::{self, Receiver};
 
 use mv_io::updater::{
-    can_self_replace, find_file_recursive, is_newer_version, mark_executable,
-    parse_latest_release_json, select_platform_asset, update_staging_dir, ReleaseAsset,
-    ReleaseInfo, GITHUB_LATEST_RELEASE_API, GITHUB_RELEASES_PAGE,
+    can_self_replace, detect_install_format_from_paths, find_file_recursive, has_inno_uninstaller,
+    is_newer_version, is_system_install_path, mark_executable, parse_latest_release_json,
+    select_platform_asset_for_format, update_staging_dir, InstallFormat, ReleaseAsset, ReleaseInfo,
+    GITHUB_LATEST_RELEASE_API, GITHUB_RELEASES_PAGE,
 };
 
 /// Current application version from `Cargo.toml`.
@@ -27,10 +28,22 @@ pub enum UpdateState {
     Available {
         release: ReleaseInfo,
         asset: Option<ReleaseAsset>,
+        format: InstallFormat,
     },
     Downloading {
         release: ReleaseInfo,
         asset: ReleaseAsset,
+        format: InstallFormat,
+    },
+    ReadyToInstall {
+        release: ReleaseInfo,
+        file_path: PathBuf,
+        format: InstallFormat,
+    },
+    Installing {
+        release: ReleaseInfo,
+        file_path: PathBuf,
+        format: InstallFormat,
     },
     ReadyToRestart {
         release: ReleaseInfo,
@@ -39,6 +52,7 @@ pub enum UpdateState {
     DownloadedManual {
         release: ReleaseInfo,
         file_path: PathBuf,
+        format: InstallFormat,
     },
     Error(String),
 }
@@ -47,6 +61,7 @@ enum UpdateJobResult {
     CheckOk {
         release: ReleaseInfo,
         asset: Option<ReleaseAsset>,
+        format: InstallFormat,
         newer: bool,
         auto_triggered: bool,
     },
@@ -57,9 +72,15 @@ enum UpdateJobResult {
     DownloadOk {
         release: ReleaseInfo,
         file_path: PathBuf,
+        format: InstallFormat,
         staged_exe: Option<PathBuf>,
     },
     DownloadErr(String),
+    InstallOk {
+        release: ReleaseInfo,
+        format: InstallFormat,
+    },
+    InstallErr(String),
 }
 
 /// Manages background update checks, downloads, and modal dialog visibility.
@@ -75,15 +96,19 @@ pub struct UpdateService {
     pub dismissed_tag: Option<String>,
     /// Last human-readable status message.
     pub status_line: String,
+    /// Detected installation format of the running build (e.g. `.deb`, `.AppImage`, `.exe`).
+    pub install_format: InstallFormat,
     rx: Option<Receiver<UpdateJobResult>>,
 }
 
 impl UpdateService {
-    /// Returns `true` when a background check or download is currently running.
+    /// Returns `true` when a background check, download, or installer is currently running.
     pub fn is_busy(&self) -> bool {
         matches!(
             self.state,
-            UpdateState::Checking | UpdateState::Downloading { .. }
+            UpdateState::Checking
+                | UpdateState::Downloading { .. }
+                | UpdateState::Installing { .. }
         )
     }
 
@@ -92,9 +117,23 @@ impl UpdateService {
         match &self.state {
             UpdateState::Available { release, .. }
             | UpdateState::Downloading { release, .. }
+            | UpdateState::ReadyToInstall { release, .. }
+            | UpdateState::Installing { release, .. }
             | UpdateState::ReadyToRestart { release, .. }
             | UpdateState::DownloadedManual { release, .. } => Some(release),
             _ => None,
+        }
+    }
+
+    /// Returns the detected install format for the current state (or service default).
+    pub fn current_format(&self) -> InstallFormat {
+        match &self.state {
+            UpdateState::Available { format, .. }
+            | UpdateState::Downloading { format, .. }
+            | UpdateState::ReadyToInstall { format, .. }
+            | UpdateState::Installing { format, .. }
+            | UpdateState::DownloadedManual { format, .. } => *format,
+            _ => self.install_format,
         }
     }
 
@@ -128,17 +167,18 @@ impl UpdateService {
                 Ok(body) => match parse_latest_release_json(&body) {
                     Ok(release) => {
                         let newer = is_newer_version(APP_VERSION, &release.tag_name);
-                        let exe_path = std::env::current_exe().ok();
-                        let asset = select_platform_asset(
+                        let format = detect_system_install_format();
+                        let asset = select_platform_asset_for_format(
                             &release.assets,
                             std::env::consts::OS,
                             std::env::consts::ARCH,
-                            exe_path.as_deref(),
+                            format,
                         )
                         .cloned();
                         UpdateJobResult::CheckOk {
                             release,
                             asset,
+                            format,
                             newer,
                             auto_triggered,
                         }
@@ -167,16 +207,18 @@ impl UpdateService {
 
     /// Downloads the platform-matching release asset on a background thread.
     pub fn start_download(&mut self) {
-        let (release, asset) = match &self.state {
+        let (release, asset, format) = match &self.state {
             UpdateState::Available {
                 release,
                 asset: Some(asset),
-            } => (release.clone(), asset.clone()),
+                format,
+            } => (release.clone(), asset.clone(), *format),
             _ => return,
         };
         self.state = UpdateState::Downloading {
             release: release.clone(),
             asset: asset.clone(),
+            format,
         };
         self.status_line = format!("Downloading {}…", asset.name);
         let (tx, rx) = mpsc::channel();
@@ -198,20 +240,71 @@ impl UpdateService {
                 return;
             }
 
-            let exe_path = std::env::current_exe().ok();
-            let writable = exe_path.as_deref().is_some_and(can_self_replace);
-            let staged_exe = if writable {
-                extract_staged_binary(&dest_file, &staging, &asset.name)
-            } else {
+            let staged_exe = if format.is_installer_package() {
                 None
+            } else {
+                let exe_path = std::env::current_exe().ok();
+                let writable = exe_path.as_deref().is_some_and(can_self_replace);
+                if writable {
+                    extract_staged_binary(&dest_file, &staging, &asset.name)
+                } else {
+                    None
+                }
             };
 
             let _ = tx.send(UpdateJobResult::DownloadOk {
                 release,
                 file_path: dest_file,
+                format,
                 staged_exe,
             });
         });
+    }
+
+    /// Launches the downloaded system package/setup installer (`.deb`, `.rpm`,
+    /// `.pkg.tar.zst`, or Windows `.exe`).
+    ///
+    /// Returns `Ok(true)` when the app should close immediately (Windows Inno Setup),
+    /// or `Ok(false)` when a background polkit installer thread was spawned.
+    pub fn start_package_install(&mut self) -> Result<bool, String> {
+        let (release, file_path, format) = match &self.state {
+            UpdateState::ReadyToInstall {
+                release,
+                file_path,
+                format,
+            } => (release.clone(), file_path.clone(), *format),
+            _ => return Ok(false),
+        };
+
+        if format == InstallFormat::WindowsInstaller {
+            Command::new(&file_path)
+                .spawn()
+                .map_err(|e| format!("Failed to launch installer: {e}"))?;
+            return Ok(true);
+        }
+
+        self.state = UpdateState::Installing {
+            release: release.clone(),
+            file_path: file_path.clone(),
+            format,
+        };
+        self.status_line = format!(
+            "Installing {} ({})… Approve the password prompt if asked.",
+            release.tag_name,
+            format.short_ext()
+        );
+        let (tx, rx) = mpsc::channel();
+        self.rx = Some(rx);
+
+        std::thread::spawn(move || {
+            let res = run_linux_package_installer(&file_path, format);
+            let msg = match res {
+                Ok(()) => UpdateJobResult::InstallOk { release, format },
+                Err(err) => UpdateJobResult::InstallErr(err),
+            };
+            let _ = tx.send(msg);
+        });
+        Ok(false)
     }
 
     /// Polls any active background job without blocking the UI thread.
@@ -229,14 +322,20 @@ impl UpdateService {
             UpdateJobResult::CheckOk {
                 release,
                 asset,
+                format,
                 newer,
                 auto_triggered,
             } => {
+                self.install_format = format;
                 if newer {
                     let already_dismissed =
                         self.dismissed_tag.as_deref() == Some(release.tag_name.as_str());
                     self.status_line = format!("Update available: {}", release.tag_name);
-                    self.state = UpdateState::Available { release, asset };
+                    self.state = UpdateState::Available {
+                        release,
+                        asset,
+                        format,
+                    };
                     if !auto_triggered || !already_dismissed {
                         self.dialog_open = true;
                     }
@@ -259,9 +358,21 @@ impl UpdateService {
             UpdateJobResult::DownloadOk {
                 release,
                 file_path,
+                format,
                 staged_exe,
             } => {
-                if let Some(staged_exe) = staged_exe {
+                if format.is_installer_package() {
+                    self.status_line = format!(
+                        "Downloaded {} ({}). Ready to install.",
+                        release.tag_name,
+                        format.short_ext()
+                    );
+                    self.state = UpdateState::ReadyToInstall {
+                        release,
+                        file_path,
+                        format,
+                    };
+                } else if let Some(staged_exe) = staged_exe {
                     self.status_line = format!(
                         "Update {} downloaded. Ready to restart and apply.",
                         release.tag_name
@@ -272,10 +383,26 @@ impl UpdateService {
                     };
                 } else {
                     self.status_line = format!("Downloaded update to {}", file_path.display());
-                    self.state = UpdateState::DownloadedManual { release, file_path };
+                    self.state = UpdateState::DownloadedManual {
+                        release,
+                        file_path,
+                        format,
+                    };
                 }
             }
             UpdateJobResult::DownloadErr(message) => {
+                self.status_line = message.clone();
+                self.state = UpdateState::Error(message);
+            }
+            UpdateJobResult::InstallOk { release, format } => {
+                self.status_line = format!(
+                    "Installed {} ({}). Restart Mapveil to use the new version.",
+                    release.tag_name,
+                    format.short_ext()
+                );
+                self.state = UpdateState::UpToDate;
+            }
+            UpdateJobResult::InstallErr(message) => {
                 self.status_line = message.clone();
                 self.state = UpdateState::Error(message);
             }
@@ -341,6 +468,98 @@ impl UpdateService {
         self.release_info()
             .map(|r| r.html_url.as_str())
             .unwrap_or(GITHUB_RELEASES_PAGE)
+    }
+}
+
+/// Detects the system install format of the running binary.
+///
+/// On Linux, queries `dpkg`/`rpm`/`pacman` ownership of the executable so a
+/// `.deb` install selects `.deb`, an `.rpm` install selects `.rpm`, etc.
+pub fn detect_system_install_format() -> InstallFormat {
+    let exe_path = std::env::current_exe().ok();
+    let has_appimage_env = std::env::var_os("APPIMAGE").is_some();
+    let inno = exe_path.as_deref().is_some_and(has_inno_uninstaller);
+
+    #[cfg(target_os = "linux")]
+    {
+        if !has_appimage_env {
+            if let Some(ref exe) = exe_path {
+                if is_system_install_path(exe) {
+                    if let Some(fmt) = probe_linux_package_owner(exe) {
+                        return fmt;
+                    }
+                }
+            }
+        }
+    }
+
+    let _ = is_system_install_path;
+    detect_install_format_from_paths(
+        std::env::consts::OS,
+        std::env::consts::ARCH,
+        exe_path.as_deref(),
+        has_appimage_env,
+        inno,
+    )
+}
+
+#[cfg(target_os = "linux")]
+fn probe_linux_package_owner(exe: &std::path::Path) -> Option<InstallFormat> {
+    let path_str = exe.to_string_lossy();
+    let dpkg_ok = Command::new("dpkg")
+        .args(["-S", &path_str])
+        .output()
+        .is_ok_and(|o| o.status.success());
+    if dpkg_ok {
+        return Some(InstallFormat::Deb);
+    }
+    let rpm_ok = Command::new("rpm")
+        .args(["-qf", &path_str])
+        .output()
+        .is_ok_and(|o| o.status.success());
+    if rpm_ok {
+        return Some(InstallFormat::Rpm);
+    }
+    let pacman_ok = Command::new("pacman")
+        .args(["-Qo", &path_str])
+        .output()
+        .is_ok_and(|o| o.status.success());
+    if pacman_ok {
+        return Some(InstallFormat::ArchPkg);
+    }
+    None
+}
+
+fn run_linux_package_installer(
+    file_path: &std::path::Path,
+    format: InstallFormat,
+) -> Result<(), String> {
+    let args: &[&str] = match format {
+        InstallFormat::Deb => &["apt", "install", "-y"],
+        InstallFormat::Rpm => &["dnf", "install", "-y"],
+        InstallFormat::ArchPkg => &["pacman", "-U", "--noconfirm"],
+        _ => {
+            return Err(format!(
+                "Unsupported system package format: {}",
+                format.label()
+            ))
+        }
+    };
+    let output = Command::new("pkexec")
+        .args(args)
+        .arg(file_path)
+        .output()
+        .map_err(|e| format!("Failed to launch pkexec installer: {e}"))?;
+    if output.status.success() {
+        Ok(())
+    } else {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let detail = stderr
+            .trim()
+            .lines()
+            .last()
+            .unwrap_or("installer cancelled or failed");
+        Err(format!("Package installation failed: {detail}"))
     }
 }
 

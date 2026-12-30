@@ -214,12 +214,131 @@ pub fn parse_latest_release_json(json: &str) -> Result<ReleaseInfo, IoError> {
     })
 }
 
-/// Selects the best matching release asset for the given OS, architecture, and running binary.
-pub fn select_platform_asset<'a>(
-    assets: &'a [ReleaseAsset],
+/// Detected installation package format for selecting and applying updates.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum InstallFormat {
+    /// Linux AppImage bundle.
+    AppImage,
+    /// Debian / Ubuntu `.deb` package (`dpkg` / `apt`).
+    Deb,
+    /// Fedora / RHEL `.rpm` package (`rpm` / `dnf`).
+    Rpm,
+    /// Arch Linux `.pkg.tar.zst` package (`pacman`).
+    ArchPkg,
+    /// Portable Linux `.tar.gz` archive.
+    LinuxTarball,
+    /// Windows Inno Setup installer (`Mapveil-Setup-*-x64.exe`).
+    WindowsInstaller,
+    /// Portable Windows `.zip` archive.
+    WindowsPortable,
+    /// macOS `.tar.gz` archive.
+    MacOsTarball,
+    /// Unknown or development build (falls back to manual release page).
+    #[default]
+    Unknown,
+}
+
+impl InstallFormat {
+    /// Human-readable label for display in the Update modal and Settings.
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::AppImage => "AppImage (.AppImage)",
+            Self::Deb => "Debian package (.deb)",
+            Self::Rpm => "RPM package (.rpm)",
+            Self::ArchPkg => "Arch package (.pkg.tar.zst)",
+            Self::LinuxTarball => "Linux portable (.tar.gz)",
+            Self::WindowsInstaller => "Windows installer (.exe)",
+            Self::WindowsPortable => "Windows portable (.zip)",
+            Self::MacOsTarball => "macOS archive (.tar.gz)",
+            Self::Unknown => "Unknown (manual download)",
+        }
+    }
+
+    /// Short file extension/badge shown on install buttons (e.g. `.deb`).
+    pub const fn short_ext(self) -> &'static str {
+        match self {
+            Self::AppImage => ".AppImage",
+            Self::Deb => ".deb",
+            Self::Rpm => ".rpm",
+            Self::ArchPkg => ".pkg.tar.zst",
+            Self::LinuxTarball => ".tar.gz",
+            Self::WindowsInstaller => ".exe",
+            Self::WindowsPortable => ".zip",
+            Self::MacOsTarball => ".tar.gz",
+            Self::Unknown => "",
+        }
+    }
+
+    /// Returns `true` when updates must be installed via a system package manager
+    /// or setup installer rather than overwriting the running binary directly.
+    pub const fn is_installer_package(self) -> bool {
+        matches!(
+            self,
+            Self::Deb | Self::Rpm | Self::ArchPkg | Self::WindowsInstaller
+        )
+    }
+}
+
+/// Detects the likely install format from OS, architecture, executable path, and markers.
+///
+/// On Linux, `mv_shell` refines this by querying `dpkg`/`rpm`/`pacman` ownership
+/// of the running binary before falling back to this path-based detection.
+pub fn detect_install_format_from_paths(
     os: &str,
     arch: &str,
     exe_path: Option<&Path>,
+    has_appimage_env: bool,
+    has_inno_uninstaller: bool,
+) -> InstallFormat {
+    match (os, arch) {
+        ("windows", "x86_64") => {
+            if has_inno_uninstaller {
+                InstallFormat::WindowsInstaller
+            } else {
+                InstallFormat::WindowsPortable
+            }
+        }
+        ("macos", "aarch64" | "x86_64") => InstallFormat::MacOsTarball,
+        ("linux", "x86_64") => {
+            let is_appimage_ext = exe_path
+                .and_then(|p| p.extension())
+                .and_then(|e| e.to_str())
+                .is_some_and(|e| e.eq_ignore_ascii_case("appimage"));
+            if has_appimage_env || is_appimage_ext {
+                InstallFormat::AppImage
+            } else if exe_path.is_some_and(|p| !is_system_install_path(p)) {
+                InstallFormat::LinuxTarball
+            } else {
+                InstallFormat::Unknown
+            }
+        }
+        _ => InstallFormat::Unknown,
+    }
+}
+
+/// Returns `true` if `exe_path` resides in a system-managed prefix (e.g. `/usr`, `/opt`).
+pub fn is_system_install_path(exe_path: &Path) -> bool {
+    let s = exe_path.to_string_lossy();
+    s.starts_with("/usr/") || s.starts_with("/opt/") || s.starts_with("/bin/")
+}
+
+/// Returns `true` when an Inno Setup uninstaller (`unins000.exe`) sits next to `exe_path`.
+pub fn has_inno_uninstaller(exe_path: &Path) -> bool {
+    exe_path
+        .parent()
+        .is_some_and(|dir| dir.join("unins000.exe").exists())
+}
+
+/// Selects the release asset matching an explicit [`InstallFormat`].
+///
+/// Returns `None` when the release does not publish an asset matching the user's
+/// installed package format so the UI never silently installs the wrong format
+/// (for example, downloading an `.AppImage` on a `.deb` installation).
+pub fn select_platform_asset_for_format<'a>(
+    assets: &'a [ReleaseAsset],
+    os: &str,
+    arch: &str,
+    format: InstallFormat,
 ) -> Option<&'a ReleaseAsset> {
     let find_exact = |needle: &str| assets.iter().find(|a| a.name.eq_ignore_ascii_case(needle));
     let find_suffix = |suffix: &str| {
@@ -228,8 +347,25 @@ pub fn select_platform_asset<'a>(
             .find(|a| a.name.to_ascii_lowercase().ends_with(suffix))
     };
 
-    match (os, arch) {
-        ("windows", "x86_64") => find_exact("mapveil-windows-x86_64.zip")
+    match (os, arch, format) {
+        ("linux", "x86_64", InstallFormat::Deb) => find_suffix(".deb"),
+        ("linux", "x86_64", InstallFormat::Rpm) => find_suffix(".rpm"),
+        ("linux", "x86_64", InstallFormat::ArchPkg) => find_suffix(".pkg.tar.zst"),
+        ("linux", "x86_64", InstallFormat::AppImage) => find_suffix(".appimage"),
+        ("linux", "x86_64", InstallFormat::LinuxTarball) => {
+            find_exact("mapveil-linux-x86_64.tar.gz")
+        }
+        ("linux", "x86_64", InstallFormat::Unknown) => None,
+        ("windows", "x86_64", InstallFormat::WindowsInstaller) => find_suffix(".exe"),
+        ("windows", "x86_64", InstallFormat::WindowsPortable) => {
+            find_exact("mapveil-windows-x86_64.zip").or_else(|| {
+                assets.iter().find(|a| {
+                    let low = a.name.to_ascii_lowercase();
+                    low.contains("windows") && low.ends_with(".zip")
+                })
+            })
+        }
+        ("windows", "x86_64", _) => find_exact("mapveil-windows-x86_64.zip")
             .or_else(|| find_suffix(".exe"))
             .or_else(|| {
                 assets.iter().find(|a| {
@@ -237,34 +373,41 @@ pub fn select_platform_asset<'a>(
                     low.contains("windows") && low.ends_with(".zip")
                 })
             }),
-        ("macos", "aarch64") => find_exact("mapveil-macos-arm64.tar.gz").or_else(|| {
+        ("macos", "aarch64", _) => find_exact("mapveil-macos-arm64.tar.gz").or_else(|| {
             assets.iter().find(|a| {
                 let low = a.name.to_ascii_lowercase();
                 low.contains("macos") && low.contains("arm64")
             })
         }),
-        ("macos", "x86_64") => find_exact("mapveil-macos-x86_64.tar.gz").or_else(|| {
+        ("macos", "x86_64", _) => find_exact("mapveil-macos-x86_64.tar.gz").or_else(|| {
             assets.iter().find(|a| {
                 let low = a.name.to_ascii_lowercase();
                 low.contains("macos") && (low.contains("x86_64") || low.contains("intel"))
             })
         }),
-        ("linux", "x86_64") => {
-            let running_appimage = exe_path
-                .and_then(|p| p.extension())
-                .and_then(|e| e.to_str())
-                .is_some_and(|e| e.eq_ignore_ascii_case("appimage"))
-                || std::env::var_os("APPIMAGE").is_some();
-            if running_appimage {
-                find_suffix(".appimage").or_else(|| find_exact("mapveil-linux-x86_64.tar.gz"))
-            } else {
-                find_suffix(".appimage")
-                    .or_else(|| find_exact("mapveil-linux-x86_64.tar.gz"))
-                    .or_else(|| find_suffix(".deb"))
-            }
-        }
         _ => None,
     }
+}
+
+/// Selects the best matching release asset for the given OS, architecture, and running binary.
+pub fn select_platform_asset<'a>(
+    assets: &'a [ReleaseAsset],
+    os: &str,
+    arch: &str,
+    exe_path: Option<&Path>,
+) -> Option<&'a ReleaseAsset> {
+    let has_appimage_env = std::env::var_os("APPIMAGE").is_some();
+    let has_inno_uninstaller = exe_path
+        .and_then(|p| p.parent())
+        .is_some_and(|dir| dir.join("unins000.exe").exists());
+    let format = detect_install_format_from_paths(
+        os,
+        arch,
+        exe_path,
+        has_appimage_env,
+        has_inno_uninstaller,
+    );
+    select_platform_asset_for_format(assets, os, arch, format)
 }
 
 /// Returns a human-readable size string (e.g. `12.4 MB` or `840 KB`).
@@ -394,6 +537,26 @@ mod tests {
                 "size": 19293798
             },
             {
+                "name": "mapveil-0.2.0-x86_64.deb",
+                "browser_download_url": "https://example.com/mapveil.deb",
+                "size": 21500000
+            },
+            {
+                "name": "mapveil-0.2.0-x86_64.rpm",
+                "browser_download_url": "https://example.com/mapveil.rpm",
+                "size": 21900000
+            },
+            {
+                "name": "mapveil-0.2.0-x86_64.pkg.tar.zst",
+                "browser_download_url": "https://example.com/mapveil.pkg.tar.zst",
+                "size": 20600000
+            },
+            {
+                "name": "Mapveil-Setup-0.2.0-x64.exe",
+                "browser_download_url": "https://example.com/Mapveil-Setup.exe",
+                "size": 15500000
+            },
+            {
                 "name": "mapveil-linux-x86_64.tar.gz",
                 "browser_download_url": "https://example.com/mapveil-linux.tar.gz",
                 "size": 10485760
@@ -435,7 +598,7 @@ mod tests {
                 !info.display_notes().contains('\r'),
                 "CRLF line endings must be normalized to LF for clean UI rendering"
             );
-            assert_eq!(info.assets.len(), 5);
+            assert_eq!(info.assets.len(), 9);
         }
     }
 
@@ -487,26 +650,146 @@ mod tests {
         assert!(res.is_ok(), "expected valid release JSON, got {res:?}");
         if let Ok(info) = res {
             assert_eq!(
-                select_platform_asset(&info.assets, "windows", "x86_64", None)
-                    .map(|a| a.name.as_str()),
+                select_platform_asset_for_format(
+                    &info.assets,
+                    "windows",
+                    "x86_64",
+                    InstallFormat::WindowsPortable
+                )
+                .map(|a| a.name.as_str()),
                 Some("mapveil-windows-x86_64.zip")
             );
             assert_eq!(
-                select_platform_asset(&info.assets, "macos", "aarch64", None)
-                    .map(|a| a.name.as_str()),
+                select_platform_asset_for_format(
+                    &info.assets,
+                    "windows",
+                    "x86_64",
+                    InstallFormat::WindowsInstaller
+                )
+                .map(|a| a.name.as_str()),
+                Some("Mapveil-Setup-0.2.0-x64.exe")
+            );
+            assert_eq!(
+                select_platform_asset_for_format(
+                    &info.assets,
+                    "macos",
+                    "aarch64",
+                    InstallFormat::MacOsTarball
+                )
+                .map(|a| a.name.as_str()),
                 Some("mapveil-macos-arm64.tar.gz")
             );
             assert_eq!(
-                select_platform_asset(&info.assets, "macos", "x86_64", None)
-                    .map(|a| a.name.as_str()),
+                select_platform_asset_for_format(
+                    &info.assets,
+                    "macos",
+                    "x86_64",
+                    InstallFormat::MacOsTarball
+                )
+                .map(|a| a.name.as_str()),
                 Some("mapveil-macos-x86_64.tar.gz")
             );
             assert_eq!(
-                select_platform_asset(&info.assets, "linux", "x86_64", None)
-                    .map(|a| a.name.as_str()),
+                select_platform_asset_for_format(
+                    &info.assets,
+                    "linux",
+                    "x86_64",
+                    InstallFormat::Deb
+                )
+                .map(|a| a.name.as_str()),
+                Some("mapveil-0.2.0-x86_64.deb")
+            );
+            assert_eq!(
+                select_platform_asset_for_format(
+                    &info.assets,
+                    "linux",
+                    "x86_64",
+                    InstallFormat::Rpm
+                )
+                .map(|a| a.name.as_str()),
+                Some("mapveil-0.2.0-x86_64.rpm")
+            );
+            assert_eq!(
+                select_platform_asset_for_format(
+                    &info.assets,
+                    "linux",
+                    "x86_64",
+                    InstallFormat::ArchPkg
+                )
+                .map(|a| a.name.as_str()),
+                Some("mapveil-0.2.0-x86_64.pkg.tar.zst")
+            );
+            assert_eq!(
+                select_platform_asset_for_format(
+                    &info.assets,
+                    "linux",
+                    "x86_64",
+                    InstallFormat::AppImage
+                )
+                .map(|a| a.name.as_str()),
                 Some("mapveil-0.2.0-x86_64.AppImage")
             );
+            assert_eq!(
+                select_platform_asset_for_format(
+                    &info.assets,
+                    "linux",
+                    "x86_64",
+                    InstallFormat::LinuxTarball
+                )
+                .map(|a| a.name.as_str()),
+                Some("mapveil-linux-x86_64.tar.gz")
+            );
+            assert_eq!(
+                select_platform_asset_for_format(
+                    &info.assets,
+                    "linux",
+                    "x86_64",
+                    InstallFormat::Unknown
+                ),
+                None,
+                "unknown Linux format must not blindly download AppImage"
+            );
         }
+    }
+
+    #[test]
+    fn detect_install_format_respects_markers() {
+        assert_eq!(
+            detect_install_format_from_paths("linux", "x86_64", None, true, false),
+            InstallFormat::AppImage
+        );
+        assert_eq!(
+            detect_install_format_from_paths(
+                "linux",
+                "x86_64",
+                Some(Path::new("/usr/bin/mapveil")),
+                false,
+                false
+            ),
+            InstallFormat::Unknown
+        );
+        assert_eq!(
+            detect_install_format_from_paths(
+                "linux",
+                "x86_64",
+                Some(Path::new("/home/user/mapveil/mapveil")),
+                false,
+                false
+            ),
+            InstallFormat::LinuxTarball
+        );
+        assert_eq!(
+            detect_install_format_from_paths("windows", "x86_64", None, false, true),
+            InstallFormat::WindowsInstaller
+        );
+        assert_eq!(
+            detect_install_format_from_paths("windows", "x86_64", None, false, false),
+            InstallFormat::WindowsPortable
+        );
+        assert_eq!(
+            detect_install_format_from_paths("macos", "aarch64", None, false, false),
+            InstallFormat::MacOsTarball
+        );
     }
 
     #[test]

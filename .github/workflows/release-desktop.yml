@@ -216,6 +216,11 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout repository tags
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Download all platform artifacts
         uses: actions/download-artifact@v4
         with:
@@ -230,7 +235,23 @@ jobs:
         run: |
           set -euo pipefail
           ls -lh release-assets/
-          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+          TAG_NOTES="$(git tag -l --format='%(contents)' "$TAG" | sed -e '/./,$!d')"
+          PREV_TAG="$(git tag --sort=-v:refname | grep -E '^v[0-9]' | grep -vxF "$TAG" | head -n 1 || true)"
+          if [ -n "$TAG_NOTES" ]; then
+            printf '%s\n' "$TAG_NOTES" > release-notes.md
+            if [ -n "$PREV_TAG" ]; then
+              printf '\n**Full Changelog**: https://github.com/%s/compare/%s...%s\n' "$REPO" "$PREV_TAG" "$TAG" >> release-notes.md
+            fi
+            if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+              gh release upload "$TAG" release-assets/* --repo "$REPO" --clobber
+              gh release edit "$TAG" --repo "$REPO" --notes-file release-notes.md
+            else
+              gh release create "$TAG" release-assets/* \
+                --repo "$REPO" \
+                --title "Mapveil Level Design $TAG" \
+                --notes-file release-notes.md
+            fi
+          elif gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --repo "$REPO" --clobber
           else
             gh release create "$TAG" release-assets/* \

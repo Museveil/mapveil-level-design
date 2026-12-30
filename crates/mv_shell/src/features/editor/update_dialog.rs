@@ -4,12 +4,15 @@
 //! While open, both the Editor and the Launcher behind it are disabled and
 //! global shortcuts are blocked. Only this dialog remains interactive.
 
-use egui::{vec2, Align, Align2, CornerRadius, Frame, Id, Layout, Margin, Order, RichText, Stroke};
+use egui::{
+    vec2, Align, Align2, CornerRadius, CursorIcon, FontId, Frame, Id, Layout, Margin, Order,
+    RichText, Stroke,
+};
 use mv_canvas::theme::{self, Tokens};
 use mv_io::updater::format_asset_size;
 
 use crate::features::editor::shell_app::ShellApp;
-use crate::shared::ui::window_chrome::dialog_header_bar;
+use crate::shared::ui::window_chrome::dialog_header_bar_with_right;
 use crate::shared::updater::{UpdateState, APP_VERSION};
 
 /// Returns `true` when the optional Update modal dialog is open.
@@ -46,6 +49,7 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
     let mut action_close = false;
     let mut action_check = false;
     let mut action_download = false;
+    let mut action_install = false;
     let mut action_restart = false;
     let mut open_url: Option<String> = None;
 
@@ -53,17 +57,23 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
     let header_title = match &app.updater.state {
         UpdateState::Available { .. }
         | UpdateState::Downloading { .. }
+        | UpdateState::ReadyToInstall { .. }
+        | UpdateState::Installing { .. }
         | UpdateState::ReadyToRestart { .. }
         | UpdateState::DownloadedManual { .. } => "UPDATE AVAILABLE",
         _ => "CHECK FOR UPDATES",
     };
+    let header_revision = app
+        .updater
+        .release_info()
+        .map(|r| format!("v{APP_VERSION}  →  {}", r.revision_label()));
 
     egui::Area::new(Id::new("mv_update_dialog"))
         .order(Order::Foreground)
         .fade_in(false)
         .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
         .show(ctx, |ui| {
-            let dialog_w = 540.0_f32.min((screen.width() - 32.0).max(320.0));
+            let dialog_w = 620.0_f32.min((screen.width() - 32.0).max(340.0));
             let inner_w = dialog_w - 32.0;
 
             Frame::new()
@@ -76,7 +86,16 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                     ui.set_min_width(dialog_w);
                     ui.set_max_width(dialog_w);
 
-                    dialog_header_bar(ui, &t, header_title);
+                    // Revision sits right inside the header bar alongside UPDATE AVAILABLE.
+                    dialog_header_bar_with_right(ui, &t, header_title, |ui| {
+                        if let Some(ref rev) = header_revision {
+                            ui.label(
+                                RichText::new(rev)
+                                    .font(FontId::new(11.0, theme::mono_bold_for(ui.ctx())))
+                                    .color(t.accent_ink),
+                            );
+                        }
+                    });
 
                     Frame::new()
                         .inner_margin(Margin::symmetric(16, 14))
@@ -84,79 +103,75 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                             ui.set_width(inner_w);
                             ui.spacing_mut().item_spacing.y = 10.0;
 
-                            // Version / revision summary box
+                            // Main content: tall, roomy scrollable patch notes box.
                             match app.updater.release_info().cloned() {
                                 Some(release) => {
-                                    Frame::new()
-                                        .fill(t.canvas)
-                                        .stroke(t.hairline())
-                                        .corner_radius(CornerRadius::ZERO)
-                                        .inner_margin(Margin::symmetric(10, 8))
-                                        .show(ui, |ui| {
-                                            ui.set_width(inner_w - 20.0);
-                                            ui.horizontal(|ui| {
-                                                ui.label(
-                                                    RichText::new("REVISION")
-                                                        .size(9.5)
-                                                        .strong()
-                                                        .color(t.faint),
-                                                );
-                                                ui.label(
-                                                    RichText::new(format!(
-                                                        "v{APP_VERSION}  ->  {}",
-                                                        release.revision_label()
-                                                    ))
-                                                    .size(12.0)
-                                                    .strong()
-                                                    .color(t.accent_ink),
-                                                );
-                                            });
-                                            if let UpdateState::Available {
-                                                asset: Some(asset),
-                                                ..
-                                            }
-                                            | UpdateState::Downloading { asset, .. } =
-                                                &app.updater.state
-                                            {
-                                                ui.add_space(2.0);
-                                                ui.label(
-                                                    RichText::new(format!(
-                                                        "Package: {} ({})",
-                                                        asset.name,
-                                                        format_asset_size(asset.size)
-                                                    ))
-                                                    .size(11.0)
-                                                    .color(t.muted),
-                                                );
-                                            }
-                                        });
-
-                                    // Scrollable patch notes section
                                     ui.label(
                                         RichText::new("PATCH NOTES / WHAT'S NEW")
                                             .size(10.0)
                                             .strong()
                                             .color(t.muted),
                                     );
-                                    let notes_h = (screen.height() * 0.34).clamp(120.0, 260.0);
+                                    let notes_h = (screen.height() * 0.50).clamp(240.0, 460.0);
                                     Frame::new()
                                         .fill(t.bg)
                                         .stroke(t.hairline())
                                         .corner_radius(CornerRadius::ZERO)
-                                        .inner_margin(Margin::symmetric(10, 8))
+                                        .inner_margin(Margin::symmetric(12, 10))
                                         .show(ui, |ui| {
-                                            ui.set_width(inner_w - 20.0);
+                                            ui.set_width(inner_w - 24.0);
                                             egui::ScrollArea::vertical()
                                                 .id_salt("mv_update_patch_notes_scroll")
                                                 .max_height(notes_h)
-                                                .auto_shrink([false, true])
+                                                .min_scrolled_height(notes_h)
+                                                .auto_shrink([false, false])
                                                 .show(ui, |ui| {
-                                                    ui.set_width(inner_w - 30.0);
+                                                    ui.set_width(inner_w - 34.0);
+                                                    ui.spacing_mut().item_spacing.y = 4.0;
                                                     for line in release.display_notes().lines() {
-                                                        render_patch_note_line(ui, &t, line);
+                                                        render_patch_note_line(
+                                                            ui,
+                                                            &t,
+                                                            line,
+                                                            &mut open_url,
+                                                        );
                                                     }
                                                 });
                                         });
+
+                                    // Detected system package format & asset info
+                                    let fmt = app.updater.current_format();
+                                    let pkg_info = match &app.updater.state {
+                                        UpdateState::Available {
+                                            asset: Some(asset), ..
+                                        }
+                                        | UpdateState::Downloading { asset, .. } => format!(
+                                            "Format: {}  ·  Package: {} ({})",
+                                            fmt.label(),
+                                            asset.name,
+                                            format_asset_size(asset.size)
+                                        ),
+                                        UpdateState::Available { asset: None, .. } => format!(
+                                            "Format: {}  ·  No matching package found in this release",
+                                            fmt.label()
+                                        ),
+                                        UpdateState::ReadyToInstall { file_path, .. }
+                                        | UpdateState::Installing { file_path, .. }
+                                        | UpdateState::DownloadedManual { file_path, .. } => {
+                                            let name = file_path
+                                                .file_name()
+                                                .and_then(|n| n.to_str())
+                                                .unwrap_or("package");
+                                            format!("Format: {}  ·  File: {name}", fmt.label())
+                                        }
+                                        _ => format!("Format: {}", fmt.label()),
+                                    };
+                                    ui.add(
+                                        egui::Label::new(
+                                            RichText::new(pkg_info).size(11.0).color(t.muted),
+                                        )
+                                        .wrap(),
+                                    );
                                 }
                                 None => {
                                     ui.label(
@@ -183,15 +198,22 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                                 }
                             }
 
-                            if matches!(app.updater.state, UpdateState::Downloading { .. }) {
-                                ui.label(
-                                    RichText::new(&app.updater.status_line)
-                                        .size(11.5)
-                                        .color(t.accent_ink),
+                            if matches!(
+                                app.updater.state,
+                                UpdateState::Downloading { .. } | UpdateState::Installing { .. }
+                            ) {
+                                ui.add(
+                                    egui::Label::new(
+                                        RichText::new(&app.updater.status_line)
+                                            .size(11.5)
+                                            .color(t.accent_ink),
+                                    )
+                                    .wrap(),
                                 );
                             } else if matches!(
                                 app.updater.state,
-                                UpdateState::ReadyToRestart { .. }
+                                UpdateState::ReadyToInstall { .. }
+                                    | UpdateState::ReadyToRestart { .. }
                                     | UpdateState::DownloadedManual { .. }
                             ) {
                                 ui.add(
@@ -230,11 +252,20 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                                     ui.spacing_mut().item_spacing.x = 8.0;
 
                                     match &app.updater.state {
-                                        UpdateState::Available { asset: Some(_), .. } => {
+                                        UpdateState::Available {
+                                            asset: Some(_),
+                                            format,
+                                            ..
+                                        } => {
+                                            let dl_label = if format.short_ext().is_empty() {
+                                                "Download Update".to_string()
+                                            } else {
+                                                format!("Download ({})", format.short_ext())
+                                            };
                                             if ui
                                                 .add(
                                                     egui::Button::new(
-                                                        RichText::new("Update Now")
+                                                        RichText::new(dl_label)
                                                             .size(11.5)
                                                             .strong()
                                                             .color(t.invert_fg),
@@ -242,7 +273,7 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                                                     .fill(t.accent)
                                                     .stroke(Stroke::NONE)
                                                     .corner_radius(CornerRadius::ZERO)
-                                                    .min_size(vec2(116.0, 28.0)),
+                                                    .min_size(vec2(138.0, 28.0)),
                                                 )
                                                 .clicked()
                                             {
@@ -268,6 +299,7 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                                         UpdateState::Available {
                                             release,
                                             asset: None,
+                                            ..
                                         } => {
                                             if ui
                                                 .add(
@@ -297,6 +329,61 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                                                     .stroke(t.hairline())
                                                     .corner_radius(CornerRadius::ZERO)
                                                     .min_size(vec2(84.0, 28.0)),
+                                                )
+                                                .clicked()
+                                            {
+                                                action_close = true;
+                                            }
+                                        }
+                                        UpdateState::ReadyToInstall {
+                                            release, format, ..
+                                        } => {
+                                            let install_label =
+                                                format!("Install Update ({})", format.short_ext());
+                                            if ui
+                                                .add(
+                                                    egui::Button::new(
+                                                        RichText::new(install_label)
+                                                            .size(11.5)
+                                                            .strong()
+                                                            .color(t.invert_fg),
+                                                    )
+                                                    .fill(t.accent)
+                                                    .stroke(Stroke::NONE)
+                                                    .corner_radius(CornerRadius::ZERO)
+                                                    .min_size(vec2(148.0, 28.0)),
+                                                )
+                                                .clicked()
+                                            {
+                                                action_install = true;
+                                            }
+                                            if ui
+                                                .add(
+                                                    egui::Button::new(
+                                                        RichText::new("Open Release Page")
+                                                            .size(11.5)
+                                                            .color(t.ink),
+                                                    )
+                                                    .fill(t.sunken)
+                                                    .stroke(t.hairline())
+                                                    .corner_radius(CornerRadius::ZERO)
+                                                    .min_size(vec2(128.0, 28.0)),
+                                                )
+                                                .clicked()
+                                            {
+                                                open_url = Some(release.html_url.clone());
+                                            }
+                                            if ui
+                                                .add(
+                                                    egui::Button::new(
+                                                        RichText::new("Later")
+                                                            .size(11.5)
+                                                            .color(t.ink),
+                                                    )
+                                                    .fill(t.sunken)
+                                                    .stroke(t.hairline())
+                                                    .corner_radius(CornerRadius::ZERO)
+                                                    .min_size(vec2(72.0, 28.0)),
                                                 )
                                                 .clicked()
                                             {
@@ -406,6 +493,18 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
         app.updater.start_check(false);
     } else if action_download {
         app.updater.start_download();
+    } else if action_install {
+        match app.updater.start_package_install() {
+            Ok(true) => {
+                app.allow_close_with_unsaved = false;
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+            Ok(false) => {}
+            Err(err) => {
+                app.updater.status_line = err.clone();
+                app.updater.state = UpdateState::Error(err);
+            }
+        }
     } else if action_restart {
         match app.updater.apply_and_restart() {
             Ok(true) => {
@@ -423,10 +522,153 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
     }
 }
 
-fn render_patch_note_line(ui: &mut egui::Ui, t: &Tokens, raw_line: &str) {
+enum InlineSpan<'a> {
+    Text(&'a str),
+    Bold(&'a str),
+    Code(&'a str),
+    Link { label: &'a str, url: &'a str },
+}
+
+fn parse_inline_markdown(input: &str) -> Vec<InlineSpan<'_>> {
+    let mut out = Vec::new();
+    let mut rest = input;
+    while !rest.is_empty() {
+        let next_bold = rest.find("**");
+        let next_code = rest.find('`');
+        let next_md_link = rest.find('[');
+        let next_http = rest.find("https://").or_else(|| rest.find("http://"));
+
+        let next = [
+            next_bold.map(|i| (i, 0u8)),
+            next_code.map(|i| (i, 1u8)),
+            next_md_link.map(|i| (i, 2u8)),
+            next_http.map(|i| (i, 3u8)),
+        ]
+        .into_iter()
+        .flatten()
+        .min_by_key(|(i, _)| *i);
+
+        let Some((idx, kind)) = next else {
+            out.push(InlineSpan::Text(rest));
+            break;
+        };
+
+        if idx > 0 {
+            out.push(InlineSpan::Text(&rest[..idx]));
+            rest = &rest[idx..];
+        }
+
+        match kind {
+            0 => {
+                if let Some(end) = rest[2..].find("**") {
+                    out.push(InlineSpan::Bold(&rest[2..2 + end]));
+                    rest = &rest[2 + end + 2..];
+                } else {
+                    out.push(InlineSpan::Text("**"));
+                    rest = &rest[2..];
+                }
+            }
+            1 => {
+                if let Some(end) = rest[1..].find('`') {
+                    out.push(InlineSpan::Code(&rest[1..1 + end]));
+                    rest = &rest[1 + end + 1..];
+                } else {
+                    out.push(InlineSpan::Text("`"));
+                    rest = &rest[1..];
+                }
+            }
+            2 => {
+                if let Some(close_bracket) = rest[1..].find("](") {
+                    let label_end = 1 + close_bracket;
+                    let url_start = label_end + 2;
+                    if let Some(close_paren) = rest[url_start..].find(')') {
+                        let url_end = url_start + close_paren;
+                        let url = &rest[url_start..url_end];
+                        if url.starts_with("https://") || url.starts_with("http://") {
+                            out.push(InlineSpan::Link {
+                                label: &rest[1..label_end],
+                                url,
+                            });
+                            rest = &rest[url_end + 1..];
+                            continue;
+                        }
+                    }
+                }
+                out.push(InlineSpan::Text("["));
+                rest = &rest[1..];
+            }
+            _ => {
+                let end = rest.find(|c: char| c.is_whitespace()).unwrap_or(rest.len());
+                let raw_url = &rest[..end];
+                let trimmed_url = raw_url.trim_end_matches(['.', ',', ')', ';']);
+                out.push(InlineSpan::Link {
+                    label: trimmed_url,
+                    url: trimmed_url,
+                });
+                rest = &rest[trimmed_url.len()..];
+            }
+        }
+    }
+    out
+}
+
+fn render_inline_spans(
+    ui: &mut egui::Ui,
+    t: &Tokens,
+    text: &str,
+    size: f32,
+    open_url: &mut Option<String>,
+) {
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing.x = 0.0;
+        for span in parse_inline_markdown(text) {
+            match span {
+                InlineSpan::Text(s) => {
+                    ui.label(RichText::new(s).size(size).color(t.ink));
+                }
+                InlineSpan::Bold(s) => {
+                    ui.label(RichText::new(s).size(size).strong().color(t.ink_strong));
+                }
+                InlineSpan::Code(s) => {
+                    ui.label(
+                        RichText::new(s)
+                            .font(FontId::new(
+                                (size - 0.5).max(9.5),
+                                theme::mono_for(ui.ctx()),
+                            ))
+                            .color(t.accent_ink),
+                    );
+                }
+                InlineSpan::Link { label, url } => {
+                    let resp = ui
+                        .add(
+                            egui::Label::new(
+                                RichText::new(label)
+                                    .size(size)
+                                    .color(t.accent_ink)
+                                    .underline(),
+                            )
+                            .sense(egui::Sense::click()),
+                        )
+                        .on_hover_cursor(CursorIcon::PointingHand);
+                    if resp.clicked() {
+                        *open_url = Some(url.to_string());
+                    }
+                }
+            }
+        }
+    });
+}
+
+fn render_patch_note_line(
+    ui: &mut egui::Ui,
+    t: &Tokens,
+    raw_line: &str,
+    open_url: &mut Option<String>,
+) {
     let trimmed = raw_line.trim_end();
     if trimmed.is_empty() {
-        ui.add_space(4.0);
+        ui.add_space(6.0);
         return;
     }
     if let Some(heading) = trimmed
@@ -434,10 +676,11 @@ fn render_patch_note_line(ui: &mut egui::Ui, t: &Tokens, raw_line: &str) {
         .or_else(|| trimmed.strip_prefix("## "))
         .or_else(|| trimmed.strip_prefix("# "))
     {
+        ui.add_space(2.0);
         ui.add(
             egui::Label::new(
                 RichText::new(heading)
-                    .size(11.5)
+                    .size(12.0)
                     .strong()
                     .color(t.ink_strong),
             )
@@ -448,10 +691,11 @@ fn render_patch_note_line(ui: &mut egui::Ui, t: &Tokens, raw_line: &str) {
         .or_else(|| trimmed.strip_prefix("* "))
     {
         ui.horizontal_top(|ui| {
-            ui.label(RichText::new("•").size(11.0).color(t.accent_ink));
-            ui.add(egui::Label::new(RichText::new(bullet).size(11.0).color(t.ink)).wrap());
+            ui.spacing_mut().item_spacing.x = 6.0;
+            ui.label(RichText::new("•").size(11.5).color(t.accent_ink));
+            render_inline_spans(ui, t, bullet, 11.5, open_url);
         });
     } else {
-        ui.add(egui::Label::new(RichText::new(trimmed).size(11.0).color(t.ink)).wrap());
+        render_inline_spans(ui, t, trimmed, 11.5, open_url);
     }
 }

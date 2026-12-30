@@ -128,45 +128,63 @@ pub fn window_chrome_bar(
 /// Renders a full-width Editor-styled header bar **without** window control buttons,
 /// suitable for sharp-cornered modal dialogs (`NOTICE & DISCLAIMER`, `LOG DETAIL`, etc.).
 pub fn dialog_header_bar(ui: &mut Ui, t: &Tokens, title: &str) {
+    dialog_header_bar_with_right(ui, t, title, |_| {});
+}
+
+/// Renders a full-width Editor-styled modal header bar with optional right-aligned content
+/// (such as a revision badge inside `UPDATE AVAILABLE`).
+///
+/// The top accent stripe and bottom hairline always span the full allocated width `w`
+/// rather than shrinking to the inner text width inside an `egui::Area`.
+pub fn dialog_header_bar_with_right(
+    ui: &mut Ui,
+    t: &Tokens,
+    title: &str,
+    right_fn: impl FnOnce(&mut Ui),
+) {
     let w = ui.available_width();
-    egui::Frame::new()
+    let frame_resp = egui::Frame::new()
         .fill(t.bg)
         .inner_margin(Margin::ZERO)
         .show(ui, |ui| {
             ui.set_min_width(w);
             ui.set_max_width(w);
-            let bar_resp = ui
-                .allocate_ui_with_layout(
-                    egui::vec2(w, theme::TOP_BAR_H),
-                    Layout::left_to_right(Align::Center),
-                    |ui| {
+            ui.allocate_ui_with_layout(
+                egui::vec2(w, theme::TOP_BAR_H),
+                Layout::left_to_right(Align::Center),
+                |ui| {
+                    ui.set_min_width(w);
+                    ui.set_max_width(w);
+                    ui.add_space(12.0);
+                    if let Some(tex) = crate::shared::branding::icon_texture(ui.ctx()) {
+                        ui.add(egui::Image::new(&tex).fit_to_exact_size(egui::vec2(18.0, 18.0)));
+                        ui.add_space(8.0);
+                    }
+                    ui.add(
+                        egui::Label::new(
+                            RichText::new(title)
+                                .font(egui::FontId::new(14.0, theme::brand_for(ui.ctx())))
+                                .color(t.ink_strong),
+                        )
+                        .truncate(),
+                    );
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         ui.add_space(12.0);
-                        if let Some(tex) = crate::shared::branding::icon_texture(ui.ctx()) {
-                            ui.add(
-                                egui::Image::new(&tex).fit_to_exact_size(egui::vec2(18.0, 18.0)),
-                            );
-                            ui.add_space(8.0);
-                        }
-                        ui.add(
-                            egui::Label::new(
-                                RichText::new(title)
-                                    .font(egui::FontId::new(14.0, theme::brand_for(ui.ctx())))
-                                    .color(t.ink_strong),
-                            )
-                            .truncate(),
-                        );
-                    },
-                )
-                .response;
-            ui.painter().line_segment(
-                [bar_resp.rect.left_top(), bar_resp.rect.right_top()],
-                Stroke::new(2.0, t.accent),
-            );
-            ui.painter().line_segment(
-                [bar_resp.rect.left_bottom(), bar_resp.rect.right_bottom()],
-                Stroke::new(1.0, t.line),
+                        right_fn(ui);
+                    });
+                },
             );
         });
+    let r = frame_resp.response.rect;
+    let full_rect = egui::Rect::from_min_size(r.min, egui::vec2(w.max(r.width()), r.height()));
+    ui.painter().line_segment(
+        [full_rect.left_top(), full_rect.right_top()],
+        Stroke::new(2.0, t.accent),
+    );
+    ui.painter().line_segment(
+        [full_rect.left_bottom(), full_rect.right_bottom()],
+        Stroke::new(1.0, t.line),
+    );
 }
 
 /// Renders a flat, borderless window control button (`Minimize` / `Maximize` / `Close`)
