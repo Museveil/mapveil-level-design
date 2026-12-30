@@ -153,10 +153,33 @@ jobs:
       - name: Package (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
         run: |
-          New-Item -ItemType Directory -Force -Path dist-artifact, dist-packages | Out-Null
-          Copy-Item "target/${{ matrix.target }}/release/${{ matrix.bin }}" "dist-artifact/"
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path dist-artifact, dist-packages, target\release, dist | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/${{ matrix.bin }}" "dist-artifact/" -Force
           Compress-Archive -Path "dist-artifact/*" -DestinationPath "dist-packages/${{ matrix.archive }}" -Force
+
+          # Build Inno Setup installer (.exe) using the repo's installer/mapveil.iss script
+          Copy-Item "target/${{ matrix.target }}/release/${{ matrix.bin }}" "target/release/${{ matrix.bin }}" -Force
+          $iscc = Get-Command iscc -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -First 1
+          if (-not $iscc) {
+            $defaultIscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+            if (Test-Path $defaultIscc) {
+              $iscc = $defaultIscc
+            } else {
+              choco install innosetup -y --no-progress
+              if ($LASTEXITCODE -ne 0) { throw "Failed to install Inno Setup" }
+              $iscc = $defaultIscc
+            }
+          }
+          & $iscc "/DMyAppVersion=$env:VERSION" "installer\mapveil.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with exit code $LASTEXITCODE" }
+          $setupExe = "dist/Mapveil-Setup-$env:VERSION-x64.exe"
+          if (-not (Test-Path $setupExe)) { throw "Expected installer not found: $setupExe" }
+          Copy-Item $setupExe "dist-packages/" -Force
+          Get-ChildItem dist-packages | Format-Table Name, Length
 
       - name: Upload artifact
         if: runner.os != 'macOS'
