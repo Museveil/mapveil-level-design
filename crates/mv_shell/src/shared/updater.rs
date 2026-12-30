@@ -10,8 +10,8 @@ use std::sync::mpsc::{self, Receiver};
 
 use mv_io::updater::{
     can_self_replace, find_file_recursive, is_newer_version, mark_executable,
-    parse_latest_release_json, replace_binary_file, select_platform_asset, update_staging_dir,
-    ReleaseAsset, ReleaseInfo, GITHUB_LATEST_RELEASE_API, GITHUB_RELEASES_PAGE,
+    parse_latest_release_json, select_platform_asset, update_staging_dir, ReleaseAsset,
+    ReleaseInfo, GITHUB_LATEST_RELEASE_API, GITHUB_RELEASES_PAGE,
 };
 
 /// Current application version from `Cargo.toml`.
@@ -323,13 +323,13 @@ impl UpdateService {
                 ])
                 .spawn()
                 .map_err(|e| format!("Failed to launch Windows updater script: {e}"))?;
-            return Ok(true);
+            Ok(true)
         }
 
         #[cfg(not(target_os = "windows"))]
         {
             mark_executable(&staged).map_err(|e| format!("chmod failed: {e}"))?;
-            replace_binary_file(&staged, &current_exe)
+            mv_io::updater::replace_binary_file(&staged, &current_exe)
                 .map_err(|e| format!("Failed to replace binary: {e}"))?;
             let _ = Command::new(&current_exe).spawn();
             Ok(true)
@@ -393,7 +393,7 @@ fn fetch_url_text(url: &str) -> Result<String, String> {
         if stderr.contains("404") {
             return Err("No published releases found on GitHub yet.".to_string());
         }
-        return Err(format!("Update check failed: {}", stderr.trim()));
+        Err(format!("Update check failed: {}", stderr.trim()))
     }
 
     #[cfg(not(target_os = "windows"))]
@@ -443,10 +443,10 @@ fn download_url_to_file(url: &str, dest: &std::path::Path) -> Result<(), String>
         if output.status.success() {
             return Ok(());
         }
-        return Err(format!(
+        Err(format!(
             "Download failed: {}",
             String::from_utf8_lossy(&output.stderr).trim()
-        ));
+        ))
     }
 
     #[cfg(not(target_os = "windows"))]
