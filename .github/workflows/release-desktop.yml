@@ -30,7 +30,7 @@ jobs:
             bin: mapveil.exe
             archive: mapveil-windows-x86_64.zip
           - label: macos
-            os: macos-latest
+            os: macos-15-intel
             target: aarch64-apple-darwin
             secondary_target: x86_64-apple-darwin
             bin: mapveil
