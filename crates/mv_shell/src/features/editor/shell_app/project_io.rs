@@ -56,6 +56,82 @@ impl ShellApp {
         self.save_preferences();
     }
 
+    /// Removes a single entry from the launcher's recent-projects list without
+    /// deleting any files from disk.
+    pub fn remove_recent_project(&mut self, path: &str) -> bool {
+        let removed =
+            mv_io::remove_recent_project(&mut self.preferences.general.recent_projects, path);
+        if self.preferences.general.last_project_path.as_deref() == Some(path) {
+            self.preferences.general.last_project_path = self
+                .preferences
+                .general
+                .recent_projects
+                .first()
+                .map(|e| e.path.clone());
+        }
+        if removed {
+            self.save_preferences();
+        }
+        removed
+    }
+
+    /// Renames a project both in the launcher's recent-projects list and inside
+    /// its `project.mvproj` file (`Project::name`), leaving its folder untouched.
+    ///
+    /// If another project in the **same parent location** already uses `new_name`,
+    /// appends ` (1)`, ` (2)`, etc. Same names in different locations are allowed.
+    pub fn rename_recent_project(
+        &mut self,
+        path: &str,
+        new_name: &str,
+    ) -> Result<String, mv_io::IoError> {
+        let trimmed = new_name.trim();
+        let path_buf = std::path::PathBuf::from(path);
+        if trimmed.is_empty() {
+            return Err(mv_io::IoError::Corrupt {
+                details: "Project name cannot be empty".to_string(),
+                path: path_buf,
+            });
+        }
+
+        let mut project = mv_io::load_project(&path_buf)?;
+        let dir_key = mv_io::project_parent_key(&path_buf);
+        let project_iid = if project.iid.is_empty() {
+            None
+        } else {
+            Some(project.iid.as_str())
+        };
+        let final_name = mv_io::unique_project_name_in_dir(
+            trimmed,
+            &dir_key,
+            &self.preferences.general.recent_projects,
+            Some(path),
+            project_iid,
+        );
+
+        project.name = final_name.clone();
+        mv_io::save_project(&project, &path_buf)?;
+
+        if let Some(entry) = self
+            .preferences
+            .general
+            .recent_projects
+            .iter_mut()
+            .find(|e| e.path == path || (project_iid.is_some() && e.iid.as_deref() == project_iid))
+        {
+            entry.name = final_name.clone();
+            if entry.iid.is_none() {
+                entry.iid = project_iid.map(str::to_string);
+            }
+        }
+        if self.project_path.as_deref() == Some(path_buf.as_path()) {
+            self.project.name = final_name.clone();
+        }
+        self.save_preferences();
+        self.status_message = format!("Renamed project to \"{final_name}\"");
+        Ok(final_name)
+    }
+
     /// Opens a project from the launcher, focuses its first level, enters the
     /// Editor workspace, and closes the launcher.
     ///

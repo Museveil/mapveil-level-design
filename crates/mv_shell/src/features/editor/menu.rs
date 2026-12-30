@@ -202,6 +202,11 @@ pub fn render_menu_bar(app: &mut ShellApp, ui: &mut Ui) {
                             app.search_palette
                                 .open_with_scope(crate::features::editor::search_palette::PaletteScope::All);
                         }
+                        ui.add_space(6.0);
+                        crate::shared::branding::render_header_social_icons(ui, 14.0);
+                    } else {
+                        ui.add_space(6.0);
+                        crate::shared::branding::render_header_social_icons(ui, 14.0);
                     }
                 }
 

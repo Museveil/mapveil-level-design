@@ -33,6 +33,14 @@ impl ShellApp {
                 .request_repaint_after(std::time::Duration::from_millis(100));
         }
 
+        // Poll background GitHub Releases updater and trigger optional startup check once.
+        self.updater
+            .maybe_check_on_startup(self.preferences.system.check_updates_on_startup);
+        if self.updater.poll() || self.updater.is_busy() {
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_millis(120));
+        }
+
         // Ensure registered panels are tracked in dock layout
         for panel in self.registry.panels() {
             self.dock_layout
@@ -350,6 +358,7 @@ impl ShellApp {
         crate::features::editor::field_text_editor::render_field_text_editor(self, ui.ctx());
         self.render_unsaved_close_dialog(ui.ctx());
         crate::features::editor::disclaimer_dialog::render_disclaimer_dialog(self, ui.ctx());
+        crate::features::editor::update_dialog::render_update_dialog(self, ui.ctx());
         crate::features::editor::export_window::render_export_window(self, ui.ctx());
 
         // Drain any log detail request emitted inside ConsolePanel (which lives inside `bottom_dock`).

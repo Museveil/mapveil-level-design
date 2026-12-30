@@ -19,6 +19,7 @@ pub mod migrate;
 pub mod open_target;
 pub mod preferences;
 pub mod shortcuts;
+pub mod updater;
 
 pub use def_files::{assign_stems, read_def_files, write_def_files};
 pub use enum_file::*;
@@ -39,9 +40,10 @@ pub use open_target::{
 };
 pub use preferences::{
     default_preferences_path, load_editor_layout_file, load_preferences,
-    load_preferences_or_default, recent_project_name, record_recent_project,
-    save_editor_layout_file, save_preferences, AppPreferences, AppearancePreferences,
-    AssetExplorerPreferences, CanvasPreferences, DocumentationDisplayMode,
+    load_preferences_or_default, project_parent_key, recent_project_name, record_recent_project,
+    record_recent_project_with_iid, remove_recent_project, rename_recent_project,
+    save_editor_layout_file, save_preferences, unique_project_name_in_dir, AppPreferences,
+    AppearancePreferences, AssetExplorerPreferences, CanvasPreferences, DocumentationDisplayMode,
     ExplorerContentModePreference, ExplorerViewPreference, GeneralPreferences, ProjectSessionTabs,
     RecentProject, SavedProjectTab, SearchPreferences, SystemPreferences, ThemeFamilyPreference,
     ThemePreference, WorkspaceStartupMode, WorldRenderMode, PREFERENCES_VERSION,

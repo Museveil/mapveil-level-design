@@ -77,11 +77,13 @@ fn visible_recent_projects_skips_paths_that_no_longer_exist() {
             path: present.display().to_string(),
             name: "Present".into(),
             opened_at: 1,
+            iid: None,
         },
         RecentProject {
             path: dir.join("gone.mvproj").display().to_string(),
             name: "Gone".into(),
             opened_at: 0,
+            iid: None,
         },
     ];
     let visible = visible_recent_projects(&entries);
@@ -197,6 +199,7 @@ fn disabling_the_launcher_persists_and_clearing_recent_empties_the_list() {
         path: "/tmp/example.mvproj".to_string(),
         name: "Example".to_string(),
         opened_at: 1,
+        iid: None,
     }];
     app.save_preferences();
     assert!(!app.preferences.general.show_launcher_on_startup);
@@ -354,6 +357,7 @@ fn launcher_social_icon_buttons_open_github_and_discord_urls() {
 
     let mut app = ShellApp::default();
     app.launcher.open();
+    app.preferences.system.check_updates_on_startup = false;
 
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1366.0, 768.0));
     let run = |app: &mut ShellApp, events: Vec<egui::Event>| {
@@ -363,7 +367,7 @@ fn launcher_social_icon_buttons_open_github_and_discord_urls() {
                 events,
                 ..Default::default()
             },
-            |ui| render_launcher(app, ui),
+            |ui| app.ui_standalone_launcher(ui),
         );
         out.textures_delta.clear();
         (out.platform_output.commands, out.shapes)
@@ -372,7 +376,6 @@ fn launcher_social_icon_buttons_open_github_and_discord_urls() {
     // Warm up layout so glyph positions are settled.
     let _ = run(&mut app, Vec::new());
 
-    // Locate the painted GitHub and Discord glyph centers from the frame shapes.
     fn find_glyph(shape: &egui::Shape, glyph: &str, out: &mut Option<egui::Pos2>) {
         if out.is_some() {
             return;
@@ -390,11 +393,30 @@ fn launcher_social_icon_buttons_open_github_and_discord_urls() {
         }
     }
 
+    fn find_text(shape: &egui::Shape, needle: &str, out: &mut Option<egui::Pos2>) {
+        if out.is_some() {
+            return;
+        }
+        match shape {
+            egui::Shape::Text(t) if t.galley.text() == needle => {
+                *out = Some(t.visual_bounding_rect().max);
+            }
+            egui::Shape::Vec(v) => {
+                for child in v {
+                    find_text(child, needle, out);
+                }
+            }
+            _ => {}
+        }
+    }
+
     let (_, shapes) = run(&mut app, Vec::new());
 
+    let mut wordmark_right = None;
     let mut github_pos = None;
     let mut discord_pos = None;
     for shape in &shapes {
+        find_text(&shape.shape, "Mapveil Level Design", &mut wordmark_right);
         find_glyph(
             &shape.shape,
             mv_canvas::icons::Icon::GitHub.glyph(),
@@ -407,8 +429,17 @@ fn launcher_social_icon_buttons_open_github_and_discord_urls() {
         );
     }
 
+    let wordmark_right = wordmark_right.expect("wordmark must be rendered in launcher header");
     let github_pos = github_pos.expect("GitHub icon must be rendered in the launcher header");
     let discord_pos = discord_pos.expect("Discord icon must be rendered in the launcher header");
+    assert!(
+        github_pos.x > wordmark_right.x && discord_pos.x > github_pos.x,
+        "GitHub and Discord must appear right beside the wordmark in the header"
+    );
+    assert!(
+        github_pos.y < mv_canvas::theme::TOP_BAR_H && discord_pos.y < mv_canvas::theme::TOP_BAR_H,
+        "GitHub and Discord must sit inside the launcher title bar"
+    );
 
     let click = |pos: egui::Pos2| {
         vec![
@@ -444,5 +475,467 @@ fn launcher_social_icon_buttons_open_github_and_discord_urls() {
             egui::OutputCommand::OpenUrl(u) if u.url == mv_shell::shared::branding::DISCORD_URL
         )),
         "clicking Discord icon must emit OpenUrl for invite, got {dc_cmds:?}"
+    );
+}
+
+#[test]
+fn menu_bar_renders_social_icons_after_search() {
+    let ctx = egui::Context::default();
+    mv_canvas::theme::install_fonts(&ctx);
+    mv_canvas::theme::apply(&ctx, mv_canvas::theme::ThemeChoice::Dark);
+
+    let mut app = ShellApp::default();
+    app.project_path = Some(PathBuf::from("/tmp/fake/project.mvproj"));
+
+    let mut out = ctx.run_ui(
+        egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(1366.0, 768.0),
+            )),
+            ..Default::default()
+        },
+        |ui| mv_shell::features::editor::menu::render_menu_bar(&mut app, ui),
+    );
+    out.textures_delta.clear();
+
+    fn find_glyph(shape: &egui::Shape, glyph: &str, out: &mut Option<f32>) {
+        if out.is_some() {
+            return;
+        }
+        match shape {
+            egui::Shape::Text(t) if t.galley.text() == glyph => {
+                *out = Some(t.visual_bounding_rect().center().x);
+            }
+            egui::Shape::Vec(v) => {
+                for child in v {
+                    find_glyph(child, glyph, out);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    let mut search_x = None;
+    let mut github_x = None;
+    let mut discord_x = None;
+    for s in &out.shapes {
+        find_glyph(
+            &s.shape,
+            mv_canvas::icons::Icon::Search.glyph(),
+            &mut search_x,
+        );
+        find_glyph(
+            &s.shape,
+            mv_canvas::icons::Icon::GitHub.glyph(),
+            &mut github_x,
+        );
+        find_glyph(
+            &s.shape,
+            mv_canvas::icons::Icon::Discord.glyph(),
+            &mut discord_x,
+        );
+    }
+
+    let search_x = search_x.expect("Search icon must be rendered");
+    let github_x = github_x.expect("GitHub icon must be rendered in menu bar");
+    let discord_x = discord_x.expect("Discord icon must be rendered in menu bar");
+    assert!(
+        github_x > search_x && discord_x > github_x,
+        "Expected Search ({search_x}) < GitHub ({github_x}) < Discord ({discord_x})"
+    );
+}
+
+#[test]
+fn remove_recent_project_keeps_file_on_disk() {
+    let dir = std::env::temp_dir().join(format!("mv-remove-recent-{}", std::process::id()));
+    let _ = mv_io::remove_dir_all_if_exists(&dir);
+    mv_io::ensure_dir(&dir).expect("temp dir");
+    let path = dir.join("project.mvproj");
+
+    let mut app = ShellApp::default();
+    app.create_project_at("KeepOnDisk", &path).expect("create");
+    let path_str = path.display().to_string();
+    assert!(app.remove_recent_project(&path_str));
+    assert!(app.preferences.general.recent_projects.is_empty());
+    assert!(
+        path.is_file(),
+        "removing from launcher must not delete disk files"
+    );
+    let _ = mv_io::remove_dir_all_if_exists(&dir);
+}
+
+#[test]
+fn rename_recent_project_updates_mvproj_and_deduplicates_same_location() {
+    let root = std::env::temp_dir().join(format!("mv-rename-recent-{}", std::process::id()));
+    let _ = mv_io::remove_dir_all_if_exists(&root);
+    let path_a = root.join("loc1/Alpha/project.mvproj");
+    let path_b = root.join("loc1/Beta/project.mvproj");
+    let path_c = root.join("loc2/Gamma/project.mvproj");
+
+    let mut app = ShellApp::default();
+    app.create_project_at("Alpha", &path_a).expect("create a");
+    app.create_project_at("Beta", &path_b).expect("create b");
+    app.create_project_at("Gamma", &path_c).expect("create c");
+
+    // Same name in SAME parent location (loc1) gets " (1)"
+    let renamed_b = app
+        .rename_recent_project(&path_b.display().to_string(), "Alpha")
+        .expect("rename b");
+    assert_eq!(renamed_b, "Alpha (1)");
+    let loaded_b = mv_io::load_project(&path_b).expect("reload b");
+    assert_eq!(loaded_b.name, "Alpha (1)");
+
+    // Same name in DIFFERENT parent location (loc2) stays "Alpha" (no suffix)
+    let renamed_c = app
+        .rename_recent_project(&path_c.display().to_string(), "Alpha")
+        .expect("rename c");
+    assert_eq!(renamed_c, "Alpha");
+    let loaded_c = mv_io::load_project(&path_c).expect("reload c");
+    assert_eq!(loaded_c.name, "Alpha");
+
+    let _ = mv_io::remove_dir_all_if_exists(&root);
+}
+
+#[test]
+fn create_project_from_form_appends_suffix_when_same_name_and_path() {
+    let root = std::env::temp_dir().join(format!("mv-create-dedup-{}", std::process::id()));
+    let _ = mv_io::remove_dir_all_if_exists(&root);
+    mv_io::ensure_dir(&root).expect("temp dir");
+
+    let mut app = ShellApp::default();
+    app.launcher.create_form.location = root.display().to_string();
+    app.launcher.create_form.create_subfolder = true;
+    app.launcher.create_form.name = "Hero".to_string();
+
+    let first = app.create_project_from_form().expect("first create");
+    assert_eq!(first, root.join("Hero/project.mvproj"));
+
+    let second = app.create_project_from_form().expect("second create");
+    assert_eq!(second, root.join("Hero (1)/project.mvproj"));
+    let loaded_second = mv_io::load_project(&second).expect("load second");
+    assert_eq!(loaded_second.name, "Hero (1)");
+
+    let _ = mv_io::remove_dir_all_if_exists(&root);
+}
+
+#[test]
+fn update_dialog_blocks_launcher_and_renders_revision_and_patch_notes() {
+    fn collect_texts(shape: &egui::Shape, out: &mut Vec<String>) {
+        match shape {
+            egui::Shape::Text(t) => out.push(t.galley.text().to_string()),
+            egui::Shape::Vec(v) => {
+                for child in v {
+                    collect_texts(child, out);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    let json = r###"{
+        "tag_name": "v9.9.9",
+        "name": "Major Test Release",
+        "html_url": "https://github.com/Museveil/mapveil-level-design/releases/tag/v9.9.9",
+        "body": "## What's New\n- Added Rename & Remove in Launcher\n- Fixed macOS release build",
+        "assets": [
+            {
+                "name": "mapveil-9.9.9-x86_64.AppImage",
+                "browser_download_url": "https://example.com/mapveil.AppImage",
+                "size": 12582912
+            }
+        ]
+    }"###;
+    let release = mv_io::updater::parse_latest_release_json(json).expect("valid release JSON");
+    let asset = release.assets.first().cloned();
+
+    let mut app = ShellApp::default();
+    app.launcher.open();
+    app.preferences.system.check_updates_on_startup = false;
+    app.updater.state = mv_shell::shared::updater::UpdateState::Available { release, asset };
+    app.updater.dialog_open = true;
+
+    assert!(
+        app.is_modal_dialog_open(),
+        "Golden Rule #12: update dialog must register in is_modal_dialog_open()"
+    );
+
+    let ctx = egui::Context::default();
+    mv_canvas::theme::install_fonts(&ctx);
+    mv_canvas::theme::apply(&ctx, mv_canvas::theme::ThemeChoice::Dark);
+
+    // Frame 1 sizes the anchored dialog Area; frame 2 renders all text & patch notes.
+    let mut warmup = ctx.run_ui(
+        egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(1280.0, 800.0),
+            )),
+            ..Default::default()
+        },
+        |ui| app.ui_standalone_launcher(ui),
+    );
+    warmup.textures_delta.clear();
+
+    let mut out = ctx.run_ui(
+        egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(1280.0, 800.0),
+            )),
+            ..Default::default()
+        },
+        |ui| app.ui_standalone_launcher(ui),
+    );
+    out.textures_delta.clear();
+
+    assert!(
+        app.session.modal_open,
+        "launcher must propagate modal_open while Update dialog is visible"
+    );
+
+    let mut texts = Vec::new();
+    for s in &out.shapes {
+        collect_texts(&s.shape, &mut texts);
+    }
+    let joined = texts.join("\n");
+    assert!(
+        joined.contains("UPDATE AVAILABLE"),
+        "missing header: {joined}"
+    );
+    assert!(
+        joined.contains("v9.9.9"),
+        "missing latest revision: {joined}"
+    );
+    assert!(
+        joined.contains("Major Test Release"),
+        "missing release title: {joined}"
+    );
+    assert!(
+        joined.contains("PATCH NOTES / WHAT'S NEW"),
+        "missing patch notes heading: {joined}"
+    );
+    assert!(
+        joined.contains("Added Rename & Remove in Launcher"),
+        "missing patch note bullet: {joined}"
+    );
+    assert!(
+        joined.contains("Fixed macOS release build"),
+        "missing second patch note bullet: {joined}"
+    );
+    assert!(
+        joined.contains("Later"),
+        "optional update must have Later button"
+    );
+    assert!(
+        joined.contains("Update Now"),
+        "update dialog must offer Update Now button"
+    );
+
+    // Dismissing with Escape closes the optional dialog and unblocks the UI.
+    let mut out_esc = ctx.run_ui(
+        egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(1280.0, 800.0),
+            )),
+            events: vec![egui::Event::Key {
+                key: egui::Key::Escape,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: egui::Modifiers::NONE,
+            }],
+            ..Default::default()
+        },
+        |ui| app.ui_standalone_launcher(ui),
+    );
+    out_esc.textures_delta.clear();
+    assert!(
+        !app.updater.dialog_open,
+        "Escape must dismiss optional update dialog"
+    );
+    assert!(
+        !app.is_modal_dialog_open(),
+        "modal flag must clear after closing"
+    );
+}
+
+#[test]
+fn update_dialog_renders_empty_patch_notes_fallback() {
+    fn collect_texts(shape: &egui::Shape, out: &mut Vec<String>) {
+        match shape {
+            egui::Shape::Text(t) => out.push(t.galley.text().to_string()),
+            egui::Shape::Vec(v) => {
+                for child in v {
+                    collect_texts(child, out);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    let json = r#"{ "tag_name": "v2.0.0", "body": "", "assets": [] }"#;
+    let release = mv_io::updater::parse_latest_release_json(json).expect("valid release JSON");
+
+    let mut app = ShellApp::default();
+    app.updater.state = mv_shell::shared::updater::UpdateState::Available {
+        release,
+        asset: None,
+    };
+    app.updater.dialog_open = true;
+
+    let ctx = egui::Context::default();
+    mv_canvas::theme::install_fonts(&ctx);
+    mv_canvas::theme::apply(&ctx, mv_canvas::theme::ThemeChoice::Dark);
+
+    // Frame 1 sizes the anchored dialog Area; frame 2 renders the fallback patch notes text.
+    let mut warmup = ctx.run_ui(
+        egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(1280.0, 800.0),
+            )),
+            ..Default::default()
+        },
+        |ui| mv_shell::features::editor::update_dialog::render_update_dialog(&mut app, ui.ctx()),
+    );
+    warmup.textures_delta.clear();
+
+    let mut out = ctx.run_ui(
+        egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(1280.0, 800.0),
+            )),
+            ..Default::default()
+        },
+        |ui| mv_shell::features::editor::update_dialog::render_update_dialog(&mut app, ui.ctx()),
+    );
+    out.textures_delta.clear();
+
+    let mut texts = Vec::new();
+    for s in &out.shapes {
+        collect_texts(&s.shape, &mut texts);
+    }
+    let joined = texts.join("\n");
+    assert!(
+        joined.contains("No patch notes provided for this release."),
+        "empty body must show fallback message: {joined}"
+    );
+    assert!(
+        joined.contains("Open Release Page"),
+        "missing matching asset must offer Open Release Page fallback"
+    );
+}
+
+#[test]
+fn launcher_settings_has_single_header_back_button_and_no_header_app_icon() {
+    fn collect_texts(shape: &egui::Shape, out: &mut Vec<String>) {
+        match shape {
+            egui::Shape::Text(t) => out.push(t.galley.text().to_string()),
+            egui::Shape::Vec(v) => {
+                for child in v {
+                    collect_texts(child, out);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn count_header_textured_shapes(shapes: &[egui::epaint::ClippedShape]) -> usize {
+        fn walk(shape: &egui::Shape, count: &mut usize) {
+            match shape {
+                egui::Shape::Mesh(m)
+                    if m.texture_id != egui::TextureId::default()
+                        && m.vertices
+                            .iter()
+                            .any(|v| v.pos.y < mv_canvas::theme::TOP_BAR_H) =>
+                {
+                    *count += 1;
+                }
+                egui::Shape::Rect(r)
+                    if r.fill_texture_id() != egui::TextureId::default()
+                        && r.rect.min.y < mv_canvas::theme::TOP_BAR_H =>
+                {
+                    *count += 1;
+                }
+                egui::Shape::Vec(v) => {
+                    for child in v {
+                        walk(child, count);
+                    }
+                }
+                _ => {}
+            }
+        }
+        let mut count = 0;
+        for s in shapes {
+            walk(&s.shape, &mut count);
+        }
+        count
+    }
+
+    let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0));
+
+    // 1. Launcher Home renders the app icon texture in the title bar.
+    let home_ctx = egui::Context::default();
+    mv_canvas::theme::install_fonts(&home_ctx);
+    mv_canvas::theme::apply(&home_ctx, mv_canvas::theme::ThemeChoice::Dark);
+    let mut home_app = ShellApp::default();
+    home_app.launcher.open();
+    home_app.preferences.system.check_updates_on_startup = false;
+    let mut home_out = home_ctx.run_ui(
+        egui::RawInput {
+            screen_rect: Some(screen),
+            ..Default::default()
+        },
+        |ui| home_app.ui_standalone_launcher(ui),
+    );
+    home_out.textures_delta.clear();
+    assert!(
+        count_header_textured_shapes(&home_out.shapes) > 0,
+        "Launcher header must display the app icon"
+    );
+
+    // 2. Settings opened from Launcher shows a single header Back to Launcher button and NO app icon.
+    let set_ctx = egui::Context::default();
+    mv_canvas::theme::install_fonts(&set_ctx);
+    mv_canvas::theme::apply(&set_ctx, mv_canvas::theme::ThemeChoice::Dark);
+    let mut set_app = ShellApp::default();
+    set_app.launcher.close();
+    set_app.launcher.opened_settings_from_launcher = true;
+    set_app.active_mode = AppMode::Settings;
+    set_app.preferences.system.check_updates_on_startup = false;
+    let mut set_out = set_ctx.run_ui(
+        egui::RawInput {
+            screen_rect: Some(screen),
+            ..Default::default()
+        },
+        |ui| set_app.ui_standalone_launcher(ui),
+    );
+    set_out.textures_delta.clear();
+
+    let mut texts = Vec::new();
+    for s in &set_out.shapes {
+        collect_texts(&s.shape, &mut texts);
+    }
+    let back_count = texts
+        .iter()
+        .filter(|t| t.contains("Back to Launcher"))
+        .count();
+    assert_eq!(
+        back_count, 1,
+        "Expected exactly 1 'Back to Launcher' button (header only), found {back_count}: {texts:?}"
+    );
+    assert!(
+        texts
+            .iter()
+            .any(|t| t.contains(mv_canvas::icons::Icon::ChevronLeft.glyph())),
+        "Header Back to Launcher button must include Icon::ChevronLeft"
+    );
+    assert_eq!(
+        count_header_textured_shapes(&set_out.shapes),
+        0,
+        "Settings header opened from Launcher must omit the app icon"
     );
 }

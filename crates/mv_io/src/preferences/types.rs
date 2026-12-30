@@ -386,6 +386,9 @@ pub struct SystemPreferences {
     /// Serve tileset PNG bytes on-demand to connected Live Sync clients (useful over LAN/Wi-Fi).
     #[serde(default = "default_true")]
     pub live_sync_share_assets: bool,
+    /// Automatically check GitHub Releases for newer versions on startup.
+    #[serde(default = "default_true")]
+    pub check_updates_on_startup: bool,
 }
 
 fn default_live_sync_port() -> u16 {
@@ -408,6 +411,7 @@ impl Default for SystemPreferences {
             live_sync_port: default_live_sync_port(),
             live_sync_auth_token: String::new(),
             live_sync_share_assets: true,
+            check_updates_on_startup: true,
         }
     }
 }

@@ -9,6 +9,41 @@ pub const DISCORD_URL: &str = "https://discord.gg/edQ3bvAV6";
 /// Public GitHub repository URL.
 pub const GITHUB_URL: &str = "https://github.com/Museveil/mapveil-level-design";
 
+/// Renders flat GitHub and Discord icon links with **zero** hover or press visual
+/// effects (no background fill, no border, constant color), while remaining clickable.
+///
+/// Returns the combined bounding rect so custom title bars can exclude the icons
+/// from their window-drag hit region.
+pub fn render_header_social_icons(ui: &mut egui::Ui, icon_size: f32) -> egui::Rect {
+    let t = mv_canvas::theme::Tokens::get(ui.ctx());
+    let hit_size = (icon_size + 6.0).max(20.0);
+    let mut combined = egui::Rect::NOTHING;
+
+    for (icon, tooltip, url) in [
+        (mv_canvas::icons::Icon::GitHub, "GitHub", GITHUB_URL),
+        (mv_canvas::icons::Icon::Discord, "Discord", DISCORD_URL),
+    ] {
+        let (rect, resp) =
+            ui.allocate_exact_size(egui::vec2(hit_size, hit_size), egui::Sense::click());
+        let resp = resp
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .on_hover_text(tooltip);
+        if ui.is_rect_visible(rect) {
+            mv_canvas::icons::paint_icon(ui.painter(), rect.center(), icon, icon_size, t.muted);
+        }
+        if resp.clicked() {
+            ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+        }
+        combined = if combined == egui::Rect::NOTHING {
+            rect
+        } else {
+            combined.union(rect)
+        };
+    }
+
+    combined
+}
+
 const APP_ICON_PNG: &[u8] = include_bytes!("../../../../assets/branding/app_icon.png");
 const ICON_TEXTURE_NAME: &str = "mv_brand_app_icon";
 const ICON_TEXTURE_ID: &str = "mv_brand_app_icon_handle";

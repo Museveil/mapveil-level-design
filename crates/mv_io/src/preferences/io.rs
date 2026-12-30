@@ -115,7 +115,10 @@ pub fn load_editor_layout_file<T: for<'de> Deserialize<'de>>(path: &Path) -> Opt
 
 #[cfg(test)]
 mod tests {
-    use super::super::{recent_project_name, record_recent_project, RECENT_PROJECT_LIMIT};
+    use super::super::{
+        recent_project_name, record_recent_project, record_recent_project_with_iid,
+        remove_recent_project, rename_recent_project, RECENT_PROJECT_LIMIT,
+    };
     use super::*;
 
     #[test]
@@ -178,6 +181,113 @@ mod tests {
         if let Ok(prefs) = parsed {
             assert!(prefs.general.show_launcher_on_startup);
             assert!(prefs.general.recent_projects.is_empty());
+            assert!(prefs.system.check_updates_on_startup);
         }
+    }
+
+    #[test]
+    fn same_name_different_locations_keeps_original_name() {
+        let mut entries = Vec::new();
+        record_recent_project_with_iid(
+            &mut entries,
+            Path::new("/dir_a/MyGame/project.mvproj"),
+            "MyGame",
+            Some("iid-1"),
+            1,
+        );
+        record_recent_project_with_iid(
+            &mut entries,
+            Path::new("/dir_b/MyGame/project.mvproj"),
+            "MyGame",
+            Some("iid-2"),
+            2,
+        );
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries.first().map(|e| e.name.as_str()), Some("MyGame"));
+        assert_eq!(entries.get(1).map(|e| e.name.as_str()), Some("MyGame"));
+    }
+
+    #[test]
+    fn same_name_same_location_appends_numbered_suffix() {
+        let mut entries = Vec::new();
+        record_recent_project_with_iid(
+            &mut entries,
+            Path::new("/projects/MyGame/project.mvproj"),
+            "MyGame",
+            Some("iid-1"),
+            1,
+        );
+        record_recent_project_with_iid(
+            &mut entries,
+            Path::new("/projects/MyGame_copy/project.mvproj"),
+            "MyGame",
+            Some("iid-2"),
+            2,
+        );
+        record_recent_project_with_iid(
+            &mut entries,
+            Path::new("/projects/MyGame_copy2/project.mvproj"),
+            "MyGame",
+            Some("iid-3"),
+            3,
+        );
+        assert_eq!(entries.len(), 3);
+        assert_eq!(entries.first().map(|e| e.name.as_str()), Some("MyGame (2)"));
+        assert_eq!(entries.get(1).map(|e| e.name.as_str()), Some("MyGame (1)"));
+        assert_eq!(entries.get(2).map(|e| e.name.as_str()), Some("MyGame"));
+    }
+
+    #[test]
+    fn same_iid_never_duplicates_even_when_path_or_name_changes() {
+        let mut entries = Vec::new();
+        record_recent_project_with_iid(
+            &mut entries,
+            Path::new("/projects/Old/project.mvproj"),
+            "Old Name",
+            Some("stable-uuid-123"),
+            1,
+        );
+        record_recent_project_with_iid(
+            &mut entries,
+            Path::new("/moved/New/project.mvproj"),
+            "New Name",
+            Some("stable-uuid-123"),
+            2,
+        );
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries.first().map(|e| e.name.as_str()), Some("New Name"));
+        assert_eq!(
+            entries.first().map(|e| e.path.as_str()),
+            Some("/moved/New/project.mvproj")
+        );
+    }
+
+    #[test]
+    fn remove_and_rename_recent_project_helpers() {
+        let mut entries = Vec::new();
+        record_recent_project_with_iid(
+            &mut entries,
+            Path::new("/projects/Alpha/project.mvproj"),
+            "Alpha",
+            Some("id-a"),
+            1,
+        );
+        record_recent_project_with_iid(
+            &mut entries,
+            Path::new("/projects/Beta/project.mvproj"),
+            "Beta",
+            Some("id-b"),
+            2,
+        );
+        let assigned =
+            rename_recent_project(&mut entries, "/projects/Beta/project.mvproj", "Alpha");
+        assert_eq!(assigned.as_deref(), Some("Alpha (1)"));
+        assert!(remove_recent_project(
+            &mut entries,
+            "/projects/Alpha/project.mvproj"
+        ));
+        assert!(!remove_recent_project(&mut entries, "/projects/missing"));
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries.first().map(|e| e.name.as_str()), Some("Alpha (1)"));
     }
 }

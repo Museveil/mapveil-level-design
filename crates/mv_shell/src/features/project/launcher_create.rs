@@ -59,13 +59,19 @@ impl CreateProjectForm {
         }
     }
 
-    /// Computes a safe folder name derived from `name`.
-    pub fn folder_name(&self) -> String {
-        let trimmed = self.name.trim();
+    /// Computes a safe folder name derived from `raw`.
+    pub fn sanitize_folder_name(raw: &str) -> String {
+        let trimmed = raw.trim();
         let cleaned: String = trimmed
             .chars()
             .map(|c| {
-                if c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == ' ' {
+                if c.is_ascii_alphanumeric()
+                    || c == '-'
+                    || c == '_'
+                    || c == ' '
+                    || c == '('
+                    || c == ')'
+                {
                     c
                 } else {
                     '_'
@@ -73,6 +79,11 @@ impl CreateProjectForm {
             })
             .collect();
         cleaned.trim().to_string()
+    }
+
+    /// Computes a safe folder name derived from `name`.
+    pub fn folder_name(&self) -> String {
+        Self::sanitize_folder_name(&self.name)
     }
 
     /// Resolves the target `project.mvproj` path (or `None` if name/location is incomplete).
@@ -91,6 +102,71 @@ impl CreateProjectForm {
             dir = dir.join(slug);
         }
         Some(dir.join("project.mvproj"))
+    }
+
+    /// Resolves a unique `(project_name, project_mvproj_path)` in the target location.
+    ///
+    /// If a project with the same name already exists in the **same location**
+    /// (either on disk or in `existing_recent`), automatically appends ` (1)`,
+    /// ` (2)`, etc. Identical names in different locations keep their original name.
+    pub fn resolve_unique_name_and_path(
+        &self,
+        existing_recent: &[mv_io::RecentProject],
+    ) -> Option<(String, PathBuf)> {
+        let base = self.location.trim();
+        let raw_name = self.name.trim();
+        if base.is_empty() || raw_name.is_empty() {
+            return None;
+        }
+        let base_dir = PathBuf::from(base);
+        let dir_key = base_dir
+            .to_string_lossy()
+            .replace('\\', "/")
+            .trim_end_matches('/')
+            .to_ascii_lowercase();
+
+        let name_taken = |candidate: &str| -> bool {
+            let recent_clash = existing_recent.iter().any(|e| {
+                mv_io::project_parent_key(Path::new(&e.path)) == dir_key
+                    && e.name.trim().eq_ignore_ascii_case(candidate)
+            });
+            if recent_clash {
+                return true;
+            }
+            if self.create_subfolder {
+                let slug = Self::sanitize_folder_name(candidate);
+                if slug.is_empty() {
+                    return true;
+                }
+                base_dir.join(slug).exists()
+            } else {
+                false
+            }
+        };
+
+        let final_name = if !name_taken(raw_name) {
+            raw_name.to_string()
+        } else {
+            let mut n: u64 = 1;
+            loop {
+                let candidate = format!("{raw_name} ({n})");
+                if !name_taken(&candidate) {
+                    break candidate;
+                }
+                n += 1;
+            }
+        };
+
+        let target_dir = if self.create_subfolder {
+            let slug = Self::sanitize_folder_name(&final_name);
+            if slug.is_empty() {
+                return None;
+            }
+            base_dir.join(slug)
+        } else {
+            base_dir
+        };
+        Some((final_name, target_dir.join("project.mvproj")))
     }
 }
 
@@ -254,8 +330,8 @@ pub fn render_create_project_view(app: &mut ShellApp, ui: &mut Ui) {
                         let preview_text = app
                             .launcher
                             .create_form
-                            .resolved_project_path()
-                            .map(|p| p.display().to_string())
+                            .resolve_unique_name_and_path(&app.preferences.general.recent_projects)
+                            .map(|(_, p)| p.display().to_string())
                             .unwrap_or_else(|| "Enter a project name and location…".to_string());
                         Frame::new()
                             .fill(t.panel)

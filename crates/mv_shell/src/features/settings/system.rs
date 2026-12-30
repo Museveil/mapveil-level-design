@@ -192,6 +192,64 @@ pub fn render_system_section(
     );
 
     ui.add_space(12.0);
+    let mut updates_collapsed = false;
+    SectionContainer::new("UPDATES").show(
+        ui,
+        t,
+        &mut updates_collapsed,
+        |_| {},
+        |ui| {
+            meta_row(
+                ui,
+                "CURRENT VERSION",
+                &format!("v{}", crate::shared::updater::APP_VERSION),
+            );
+            ui.add_space(6.0);
+            if styled_checkbox(
+                ui,
+                t,
+                &mut app.preferences.system.check_updates_on_startup,
+                "Check GitHub Releases for updates on startup",
+            )
+            .changed()
+            {
+                changed = true;
+            }
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                let busy = app.updater.is_busy();
+                if button(
+                    ui,
+                    if busy {
+                        "CHECKING…"
+                    } else {
+                        "CHECK FOR UPDATES"
+                    },
+                    ButtonKind::Secondary,
+                    !busy,
+                )
+                .clicked()
+                {
+                    app.updater.start_check(false);
+                }
+                if app.updater.release_info().is_some()
+                    && button(ui, "VIEW PATCH NOTES", ButtonKind::Primary, true).clicked()
+                {
+                    app.updater.dialog_open = true;
+                }
+            });
+            if !app.updater.status_line.is_empty() {
+                ui.add_space(4.0);
+                ui.label(
+                    egui::RichText::new(&app.updater.status_line)
+                        .size(11.0)
+                        .color(t.muted),
+                );
+            }
+        },
+    );
+
+    ui.add_space(12.0);
     let mut storage_collapsed = false;
     SectionContainer::new("CONFIGURATION STORAGE").show(
         ui,

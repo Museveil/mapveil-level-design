@@ -23,4 +23,5 @@ pub mod status_bar;
 pub mod tool_router;
 pub mod toolbar;
 pub mod unified_canvas;
+pub mod update_dialog;
 pub mod workspace;

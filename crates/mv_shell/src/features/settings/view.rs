@@ -309,11 +309,6 @@ fn render_footer(app: &mut ShellApp, ui: &mut Ui, t: &Tokens, state: &mut Settin
         {
             reset_active_category(app, ui.ctx(), state);
         }
-        if (app.project_path.is_none() || app.launcher.opened_settings_from_launcher)
-            && button(ui, "Back to Launcher", ButtonKind::Ghost, true).clicked()
-        {
-            app.open_launcher();
-        }
     });
 }
 

@@ -192,6 +192,8 @@ pub struct ShellApp {
     pub log_detail_modal: Option<crate::features::editor::console::CollapsedLogEntry>,
     /// Godot sync service (`File Watcher` on save / `Live Sync` TCP server).
     pub godot_sync: crate::features::editor::godot_sync::GodotSyncService,
+    /// Optional GitHub Releases auto-updater service.
+    pub updater: crate::shared::updater::UpdateService,
     /// One-shot flag allowing the window to close even when `is_dirty`.
     pub allow_close_with_unsaved: bool,
     /// Tracks whether the startup disclaimer dialog was dismissed this session.
@@ -306,6 +308,7 @@ impl ShellApp {
             search_palette: Default::default(),
             log_detail_modal: None,
             godot_sync: Default::default(),
+            updater: Default::default(),
             level_fields_modal: Default::default(),
             field_text_editor: Default::default(),
             allow_close_with_unsaved: false,
@@ -426,6 +429,7 @@ impl ShellApp {
             || self.entity_field_tile_picker.is_some()
             || self.export_window.open
             || self.log_detail_modal.is_some()
+            || self.updater.dialog_open
             || crate::features::editor::disclaimer_dialog::is_disclaimer_open(self)
     }
 }

@@ -288,15 +288,25 @@ impl ShellApp {
     /// The display name is derived from the path so two projects sharing the
     /// default `project.mvproj` file name stay distinguishable.
     pub(super) fn record_recent_project(&mut self, path: &std::path::Path) {
-        let name = mv_io::recent_project_name(path);
+        let name = if !self.project.name.trim().is_empty() && self.project.name != "Untitled" {
+            self.project.name.trim().to_string()
+        } else {
+            mv_io::recent_project_name(path)
+        };
         let opened_at = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|elapsed| elapsed.as_secs())
             .unwrap_or(0);
-        mv_io::record_recent_project(
+        let iid = if self.project.iid.is_empty() {
+            None
+        } else {
+            Some(self.project.iid.as_str())
+        };
+        mv_io::record_recent_project_with_iid(
             &mut self.preferences.general.recent_projects,
             path,
             &name,
+            iid,
             opened_at,
         );
     }

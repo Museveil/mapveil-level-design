@@ -9,3 +9,4 @@ pub mod file_dialog;
 pub mod file_icons;
 pub mod i18n;
 pub mod ui;
+pub mod updater;

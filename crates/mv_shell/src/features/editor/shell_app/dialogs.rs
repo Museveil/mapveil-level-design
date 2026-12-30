@@ -91,7 +91,11 @@ impl ShellApp {
                 path: std::path::PathBuf::new(),
             });
         }
-        let Some(project_path) = self.launcher.create_form.resolved_project_path() else {
+        let Some((name, project_path)) = self
+            .launcher
+            .create_form
+            .resolve_unique_name_and_path(&self.preferences.general.recent_projects)
+        else {
             return Err(mv_io::IoError::Corrupt {
                 details: "Project location is required".to_string(),
                 path: std::path::PathBuf::new(),
