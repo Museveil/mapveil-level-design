@@ -379,12 +379,43 @@ impl ShellApp {
         ) {
             return;
         }
+        // Keep commands (draw/paint/undo/redo) whose `focus()` reports
+        // `DocKind::Level(lid)` inside an active or open `IsolatedLevel(lid)`
+        // tab instead of opening a new unified World/Level tab.
+        if let DocKind::Level(lid) = doc {
+            let isolated = DocKind::IsolatedLevel(lid);
+            if self.session.active_document == Some(isolated) {
+                self.session.active_level = Some(lid);
+                return;
+            }
+            if self.open_documents.contains_key(&isolated) {
+                let has_unified_for_level = self.open_documents.values().any(|v| {
+                    v.as_any()
+                        .and_then(|a| {
+                            a.downcast_ref::<crate::features::editor::unified_canvas::UnifiedLevelWorldView>()
+                        })
+                        .is_some_and(|u| {
+                            u.active_level_id == lid
+                                || self
+                                    .project
+                                    .level_and_world(lid)
+                                    .is_some_and(|(w, _)| u.world_id == w.id)
+                        })
+                });
+                if !has_unified_for_level {
+                    self.focus_document(isolated);
+                    self.session.active_document = Some(isolated);
+                    self.session.active_level = Some(lid);
+                    return;
+                }
+            }
+        }
         self.open_document(doc);
         if doc == DocKind::ProjectSettings {
             return;
         }
         self.session.active_document = Some(doc);
-        if let DocKind::Level(lid) = doc {
+        if let DocKind::Level(lid) | DocKind::IsolatedLevel(lid) = doc {
             self.session.active_level = Some(lid);
         }
     }

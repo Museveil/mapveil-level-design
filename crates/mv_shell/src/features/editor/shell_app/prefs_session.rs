@@ -269,11 +269,12 @@ impl ShellApp {
         if let Some(kind) = target {
             self.focus_document(kind);
             self.session.active_document = Some(kind);
-            self.session.active_level = if let DocKind::Level(lid) = kind {
-                Some(lid)
-            } else {
-                None
-            };
+            self.session.active_level =
+                if let DocKind::Level(lid) | DocKind::IsolatedLevel(lid) = kind {
+                    Some(lid)
+                } else {
+                    None
+                };
         }
         true
     }

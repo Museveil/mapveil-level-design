@@ -143,7 +143,7 @@ pub(super) fn collect_palette_items(app: &ShellApp) -> Vec<PaletteItem> {
         .session
         .active_level
         .or(match app.session.active_document {
-            Some(DocKind::Level(id)) => Some(id),
+            Some(DocKind::Level(id) | DocKind::IsolatedLevel(id)) => Some(id),
             _ => None,
         });
     let active_world = active_level

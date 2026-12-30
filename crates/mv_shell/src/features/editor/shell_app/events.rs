@@ -60,7 +60,7 @@ impl ShellApp {
                     self.open_document(kind);
                     if kind != DocKind::ProjectSettings {
                         self.session.active_document = Some(kind);
-                        if let DocKind::Level(lid) = kind {
+                        if let DocKind::Level(lid) | DocKind::IsolatedLevel(lid) = kind {
                             self.session.active_level = Some(lid);
                             self.fit_level_camera(lid);
                         }
@@ -72,7 +72,7 @@ impl ShellApp {
                     } else {
                         self.focus_document(kind);
                         self.session.active_document = Some(kind);
-                        if let DocKind::Level(lid) = kind {
+                        if let DocKind::Level(lid) | DocKind::IsolatedLevel(lid) = kind {
                             self.session.active_level = Some(lid);
                         }
                     }

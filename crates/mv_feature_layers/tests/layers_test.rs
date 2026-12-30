@@ -308,6 +308,81 @@ fn click_panel_at(
 }
 
 #[test]
+fn test_layers_panel_empty_state_hides_project_layers_when_no_level_open() {
+    let (project, _, _, _) = setup_test_project_with_layers();
+    let mut panel = LayersPanel::new();
+    let session = SessionState {
+        active_document: None,
+        active_level: None,
+        ..Default::default()
+    };
+    let mut events = Vec::new();
+    let mut pending_commands = Vec::new();
+    let ctx = egui::Context::default();
+
+    let shapes = run_panel_frame(
+        &ctx,
+        &mut panel,
+        &project,
+        &session,
+        &mut events,
+        &mut pending_commands,
+        Vec::new(),
+    );
+
+    assert!(
+        panel_text_center(&shapes, "No level open").is_some(),
+        "empty state heading must appear when no level tab is open"
+    );
+    assert!(
+        panel_text_center(&shapes, "Collisions").is_none()
+            && panel_text_center(&shapes, "Tiles_Foreground").is_none(),
+        "project layer definitions must not leak into Layers panel when no level is open"
+    );
+    assert!(events.is_empty());
+    assert!(pending_commands.is_empty());
+}
+
+#[test]
+fn test_layers_panel_isolated_level_allows_selection() {
+    let (project, l1_id, l2_id, level_id) = setup_test_project_with_layers();
+    let mut panel = LayersPanel::new();
+    let session = SessionState {
+        active_document: Some(DocKind::IsolatedLevel(level_id)),
+        active_level: None,
+        active_layer: Some(l1_id),
+        ..Default::default()
+    };
+    let mut events = Vec::new();
+    let mut pending_commands = Vec::new();
+    let ctx = egui::Context::default();
+
+    let shapes = run_panel_frame(
+        &ctx,
+        &mut panel,
+        &project,
+        &session,
+        &mut events,
+        &mut pending_commands,
+        Vec::new(),
+    );
+    let row_center = panel_text_center(&shapes, "Tiles_Foreground")
+        .expect("IsolatedLevel tab must display its layers");
+
+    click_panel_at(
+        &ctx,
+        &mut panel,
+        &project,
+        &session,
+        &mut events,
+        &mut pending_commands,
+        row_center,
+    );
+
+    assert_eq!(events, vec![EditorEvent::SetActiveLayer(Some(l2_id))]);
+}
+
+#[test]
 fn clicking_the_eye_toggles_visibility_without_selecting_the_row() {
     let (project, l1_id, _, level_id) = setup_test_project_with_layers();
     let mut panel = LayersPanel::new();

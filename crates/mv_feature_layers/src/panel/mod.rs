@@ -100,10 +100,23 @@ impl PanelView for LayersPanel {
         }
         let project = cx.project();
         let active_level_id = cx.active_level().or_else(|| match cx.active_document() {
-            Some(DocKind::Level(id)) => Some(id),
+            Some(DocKind::Level(id) | DocKind::IsolatedLevel(id)) => Some(id),
             _ => None,
         });
-        let level_opt = active_level_id.and_then(|lid| project.level(lid));
+        let Some(lvl) = active_level_id.and_then(|lid| project.level(lid)) else {
+            self.dragging_layer = None;
+            ui.vertical_centered(|ui| {
+                ui.add_space(24.0);
+                ui.label(RichText::new("No level open").size(11.5).color(t.muted));
+                ui.label(
+                    RichText::new("Open a level tab to view its layers.")
+                        .size(10.5)
+                        .color(t.faint),
+                );
+            });
+            return;
+        };
+        let level_opt = Some(lvl);
         let active_layer_id = cx.active_layer();
         let mut actions = ActionQueue::default();
 
@@ -111,13 +124,9 @@ impl PanelView for LayersPanel {
             .and_then(|lid| project.level_and_world(lid))
             .map(|(w, _)| w);
 
-        // Use the active level's own layer order when a level is open so
-        // reordering in the Layers workspace does not affect this panel or canvas.
-        let ordered_ids: Vec<LayerDefId> = if let Some(lvl) = level_opt {
-            lvl.ordered_layer_def_ids(&project.defs.layers)
-        } else {
-            project.defs.layers.iter().map(|d| d.id).collect()
-        };
+        // Use the active level's own layer order so reordering in the Layers
+        // workspace does not affect this panel or canvas.
+        let ordered_ids: Vec<LayerDefId> = lvl.ordered_layer_def_ids(&project.defs.layers);
 
         let all_layer_defs: Vec<LayerDef> = ordered_ids
             .iter()

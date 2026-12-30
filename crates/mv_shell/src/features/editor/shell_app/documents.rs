@@ -255,7 +255,7 @@ impl ShellApp {
         self.dock_state.retain_tabs(|t| t != kind);
         if self.session.active_document == Some(*kind) {
             self.session.active_document = None;
-            if let DocKind::Level(_) = kind {
+            if matches!(kind, DocKind::Level(_) | DocKind::IsolatedLevel(_)) {
                 self.session.active_level = None;
             }
         }
@@ -282,6 +282,7 @@ impl ShellApp {
         if self.open_documents.is_empty() && self.dock_state.iter_all_tabs().next().is_none() {
             self.session.active_document = None;
             self.session.active_level = None;
+            self.session.active_layer = None;
             crate::features::editor::workspace::render_workspace_empty(self, ui);
             return;
         }
@@ -290,11 +291,12 @@ impl ShellApp {
 
         if let Some(active_tab) = active_tab {
             self.session.active_document = Some(active_tab);
-            self.session.active_level = if let DocKind::Level(lid) = active_tab {
-                Some(lid)
-            } else {
-                None
-            };
+            self.session.active_level =
+                if let DocKind::Level(lid) | DocKind::IsolatedLevel(lid) = active_tab {
+                    Some(lid)
+                } else {
+                    None
+                };
         } else {
             self.session.active_document = None;
             self.session.active_level = None;

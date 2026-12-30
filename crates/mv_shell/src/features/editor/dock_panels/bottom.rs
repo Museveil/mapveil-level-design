@@ -60,6 +60,7 @@ pub fn render_bottom_dock(app: &mut ShellApp, ui: &mut Ui) -> Option<DockSlotGeo
             .max_size(max_height)
     };
 
+    let pre_available_rect = ui.available_rect_before_wrap();
     let response = panel
         .frame(
             egui::Frame::new()
@@ -68,110 +69,128 @@ pub fn render_bottom_dock(app: &mut ShellApp, ui: &mut Ui) -> Option<DockSlotGeo
         )
         .show(ui, |ui| {
             let panel_height = ui.max_rect().height();
+            let max_content_w = pre_available_rect
+                .width()
+                .min(ui.available_width())
+                .max(0.0);
             // Header bar
             ui.spacing_mut().item_spacing.y = 0.0;
             let mut tab_rects = Vec::new();
             let bar_rect = Rect::from_min_size(
                 ui.cursor().min,
-                vec2(ui.available_width(), BottomDockState::COLLAPSED_HEIGHT),
+                vec2(max_content_w, BottomDockState::COLLAPSED_HEIGHT),
             );
             paint_craft_header_bar(ui, &t, bar_rect);
-            ui.allocate_ui_with_layout(
-                egui::vec2(ui.available_width(), BottomDockState::COLLAPSED_HEIGHT),
-                egui::Layout::left_to_right(egui::Align::Center),
-                |ui| {
-                    ui.add_space(4.0);
-                    ui.spacing_mut().item_spacing.x = 0.0;
-
-                    let chev = chevron(ui, !is_collapsed, t.muted);
-                    if chev.clicked() {
-                        app.dock_layout.bottom.toggle_collapsed();
-                    }
-                    ui.add_space(2.0);
-
-                    let panels = app.dock_layout.bottom.panels.clone();
-                    let active = app.dock_layout.bottom.active.clone();
-
-                    for (idx, panel_id) in panels.iter().enumerate() {
-                        let is_selected = active.as_ref() == Some(panel_id);
-                        let (title, can_drag) = panel_title_and_drag(app, panel_id);
-                        let tab_w = (title.chars().count() as f32 * 7.5 + 28.0).clamp(72.0, 140.0);
-
-                        let btn = craft_dock_tab(
-                            ui,
-                            &t,
-                            Id::new(("bottom_dock_tab", panel_id)),
-                            &title,
-                            is_selected && !is_collapsed,
-                            if can_drag {
-                                CursorIcon::Grab
-                            } else {
-                                CursorIcon::PointingHand
-                            },
-                            t.panel,
-                            tab_w,
-                            idx == 0,
-                        );
-                        tab_rects.push((panel_id.clone(), btn.rect));
-                        if can_drag && btn.drag_started_by(egui::PointerButton::Primary) {
-                            app.dock_layout.start_drag(panel_id.clone());
-                        }
-                        if btn.clicked() {
-                            if is_selected {
-                                // Clicking active tab toggles collapse
-                                app.dock_layout.bottom.toggle_collapsed();
-                            } else {
-                                // Clicking inactive tab selects it and expands
-                                app.dock_layout.bottom.active = Some(panel_id.clone());
-                                app.dock_layout.bottom.collapsed = false;
-                            }
-                        }
-
-                        // Context menu to move dock (only when `can_dragable` + scope match)
-                        if can_drag {
-                            let dock_items = [
-                                MenuItem::action(
-                                    DockSlotLocation::Left,
-                                    "Move to Left Dock",
-                                    Icon::ChevronLeft,
-                                ),
-                                MenuItem::action(
-                                    DockSlotLocation::Right,
-                                    "Move to Right Dock",
-                                    Icon::ChevronRight,
-                                ),
-                            ];
-                            if let Some(target) =
-                                show_context_menu(ui, MenuAnchor::context_menu(&btn), &dock_items)
-                            {
-                                app.dock_layout.move_panel(panel_id, target);
-                            }
-                        }
-                    }
-
-                    let rem_w = ui.available_width();
-                    if rem_w > 0.0 {
-                        let (grip_r, _) = ui.allocate_exact_size(
-                            vec2(rem_w, BottomDockState::COLLAPSED_HEIGHT),
-                            Sense::hover(),
-                        );
-                        paint_craft_grip_ticks(ui, &t, grip_r);
-                    }
-                },
+            let mut header_ui = ui.new_child(
+                egui::UiBuilder::new()
+                    .max_rect(bar_rect)
+                    .layout(egui::Layout::left_to_right(egui::Align::Center)),
             );
+            header_ui.set_clip_rect(bar_rect.intersect(ui.clip_rect()));
+            header_ui.set_max_width(bar_rect.width());
+            {
+                let ui = &mut header_ui;
+                ui.add_space(4.0);
+                ui.spacing_mut().item_spacing.x = 0.0;
 
-            // Content (only if expanded)
+                let chev = chevron(ui, !is_collapsed, t.muted);
+                if chev.clicked() {
+                    app.dock_layout.bottom.toggle_collapsed();
+                }
+                ui.add_space(2.0);
+
+                let panels = app.dock_layout.bottom.panels.clone();
+                let active = app.dock_layout.bottom.active.clone();
+
+                for (idx, panel_id) in panels.iter().enumerate() {
+                    let is_selected = active.as_ref() == Some(panel_id);
+                    let (title, can_drag) = panel_title_and_drag(app, panel_id);
+                    let tab_w = (title.chars().count() as f32 * 7.5 + 28.0).clamp(72.0, 140.0);
+
+                    let btn = craft_dock_tab(
+                        ui,
+                        &t,
+                        Id::new(("bottom_dock_tab", panel_id)),
+                        &title,
+                        is_selected && !is_collapsed,
+                        if can_drag {
+                            CursorIcon::Grab
+                        } else {
+                            CursorIcon::PointingHand
+                        },
+                        t.panel,
+                        tab_w,
+                        idx == 0,
+                    );
+                    tab_rects.push((panel_id.clone(), btn.rect));
+                    if can_drag && btn.drag_started_by(egui::PointerButton::Primary) {
+                        app.dock_layout.start_drag(panel_id.clone());
+                    }
+                    if btn.clicked() {
+                        if is_selected {
+                            // Clicking active tab toggles collapse
+                            app.dock_layout.bottom.toggle_collapsed();
+                        } else {
+                            // Clicking inactive tab selects it and expands
+                            app.dock_layout.bottom.active = Some(panel_id.clone());
+                            app.dock_layout.bottom.collapsed = false;
+                        }
+                    }
+
+                    // Context menu to move dock (only when `can_dragable` + scope match)
+                    if can_drag {
+                        let dock_items = [
+                            MenuItem::action(
+                                DockSlotLocation::Left,
+                                "Move to Left Dock",
+                                Icon::ChevronLeft,
+                            ),
+                            MenuItem::action(
+                                DockSlotLocation::Right,
+                                "Move to Right Dock",
+                                Icon::ChevronRight,
+                            ),
+                        ];
+                        if let Some(target) =
+                            show_context_menu(ui, MenuAnchor::context_menu(&btn), &dock_items)
+                        {
+                            app.dock_layout.move_panel(panel_id, target);
+                        }
+                    }
+                }
+
+                let rem_w = ui.available_width();
+                if rem_w > 0.0 {
+                    let (grip_r, _) = ui.allocate_exact_size(
+                        vec2(rem_w, BottomDockState::COLLAPSED_HEIGHT),
+                        Sense::hover(),
+                    );
+                    paint_craft_grip_ticks(ui, &t, grip_r);
+                }
+            }
+            ui.advance_cursor_after_rect(bar_rect);
+
+            // Content (only if expanded): lock width and clip so wide children such as
+            // `ProjectPanel`/`egui_ltreeview` can never widen `Panel::bottom`'s outer rect
+            // into neighboring side docks.
             if !is_collapsed {
                 ui.spacing_mut().item_spacing.y = 0.0;
+                let body_h = (panel_height - BottomDockState::COLLAPSED_HEIGHT).max(0.0);
+                let body_rect = Rect::from_min_size(ui.cursor().min, vec2(max_content_w, body_h));
+                let mut child = ui.new_child(
+                    egui::UiBuilder::new()
+                        .max_rect(body_rect)
+                        .layout(egui::Layout::top_down(egui::Align::Min)),
+                );
+                child.set_clip_rect(body_rect.intersect(ui.clip_rect()));
+                child.set_max_width(body_rect.width());
                 egui::Frame::new()
                     .inner_margin(egui::Margin::symmetric(theme::PANEL_PAD, 8))
-                    .show(ui, |ui| {
+                    .show(&mut child, |ui| {
                         // Use the panel's actual height rather than the
                         // remembered height so the console can grow while the
                         // user drags the divider.
-                        ui.set_max_height(
-                            (panel_height - BottomDockState::COLLAPSED_HEIGHT - 16.0).max(0.0),
-                        );
+                        ui.set_max_height((body_h - 16.0).max(0.0));
                         if let Some(active_id) = app.dock_layout.bottom.active.clone() {
                             if let Some(panel) = app.registry.find_panel_mut(&active_id) {
                                 let mut cx = EditorCtx::new(
@@ -186,13 +205,17 @@ pub fn render_bottom_dock(app: &mut ShellApp, ui: &mut Ui) -> Option<DockSlotGeo
                             }
                         }
                     });
+                ui.advance_cursor_after_rect(body_rect);
             }
 
             tab_rects
         });
 
-    let slot_rect = response.response.rect;
-    let border_painter = ui.ctx().layer_painter(response.response.layer_id);
+    let slot_rect = response.response.rect.intersect(pre_available_rect);
+    let border_painter = ui
+        .ctx()
+        .layer_painter(response.response.layer_id)
+        .with_clip_rect(pre_available_rect);
     border_painter.rect_stroke(
         slot_rect,
         egui::CornerRadius::ZERO,

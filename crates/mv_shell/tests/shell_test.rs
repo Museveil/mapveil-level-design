@@ -539,6 +539,192 @@ fn test_dock_panels_never_widen_to_fit_their_content() {
 }
 
 #[test]
+fn test_bottom_dock_never_widens_past_right_dock() {
+    struct ExtraWidePanel(PanelId);
+    impl PanelView for ExtraWidePanel {
+        fn id(&self) -> PanelId {
+            self.0.clone()
+        }
+        fn title(&self) -> &str {
+            "ExtraWide"
+        }
+        fn ui(&mut self, ui: &mut egui::Ui, _cx: &mut EditorCtx) {
+            ui.allocate_exact_size(egui::vec2(2000.0, 40.0), egui::Sense::hover());
+        }
+    }
+
+    let screen_size = egui::vec2(1366.0, 768.0);
+    let mut app = ShellApp::new(Project::new("BottomDockBoundsTest"));
+    app.active_mode = AppMode::Editor;
+    app.registry_mut()
+        .register_panel(Box::new(ExtraWidePanel(PanelId::new("extra_wide_bottom"))));
+    app.dock_layout.left.iconic = false;
+    app.dock_layout.right.iconic = true;
+    app.dock_layout.bottom.collapsed = false;
+    app.dock_layout.bottom.panels = vec![PanelId::new("extra_wide_bottom")];
+    app.dock_layout.bottom.active = Some(PanelId::new("extra_wide_bottom"));
+
+    let ctx = Context::default();
+    let raw_input = egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, screen_size)),
+        ..Default::default()
+    };
+
+    // Frame 0: right dock collapsed to iconic rail (wider bottom dock)
+    let mut output = ctx.run_ui(raw_input.clone(), |ui| app.ui(ui));
+    output.textures_delta.clear();
+
+    // Frames 1..3: expand right dock and verify bottom dock clamps strictly left of right dock
+    app.dock_layout.right.iconic = false;
+    for frame in 1..4 {
+        let mut output = ctx.run_ui(raw_input.clone(), |ui| app.ui(ui));
+        output.textures_delta.clear();
+
+        let right = egui::panel::PanelState::load(&ctx, egui::Id::new("right_dock"))
+            .expect("right dock state");
+        let bottom = egui::panel::PanelState::load(&ctx, egui::Id::new("bottom_dock"))
+            .expect("bottom dock state");
+        assert!(
+            bottom.outer_rect.max.x <= right.outer_rect.min.x + 0.5,
+            "frame {frame}: bottom dock outer_rect.max.x ({}) must not exceed right_dock.min.x ({})",
+            bottom.outer_rect.max.x,
+            right.outer_rect.min.x
+        );
+    }
+}
+
+#[test]
+fn test_isolated_level_keeps_active_level_and_closing_clears_layer() {
+    use mv_core::defs::LayerDef;
+    use mv_core::grid::Grid;
+    use mv_core::id::{LayerDefId, LevelId, WorldId};
+    use mv_core::layer::{LayerData, LayerInstance, LayerKind};
+    use mv_core::level::Level;
+    use mv_core::world::World;
+
+    let mut project = Project::new("IsolatedLevelTest");
+    let layer_id = LayerDefId(1);
+    project.defs.layers.push(LayerDef {
+        id: layer_id,
+        name: "Tiles".into(),
+        kind: LayerKind::Tiles,
+        grid_size: glam::UVec2::new(16, 16),
+        ..Default::default()
+    });
+    let mut world = World::new(WorldId(1), "World_0");
+    let level_id = LevelId(10);
+    let mut level = Level::new(level_id, "Level_0", glam::UVec2::new(256, 256));
+    level.layers.push(LayerInstance::new(
+        layer_id,
+        LayerData::Tiles(Grid::new(16, 16, None)),
+    ));
+    world.levels.push(level);
+    project.worlds.push(world);
+
+    let mut app = ShellApp::new(project);
+    app.active_mode = AppMode::Editor;
+    app.events
+        .push(EditorEvent::OpenDocument(DocKind::IsolatedLevel(level_id)));
+
+    let ctx = Context::default();
+    let raw_input = egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            egui::vec2(1280.0, 720.0),
+        )),
+        ..Default::default()
+    };
+
+    for _ in 0..2 {
+        let mut output = ctx.run_ui(raw_input.clone(), |ui| app.ui(ui));
+        output.textures_delta.clear();
+    }
+
+    assert_eq!(
+        app.session.active_document,
+        Some(DocKind::IsolatedLevel(level_id))
+    );
+    assert_eq!(app.session.active_level, Some(level_id));
+    assert_eq!(app.session.active_layer, Some(layer_id));
+
+    app.close_document(&DocKind::IsolatedLevel(level_id));
+    let mut output = ctx.run_ui(raw_input, |ui| app.ui(ui));
+    output.textures_delta.clear();
+
+    assert_eq!(app.session.active_document, None);
+    assert_eq!(app.session.active_level, None);
+    assert_eq!(app.session.active_layer, None);
+}
+
+#[test]
+fn test_isolated_level_command_and_undo_do_not_open_world_tab() {
+    use mv_core::id::{LevelId, WorldId};
+    use mv_core::level::Level;
+    use mv_core::world::World;
+
+    #[derive(Debug)]
+    struct LevelFocusCmd(LevelId);
+    impl Command for LevelFocusCmd {
+        fn apply(&mut self, _p: &mut Project) -> Result<(), CoreError> {
+            Ok(())
+        }
+        fn revert(&mut self, _p: &mut Project) {}
+        fn merge(&mut self, _next: &dyn Command) -> bool {
+            false
+        }
+        fn label(&self) -> String {
+            "Paint Tile".into()
+        }
+        fn focus(&self) -> Option<DocKind> {
+            Some(DocKind::Level(self.0))
+        }
+        fn as_any(&self) -> &dyn std::any::Any {
+            self
+        }
+    }
+
+    let mut project = Project::new("IsolatedDrawTest");
+    let mut world = World::new(WorldId(1), "World_0");
+    let level_id = LevelId(10);
+    world
+        .levels
+        .push(Level::new(level_id, "Level_0", glam::UVec2::new(256, 256)));
+    project.worlds.push(world);
+
+    let mut app = ShellApp::new(project);
+    app.active_mode = AppMode::Editor;
+    app.open_document(DocKind::IsolatedLevel(level_id));
+    app.session.active_document = Some(DocKind::IsolatedLevel(level_id));
+    app.session.active_level = Some(level_id);
+    assert_eq!(app.open_documents.len(), 1);
+
+    // Execute a paint command whose focus() returns DocKind::Level(level_id)
+    app.execute_command(Box::new(LevelFocusCmd(level_id)));
+    app.process_commands_and_events();
+    assert_eq!(app.open_documents.len(), 1);
+    assert!(!app.open_documents.contains_key(&DocKind::Level(level_id)));
+    assert_eq!(
+        app.session.active_document,
+        Some(DocKind::IsolatedLevel(level_id))
+    );
+    assert_eq!(app.session.active_level, Some(level_id));
+
+    // Undo and redo must also stay inside IsolatedLevel
+    app.undo();
+    assert_eq!(app.open_documents.len(), 1);
+    assert_eq!(
+        app.session.active_document,
+        Some(DocKind::IsolatedLevel(level_id))
+    );
+    app.redo();
+    assert_eq!(app.open_documents.len(), 1);
+    assert_eq!(
+        app.session.active_document,
+        Some(DocKind::IsolatedLevel(level_id))
+    );
+}
+
+#[test]
 fn test_dock_layout_memory_persistence() {
     let ctx = Context::default();
     let mut layout = ShellDockLayout::default();
