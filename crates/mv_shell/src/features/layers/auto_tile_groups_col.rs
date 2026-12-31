@@ -444,7 +444,11 @@ fn render_colored_group_block(
     interactive: bool,
 ) -> (Rect, Option<Response>) {
     let is_grp_sel = state.selected_group_id == Some(grp.id);
-    let is_collapsed = state.collapsed_rule_groups.contains(&grp.id);
+    let grp_collapse_id = egui::Id::new(("auto_rule_group_collapsed", def.id, grp.id));
+    let is_collapsed = ui
+        .ctx()
+        .data_mut(|d| d.get_persisted::<bool>(grp_collapse_id))
+        .unwrap_or_else(|| state.collapsed_rule_groups.contains(&grp.id));
     let grp_col = resolve_group_header_color(t, grp, source_values, source_groups);
 
     let card_stroke = if is_grp_sel {
@@ -500,6 +504,8 @@ fn render_colored_group_block(
                         } else {
                             state.collapsed_rule_groups.insert(grp.id);
                         }
+                        ui.ctx()
+                            .data_mut(|d| d.insert_persisted(grp_collapse_id, !is_collapsed));
                     }
 
                     let biome_enum = super::auto_tile_modifiers::resolve_layer_biome_enum(app, def);

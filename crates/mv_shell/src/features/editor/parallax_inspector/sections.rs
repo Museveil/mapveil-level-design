@@ -24,7 +24,7 @@ pub(super) fn render_item_meta_group(
     collapsible_group(
         ui,
         t,
-        Id::new(("insp_px_item", layer_def_id, draft.id)),
+        Id::new("insp_px_item"),
         "PARALLAX ITEM",
         1,
         Some(t.accent),
@@ -168,7 +168,7 @@ pub(super) fn render_motion_group(
     collapsible_group(
         ui,
         t,
-        Id::new(("insp_px_motion", layer_def_id, draft.id)),
+        Id::new("insp_px_motion"),
         "MOTION & REPEAT",
         1,
         Some(t.accent),
@@ -241,14 +241,14 @@ pub(super) fn render_motion_group(
 pub(super) fn render_transform_group(
     ui: &mut Ui,
     t: &Tokens,
-    layer_def_id: LayerDefId,
+    _layer_def_id: LayerDefId,
     draft: &mut ParallaxItem,
     changed: &mut bool,
 ) {
     collapsible_group(
         ui,
         t,
-        Id::new(("insp_px_xform", layer_def_id, draft.id)),
+        Id::new("insp_px_xform"),
         "TRANSFORM & STYLE",
         1,
         Some(t.accent),

@@ -328,6 +328,7 @@ pub fn render_intgrid_settings_section(
 
     SectionContainer::new("INTGRID SETTINGS")
         .use_toggle_collapse(true)
+        .persist_id(Id::new("ws_layers_kind_config"))
         .show(
             ui,
             t,

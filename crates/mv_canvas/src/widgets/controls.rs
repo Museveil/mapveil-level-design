@@ -355,7 +355,8 @@ pub fn tile_icon_card(
 /// Draws a 24 px header with a chevron, an upper-case label and an item count,
 /// then the body while the group is expanded. `accent` tints the header; `None`
 /// keeps the neutral (untagged / ungrouped) style. Collapse state is stored in
-/// egui's temporary memory under `id`, so it survives panel resizes.
+/// egui's persisted memory under `id`, so it survives panel resizes, tab or item
+/// switches (when `id` is category-scoped), and app restarts.
 pub fn collapsible_group(
     ui: &mut Ui,
     t: &Tokens,
@@ -367,7 +368,7 @@ pub fn collapsible_group(
 ) {
     let mut collapsed = ui
         .ctx()
-        .data_mut(|d| d.get_temp::<bool>(id).unwrap_or(false));
+        .data_mut(|d| d.get_persisted::<bool>(id).unwrap_or(false));
 
     let group_w = ui.available_width().max(40.0);
     ui.set_max_width(group_w);
@@ -384,7 +385,7 @@ pub fn collapsible_group(
             let resp = resp.on_hover_cursor(CursorIcon::PointingHand);
             if resp.clicked() {
                 collapsed = !collapsed;
-                ui.ctx().data_mut(|d| d.insert_temp(id, collapsed));
+                ui.ctx().data_mut(|d| d.insert_persisted(id, collapsed));
             }
 
             if ui.is_rect_visible(header_rect) {
@@ -636,5 +637,84 @@ mod tests {
             height > 24.0,
             "header plus body should be taller than the header alone"
         );
+    }
+
+    #[test]
+    fn collapsible_group_persists_collapsed_state_across_frames() {
+        let ctx = Context::default();
+        crate::theme::install_fonts(&ctx);
+        crate::theme::apply(&ctx, crate::theme::ThemeChoice::Dark);
+        let grp_id = Id::new("test_persist_group");
+        let screen = Some(Rect::from_min_size(Pos2::ZERO, vec2(400.0, 300.0)));
+
+        // Frame 0: lay out the group and record the exact header click position.
+        let mut header_min = Pos2::ZERO;
+        let mut out = ctx.run_ui(
+            RawInput {
+                screen_rect: screen,
+                ..Default::default()
+            },
+            |ui| {
+                header_min = ui.cursor().min;
+                collapsible_group(ui, &Tokens::DARK, grp_id, "PROPS", 2, None, |ui| {
+                    ui.label("body-item");
+                });
+            },
+        );
+        out.textures_delta.clear();
+
+        // Click inside the 24 px header bar to collapse (move -> press -> release).
+        let click_pos = Pos2::new(header_min.x + 60.0, header_min.y + 12.0);
+        for events in [
+            vec![egui::Event::PointerMoved(click_pos)],
+            vec![egui::Event::PointerButton {
+                pos: click_pos,
+                button: egui::PointerButton::Primary,
+                pressed: true,
+                modifiers: egui::Modifiers::NONE,
+            }],
+            vec![egui::Event::PointerButton {
+                pos: click_pos,
+                button: egui::PointerButton::Primary,
+                pressed: false,
+                modifiers: egui::Modifiers::NONE,
+            }],
+        ] {
+            let mut out = ctx.run_ui(
+                RawInput {
+                    screen_rect: screen,
+                    events,
+                    ..Default::default()
+                },
+                |ui| {
+                    collapsible_group(ui, &Tokens::DARK, grp_id, "PROPS", 2, None, |ui| {
+                        ui.label("body-item");
+                    });
+                },
+            );
+            out.textures_delta.clear();
+        }
+
+        assert_eq!(
+            ctx.data_mut(|d| d.get_persisted::<bool>(grp_id)),
+            Some(true),
+            "collapse state must be stored in persisted memory"
+        );
+
+        let mut body_ran = false;
+        let mut out = ctx.run_ui(
+            RawInput {
+                screen_rect: screen,
+                ..Default::default()
+            },
+            |ui| {
+                collapsible_group(ui, &Tokens::DARK, grp_id, "PROPS", 2, None, |ui| {
+                    body_ran = true;
+                    ui.label("body-item");
+                });
+            },
+        );
+        out.textures_delta.clear();
+        assert!(!body_ran, "collapsed group must skip rendering its body");
     }
 }

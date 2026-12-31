@@ -41,12 +41,16 @@ pub(super) fn fixture() -> Project {
 }
 
 pub(super) fn render(project: &Project, session: &SessionState) -> String {
+    let ctx = Context::default();
+    render_with_ctx(&ctx, project, session)
+}
+
+fn render_with_ctx(ctx: &Context, project: &Project, session: &SessionState) -> String {
     let undo = UndoStack::new();
     let assets = NoopAssetService;
     let mut events = Vec::new();
     let mut pending = Vec::new();
     let mut panel = InspectorPanel::new();
-    let ctx = Context::default();
     let mut output = ctx.run_ui(Default::default(), |ui| {
         let mut cx = EditorCtx::new(project, &undo, session, &mut events, &mut pending, &assets);
         panel.ui(ui, &mut cx);
@@ -247,5 +251,66 @@ fn inspector_shows_real_layer_iid_with_copy() {
     assert!(
         text.matches("Copy").count() >= 2,
         "layer and level IID rows need Copy buttons:\n{text}"
+    );
+}
+
+#[test]
+fn layer_collapse_persists_across_layers_and_auto_rules_is_independent() {
+    let mut project = fixture();
+    let auto_layer_id = LayerDefId(2);
+    let mut auto_layer = LayerDef::new(auto_layer_id, "Props", mv_core::layer::LayerKind::Auto);
+    auto_layer.tileset_id = Some(mv_core::id::TilesetDefId(1));
+    auto_layer
+        .auto_rule_groups
+        .push(mv_core::auto_rules::AutoLayerRuleGroup {
+            id: mv_core::id::AutoRuleGroupId(1),
+            name: "Ceiling".to_string(),
+            ..Default::default()
+        });
+    project.defs.layers.push(auto_layer);
+    project.worlds[0]
+        .levels
+        .push(Level::new(LevelId(2), "Level_2", UVec2::new(128, 128)));
+    project.worlds[0].levels[0]
+        .layers
+        .push(LayerInstance::new(auto_layer_id, LayerData::Auto));
+    project.worlds[0].levels[1]
+        .layers
+        .push(LayerInstance::new(auto_layer_id, LayerData::Auto));
+    project.ensure_iids();
+
+    let ctx = Context::default();
+    ctx.data_mut(|d| {
+        d.insert_persisted(egui::Id::new("inspector_layer_inst_grp"), true);
+        d.insert_persisted(egui::Id::new("inspector_level_grp"), true);
+    });
+
+    // Switch to another layer and another level: both groups must stay collapsed,
+    // while the split AUTO RULES group remains expanded independently.
+    let session = SessionState {
+        active_level: Some(LevelId(2)),
+        active_layer: Some(auto_layer_id),
+        ..Default::default()
+    };
+    let text = render_with_ctx(&ctx, &project, &session);
+    assert!(
+        text.contains("LAYER (LEVEL)"),
+        "layer header missing:\n{text}"
+    );
+    assert!(
+        !text.contains("GRID SIZE"),
+        "collapsed layer body must stay hidden across layer/level switches:\n{text}"
+    );
+    assert!(
+        text.contains("AUTO RULES"),
+        "AUTO RULES must be its own collapsible group:\n{text}"
+    );
+    assert!(
+        text.contains("RANDOMIZE"),
+        "AUTO RULES must stay expanded independently of LAYER (LEVEL):\n{text}"
+    );
+    assert!(
+        !text.contains("BACKGROUND"),
+        "collapsed level properties body must stay hidden across level switches:\n{text}"
     );
 }

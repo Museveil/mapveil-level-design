@@ -42,107 +42,118 @@ pub fn render_type_specific_section(
         LayerKind::Parallax => return,
     };
 
-    SectionContainer::new(title).use_toggle_collapse(true).show(
-        ui,
-        t,
-        &mut collapse,
-        |_| {},
-        |ui| {
-            match draft.kind {
-                LayerKind::Auto => {
-                    render_autolayer_bindings(app, ui, t, state, &mut draft, &mut changed, true);
-                }
-                LayerKind::Entities => {
-                    let all_tags = known_tags_for_project(&app.project);
-
-                    attr_row(ui, t, "Hide entity fields", |ui| {
-                        if styled_checkbox(
+    SectionContainer::new(title)
+        .use_toggle_collapse(true)
+        .persist_id(Id::new("ws_layers_kind_config"))
+        .show(
+            ui,
+            t,
+            &mut collapse,
+            |_| {},
+            |ui| {
+                match draft.kind {
+                    LayerKind::Auto => {
+                        render_autolayer_bindings(
+                            app,
                             ui,
                             t,
-                            &mut draft.hide_fields_when_inactive,
-                            "Hide entity fields when inactive",
-                        )
-                        .changed()
-                        {
-                            changed = true;
-                        }
-                    });
-                    ui.add_space(5.0);
-                    attr_row(ui, t, "Required tags", |ui| {
-                        ui.spacing_mut().interact_size.y = CONTROL_HEIGHT_FORM;
-                        for ev in tag_row(ui, &draft.required_tags, &all_tags) {
-                            apply_tag_event(&mut draft.required_tags, ev, &mut changed);
-                        }
-                    });
-                    ui.add_space(5.0);
-                    attr_row(ui, t, "Excluded tags", |ui| {
-                        ui.spacing_mut().interact_size.y = CONTROL_HEIGHT_FORM;
-                        for ev in tag_row(ui, &draft.excluded_tags, &all_tags) {
-                            apply_tag_event(&mut draft.excluded_tags, ev, &mut changed);
-                        }
-                    });
-                    ui.add_space(6.0);
-                    let has_other_entities = app
-                        .project
-                        .defs
-                        .layers
-                        .iter()
-                        .any(|l| l.id != def.id && l.kind == LayerKind::Entities);
-                    attr_row(ui, t, "Advanced operations", |ui| {
-                        let move_btn = Button::new(
-                            RichText::new("MOVE EXISTING ENTITIES TO ANOTHER LAYER")
-                                .size(11.0)
-                                .strong()
-                                .color(if has_other_entities {
-                                    t.invert_fg
-                                } else {
-                                    t.muted
-                                }),
-                        )
-                        .fill(if has_other_entities {
-                            t.accent
-                        } else {
-                            t.sunken
-                        })
-                        .corner_radius(CornerRadius::ZERO);
-                        if ui
-                            .add_enabled(
-                                has_other_entities,
-                                move_btn.min_size(vec2(
-                                    ui.available_width().max(220.0),
-                                    CONTROL_HEIGHT_COMPACT,
-                                )),
-                            )
-                            .clicked()
-                        {
-                            let first_other = app
-                                .project
-                                .defs
-                                .layers
-                                .iter()
-                                .find(|l| l.id != def.id && l.kind == LayerKind::Entities)
-                                .map(|l| l.id);
-                            state.pending_move_entities = Some((def.id, first_other));
-                        }
-                    });
-                }
-                LayerKind::Tiles => {
-                    attr_row(ui, t, "Tile pivot point", |ui| {
-                        render_tile_pivot_grid(ui, t, &mut draft.tile_pivot, &mut changed);
-                    });
-                }
-                LayerKind::IntGrid => {}
-                LayerKind::Parallax => {}
-            }
+                            state,
+                            &mut draft,
+                            &mut changed,
+                            true,
+                        );
+                    }
+                    LayerKind::Entities => {
+                        let all_tags = known_tags_for_project(&app.project);
 
-            if draft.layer_has_auto_rules() {
-                if draft.kind != LayerKind::IntGrid {
-                    ui.add_space(5.0);
+                        attr_row(ui, t, "Hide entity fields", |ui| {
+                            if styled_checkbox(
+                                ui,
+                                t,
+                                &mut draft.hide_fields_when_inactive,
+                                "Hide entity fields when inactive",
+                            )
+                            .changed()
+                            {
+                                changed = true;
+                            }
+                        });
+                        ui.add_space(5.0);
+                        attr_row(ui, t, "Required tags", |ui| {
+                            ui.spacing_mut().interact_size.y = CONTROL_HEIGHT_FORM;
+                            for ev in tag_row(ui, &draft.required_tags, &all_tags) {
+                                apply_tag_event(&mut draft.required_tags, ev, &mut changed);
+                            }
+                        });
+                        ui.add_space(5.0);
+                        attr_row(ui, t, "Excluded tags", |ui| {
+                            ui.spacing_mut().interact_size.y = CONTROL_HEIGHT_FORM;
+                            for ev in tag_row(ui, &draft.excluded_tags, &all_tags) {
+                                apply_tag_event(&mut draft.excluded_tags, ev, &mut changed);
+                            }
+                        });
+                        ui.add_space(6.0);
+                        let has_other_entities = app
+                            .project
+                            .defs
+                            .layers
+                            .iter()
+                            .any(|l| l.id != def.id && l.kind == LayerKind::Entities);
+                        attr_row(ui, t, "Advanced operations", |ui| {
+                            let move_btn = Button::new(
+                                RichText::new("MOVE EXISTING ENTITIES TO ANOTHER LAYER")
+                                    .size(11.0)
+                                    .strong()
+                                    .color(if has_other_entities {
+                                        t.invert_fg
+                                    } else {
+                                        t.muted
+                                    }),
+                            )
+                            .fill(if has_other_entities {
+                                t.accent
+                            } else {
+                                t.sunken
+                            })
+                            .corner_radius(CornerRadius::ZERO);
+                            if ui
+                                .add_enabled(
+                                    has_other_entities,
+                                    move_btn.min_size(vec2(
+                                        ui.available_width().max(220.0),
+                                        CONTROL_HEIGHT_COMPACT,
+                                    )),
+                                )
+                                .clicked()
+                            {
+                                let first_other = app
+                                    .project
+                                    .defs
+                                    .layers
+                                    .iter()
+                                    .find(|l| l.id != def.id && l.kind == LayerKind::Entities)
+                                    .map(|l| l.id);
+                                state.pending_move_entities = Some((def.id, first_other));
+                            }
+                        });
+                    }
+                    LayerKind::Tiles => {
+                        attr_row(ui, t, "Tile pivot point", |ui| {
+                            render_tile_pivot_grid(ui, t, &mut draft.tile_pivot, &mut changed);
+                        });
+                    }
+                    LayerKind::IntGrid => {}
+                    LayerKind::Parallax => {}
                 }
-                render_auto_seed_row(app, ui, t, def);
-            }
-        },
-    );
+
+                if draft.layer_has_auto_rules() {
+                    if draft.kind != LayerKind::IntGrid {
+                        ui.add_space(5.0);
+                    }
+                    render_auto_seed_row(app, ui, t, def);
+                }
+            },
+        );
     state.collapse_kind_config = collapse;
 
     if changed && draft != *def {

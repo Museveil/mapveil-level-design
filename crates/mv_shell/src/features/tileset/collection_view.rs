@@ -63,6 +63,7 @@ pub fn render_collection_view(
             SectionContainer::new(tr(keys::CARD_IDENTIFIER_ATTRIBUTES))
                 .use_outline(true)
                 .use_toggle_collapse(true)
+                .persist_id(egui::Id::new("ws_tileset_attributes"))
                 .fill(t.panel)
                 .margin(Margin::same(12))
                 .header_height(28.0)

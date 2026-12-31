@@ -237,6 +237,7 @@ pub fn render_entity_attributes(
     let mut collapse_settings = state.collapse_settings;
     SectionContainer::new("ENTITY SETTINGS")
         .use_toggle_collapse(true)
+        .persist_id(egui::Id::new("ws_entities_settings"))
         .show(
             ui,
             t,

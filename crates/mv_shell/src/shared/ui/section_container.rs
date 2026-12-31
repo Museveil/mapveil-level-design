@@ -2,8 +2,8 @@
 //! flexible outline, mandatory square corners (`CornerRadius::ZERO`), and focus selection state.
 
 use egui::{
-    vec2, Align, Color32, CornerRadius, Frame, Layout, Margin, Rect, RichText, Sense, Stroke, Ui,
-    Vec2,
+    vec2, Align, Color32, CornerRadius, Frame, Id, Layout, Margin, Rect, RichText, Sense, Stroke,
+    Ui, Vec2,
 };
 use mv_canvas::icons::Icon;
 use mv_canvas::theme::Tokens;
@@ -55,6 +55,7 @@ pub struct SectionContainer<'a> {
     header_height: Option<f32>,
     header_gap: f32,
     size: Option<Vec2>,
+    persist_id: Option<Id>,
 }
 
 impl<'a> SectionContainer<'a> {
@@ -79,6 +80,7 @@ impl<'a> SectionContainer<'a> {
             header_height: None,
             header_gap: 4.0,
             size: None,
+            persist_id: None,
         }
     }
 
@@ -145,6 +147,12 @@ impl<'a> SectionContainer<'a> {
         self
     }
 
+    /// Persists the collapse state in egui's persisted memory under `id`.
+    pub fn persist_id(mut self, id: Id) -> Self {
+        self.persist_id = Some(id);
+        self
+    }
+
     /// Renders only the header row so callers can borrow mutable state separately in header and body.
     pub fn show_header(
         &self,
@@ -153,6 +161,13 @@ impl<'a> SectionContainer<'a> {
         collapsed: &mut bool,
         header_extra: impl FnOnce(&mut Ui),
     ) -> SectionHeaderResponse {
+        if self.use_toggle_collapse {
+            if let Some(pid) = self.persist_id {
+                if let Some(saved) = ui.ctx().data_mut(|d| d.get_persisted::<bool>(pid)) {
+                    *collapsed = saved;
+                }
+            }
+        }
         let header_h = self.header_height.unwrap_or(if self.use_toggle_collapse {
             SECTION_HEADER_HEIGHT_COLLAPSIBLE
         } else {
@@ -211,6 +226,9 @@ impl<'a> SectionContainer<'a> {
                     if btn.clicked() {
                         *collapsed = !*collapsed;
                         toggled = true;
+                        if let Some(pid) = self.persist_id {
+                            ui.ctx().data_mut(|d| d.insert_persisted(pid, *collapsed));
+                        }
                     }
                 });
             } else {

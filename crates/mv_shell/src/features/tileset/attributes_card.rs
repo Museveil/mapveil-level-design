@@ -234,6 +234,7 @@ pub fn render_attributes_card(
     let resp = SectionContainer::new(tr(keys::CARD_IDENTIFIER_ATTRIBUTES))
         .use_outline(true)
         .use_toggle_collapse(true)
+        .persist_id(egui::Id::new("ws_tileset_attributes"))
         .selected(is_selected)
         .fill(t.panel)
         .margin(Margin::same(12))

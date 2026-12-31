@@ -45,6 +45,7 @@ pub fn render_general_layer_settings(
 
     SectionContainer::new("GENERAL LAYER SETTINGS")
         .use_toggle_collapse(true)
+        .persist_id(egui::Id::new("ws_layers_settings"))
         .show(
             ui,
             t,

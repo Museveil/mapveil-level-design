@@ -68,7 +68,7 @@ pub(super) fn render_level_properties_group(
     collapsible_group(
         ui,
         t,
-        Id::new(("inspector_level_grp", level.id)),
+        Id::new("inspector_level_grp"),
         &format!("LEVEL PROPERTIES: \"{}\"", level.name),
         level.layers.len(),
         Some(t.accent),

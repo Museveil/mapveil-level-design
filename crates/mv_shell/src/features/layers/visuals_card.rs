@@ -34,6 +34,7 @@ pub fn render_display_options_section(
 
     SectionContainer::new("DISPLAY OPTIONS")
         .use_toggle_collapse(true)
+        .persist_id(Id::new("ws_layers_visual"))
         .show(
             ui,
             t,

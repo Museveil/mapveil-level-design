@@ -109,7 +109,7 @@ impl InspectorSection for EntityInspectorSection {
         collapsible_group(
             ui,
             &t,
-            Id::new(("entity_inspector_main", level_id, entities[0].id)),
+            Id::new("entity_inspector_main"),
             "ENTITY",
             entities.len(),
             Some(t.accent),
@@ -176,7 +176,7 @@ impl InspectorSection for EntityInspectorSection {
             collapsible_group(
                 ui,
                 &t,
-                Id::new(("entity_inspector_transform", level_id, entities[0].id)),
+                Id::new("entity_inspector_transform"),
                 "TRANSFORM",
                 0,
                 Some(t.accent),
@@ -317,7 +317,7 @@ impl InspectorSection for EntityInspectorSection {
             collapsible_group(
                 ui,
                 &t,
-                Id::new(("entity_inspector_fields", level_id, entities[0].id)),
+                Id::new("entity_inspector_fields"),
                 "CUSTOM FIELDS",
                 common.len(),
                 Some(t.accent),

@@ -158,7 +158,7 @@ fn render_multi_select(
     collapsible_group(
         ui,
         t,
-        Id::new(("insp_parallax_multi", layer_def_id)),
+        Id::new("insp_parallax_multi"),
         &format!("PARALLAX ITEMS ({})", selected.len()),
         selected.len(),
         Some(t.accent),

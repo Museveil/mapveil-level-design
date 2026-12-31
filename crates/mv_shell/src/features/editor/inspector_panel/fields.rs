@@ -26,7 +26,7 @@ pub(super) fn render_level_custom_fields_group(
     collapsible_group(
         ui,
         t,
-        Id::new(("inspector_level_custom_fields", level.id)),
+        Id::new("inspector_level_custom_fields"),
         "CUSTOM FIELDS",
         field_defs.len(),
         Some(t.accent),

@@ -77,7 +77,9 @@ pub fn render_entity_fields_section(
     };
 
     let mut collapsed = state.collapse_fields;
-    let container = SectionContainer::new(&header_title).use_toggle_collapse(true);
+    let container = SectionContainer::new(&header_title)
+        .use_toggle_collapse(true)
+        .persist_id(egui::Id::new("ws_entities_fields"));
     let header = container.show_header(ui, t, &mut collapsed, |_| {});
     state.collapse_fields = collapsed;
 

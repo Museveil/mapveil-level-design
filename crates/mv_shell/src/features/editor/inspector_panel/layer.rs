@@ -208,7 +208,7 @@ pub(super) fn render_layer_instance_group(
         collapsible_group(
             ui,
             t,
-            Id::new(("inspector_layer_inst_grp", level.id, lay_id)),
+            Id::new("inspector_layer_inst_grp"),
             "LAYER (LEVEL)",
             1,
             Some(t.accent),
@@ -232,18 +232,29 @@ pub(super) fn render_layer_instance_group(
                         .size(11.0)
                         .color(t.muted),
                 );
-                if layer_def.layer_has_auto_rules() {
-                    ui.add_space(4.0);
-                    render_layer_auto_controls(ui, cx, t, level.id, &layer_def, None);
-                }
             },
         );
+        if layer_def.layer_has_auto_rules() {
+            ui.add_space(6.0);
+            collapsible_group(
+                ui,
+                t,
+                Id::new("inspector_layer_auto_rules_grp"),
+                "AUTO RULES",
+                layer_def.auto_rule_groups.len(),
+                Some(t.accent),
+                |ui| {
+                    ui.spacing_mut().item_spacing.y = ROW_GAP;
+                    render_layer_auto_controls(ui, cx, t, level.id, &layer_def, None);
+                },
+            );
+        }
         return;
     };
     collapsible_group(
         ui,
         t,
-        Id::new(("inspector_layer_inst_grp", level.id, lay_id)),
+        Id::new("inspector_layer_inst_grp"),
         "LAYER (LEVEL)",
         1,
         Some(t.accent),
@@ -342,10 +353,6 @@ pub(super) fn render_layer_instance_group(
                 }
             });
 
-            if layer_def.layer_has_auto_rules() {
-                render_layer_auto_controls(ui, cx, t, level.id, &layer_def, Some(&layer_inst));
-            }
-
             if changed {
                 let next_doc = if doc_buf.trim().is_empty() {
                     None
@@ -364,4 +371,20 @@ pub(super) fn render_layer_instance_group(
             }
         },
     );
+
+    if layer_def.layer_has_auto_rules() {
+        ui.add_space(6.0);
+        collapsible_group(
+            ui,
+            t,
+            Id::new("inspector_layer_auto_rules_grp"),
+            "AUTO RULES",
+            layer_def.auto_rule_groups.len(),
+            Some(t.accent),
+            |ui| {
+                ui.spacing_mut().item_spacing.y = ROW_GAP;
+                render_layer_auto_controls(ui, cx, t, level.id, &layer_def, Some(&layer_inst));
+            },
+        );
+    }
 }

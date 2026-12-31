@@ -66,7 +66,7 @@ pub(super) fn render_source_group(
     collapsible_group(
         ui,
         t,
-        Id::new(("insp_px_source", layer_def_id, draft.id)),
+        Id::new("insp_px_source"),
         "SOURCE",
         1,
         Some(t.accent),

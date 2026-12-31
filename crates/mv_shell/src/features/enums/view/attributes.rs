@@ -32,6 +32,7 @@ pub fn render_attributes(
     let mut collapse_attributes = state.collapse_attributes;
     SectionContainer::new("ENUM IDENTIFIER & ATTRIBUTES")
         .use_toggle_collapse(true)
+        .persist_id(egui::Id::new("ws_enums_attributes"))
         .show(
             ui,
             &t,

@@ -51,7 +51,7 @@ pub(super) fn render_world_settings_group(
     collapsible_group(
         ui,
         t,
-        Id::new(("inspector_world_settings", world.id)),
+        Id::new("inspector_world_settings"),
         &format!("WORLD SETTINGS: \"{}\"", world.name),
         world.levels.len(),
         Some(t.accent),
