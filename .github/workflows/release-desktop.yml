@@ -139,16 +139,75 @@ jobs:
 
       - name: Package (macOS)
         if: runner.os == 'macOS'
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
         run: |
           set -euo pipefail
-          rm -rf dist-arm64 dist-x86_64 dist-packages-arm64 dist-packages-x86_64
-          mkdir -p dist-arm64 dist-x86_64 dist-packages-arm64 dist-packages-x86_64
+          rm -rf dist-arm64 dist-x86_64 dist-packages-arm64 dist-packages-x86_64 iconset
+          mkdir -p dist-packages-arm64 dist-packages-x86_64 iconset/Mapveil.iconset
 
-          cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" "dist-arm64/"
-          tar -czf "dist-packages-arm64/mapveil-macos-arm64.tar.gz" -C dist-arm64 .
+          # Build AppIcon.icns from the bundled 256x256 PNG so Finder shows the app icon.
+          SRC_ICON="assets/branding/app_icon.png"
+          for sz in 16 32 128 256; do
+            sips -z "$sz" "$sz" "$SRC_ICON" --out "iconset/Mapveil.iconset/icon_${sz}x${sz}.png" >/dev/null
+            sz2=$((sz * 2))
+            sips -z "$sz2" "$sz2" "$SRC_ICON" --out "iconset/Mapveil.iconset/icon_${sz}x${sz}@2x.png" >/dev/null
+          done
+          sips -z 512 512 "$SRC_ICON" --out "iconset/Mapveil.iconset/icon_512x512.png" >/dev/null
+          iconutil -c icns "iconset/Mapveil.iconset" -o "iconset/AppIcon.icns"
 
-          cp "target/${{ matrix.secondary_target }}/release/${{ matrix.bin }}" "dist-x86_64/"
-          tar -czf "dist-packages-x86_64/mapveil-macos-x86_64.tar.gz" -C dist-x86_64 .
+          build_macos_app() {
+            local bin_path="$1"
+            local out_dir="$2"
+            local archive_path="$3"
+            local app_dir="${out_dir}/Mapveil.app"
+
+            mkdir -p "${app_dir}/Contents/MacOS" "${app_dir}/Contents/Resources"
+            install -m 755 "${bin_path}" "${app_dir}/Contents/MacOS/mapveil"
+            cp "iconset/AppIcon.icns" "${app_dir}/Contents/Resources/AppIcon.icns"
+
+            cat > "${app_dir}/Contents/Info.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleDevelopmentRegion</key>
+            <string>en</string>
+            <key>CFBundleDisplayName</key>
+            <string>Mapveil Level Design</string>
+            <key>CFBundleExecutable</key>
+            <string>mapveil</string>
+            <key>CFBundleIconFile</key>
+            <string>AppIcon</string>
+            <key>CFBundleIdentifier</key>
+            <string>com.museveil.mapveil</string>
+            <key>CFBundleInfoDictionaryVersion</key>
+            <string>6.0</string>
+            <key>CFBundleName</key>
+            <string>Mapveil</string>
+            <key>CFBundlePackageType</key>
+            <string>APPL</string>
+            <key>CFBundleShortVersionString</key>
+            <string>${VERSION}</string>
+            <key>CFBundleVersion</key>
+            <string>${VERSION}</string>
+            <key>LSApplicationCategoryType</key>
+            <string>public.app-category.developer-tools</string>
+            <key>NSHighResolutionCapable</key>
+            <true/>
+          </dict>
+          </plist>
+          EOF
+
+            # Ad-hoc sign the bundle so Apple Silicon accepts the repackaged .app layout.
+            codesign --force --deep --sign - "${app_dir}"
+            tar -czf "${archive_path}" -C "${out_dir}" "Mapveil.app"
+          }
+
+          build_macos_app "target/${{ matrix.target }}/release/${{ matrix.bin }}" \
+            "dist-arm64" "dist-packages-arm64/mapveil-macos-arm64.tar.gz"
+          build_macos_app "target/${{ matrix.secondary_target }}/release/${{ matrix.bin }}" \
+            "dist-x86_64" "dist-packages-x86_64/mapveil-macos-x86_64.tar.gz"
 
       - name: Package (Windows)
         if: runner.os == 'Windows'

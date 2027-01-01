@@ -1,5 +1,5 @@
-//! Image-collection tilesets are restricted to entities and excluded from
-//! layer, rule, enum and icon tileset pickers.
+//! Image-collection tilesets are supported by entities and enums, and excluded
+//! from layer, rule and icon tileset pickers.
 
 use glam::UVec2;
 use mv_core::defs::TilesetDef;

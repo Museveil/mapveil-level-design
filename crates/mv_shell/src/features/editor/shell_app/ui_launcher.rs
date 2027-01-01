@@ -21,6 +21,10 @@ impl ShellApp {
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(120));
         }
+        if self.updater.take_pending_close() {
+            self.allow_close_with_unsaved = false;
+            ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+        }
 
         let frame_nr = ui.ctx().cumulative_frame_nr();
         let floating_modal_open = ui.ctx().data(|d| {

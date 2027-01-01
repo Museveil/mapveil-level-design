@@ -164,7 +164,23 @@ pub fn render_values(app: &mut ShellApp, ui: &mut Ui, state: &mut EnumViewState,
                 let tile_data = if let Some(ref tr) = val.tile {
                     if let Some(ts_id) = enum_ts_id {
                         if let Some(tileset) = app.project.defs.tileset(ts_id) {
-                            if let Ok(tex) = app.assets.load_texture(ui.ctx(), &tileset.path) {
+                            if tileset.is_collection() {
+                                tileset
+                                    .image(tr.tile_id)
+                                    .and_then(|img| {
+                                        app.assets.load_texture(ui.ctx(), &img.path).ok()
+                                    })
+                                    .map(|tex| {
+                                        TileIconData::new(
+                                            tex.id(),
+                                            Rect::from_min_max(
+                                                Pos2::new(0.0, 0.0),
+                                                Pos2::new(1.0, 1.0),
+                                            ),
+                                        )
+                                    })
+                            } else if let Ok(tex) = app.assets.load_texture(ui.ctx(), &tileset.path)
+                            {
                                 let sz = tex.size_vec2();
                                 let img_w = sz.x as u32;
                                 let img_h = sz.y as u32;
@@ -313,15 +329,21 @@ pub fn render_values(app: &mut ShellApp, ui: &mut Ui, state: &mut EnumViewState,
                             .tile
                             .map(|t| t.tileset_id)
                     });
-                    let current_rect = app
-                        .enum_value_tile_rects
-                        .get(&(current_enum_id, val_id_clone.clone()))
-                        .copied()
-                        .or_else(|| {
-                            app.enum_draft[enum_idx].values[idx]
-                                .tile
-                                .map(|t| TileRect::single(t.tile_id % 16, t.tile_id / 16))
-                        });
+                    let is_collection = active_ts
+                        .and_then(|id| app.project.defs.tileset(id))
+                        .is_some_and(mv_core::defs::TilesetDef::is_collection);
+                    let current_rect = if is_collection {
+                        None
+                    } else {
+                        app.enum_value_tile_rects
+                            .get(&(current_enum_id, val_id_clone.clone()))
+                            .copied()
+                            .or_else(|| {
+                                app.enum_draft[enum_idx].values[idx]
+                                    .tile
+                                    .map(|t| TileRect::single(t.tile_id % 16, t.tile_id / 16))
+                            })
+                    };
                     state.tile_picker.open_target(
                         Some(PickerTarget {
                             enum_id: current_enum_id,

@@ -740,8 +740,8 @@ fn update_dialog_blocks_launcher_and_renders_revision_and_patch_notes() {
         "optional update must have Later button"
     );
     assert!(
-        joined.contains("Download (.deb)"),
-        "update dialog must offer format-specific Download (.deb) button: {joined}"
+        joined.contains("Download & Install (.deb)"),
+        "update dialog must offer format-specific Download & Install (.deb) button: {joined}"
     );
 
     // Revision must sit on the same header row as UPDATE AVAILABLE.

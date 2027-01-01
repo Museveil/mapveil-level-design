@@ -132,12 +132,19 @@ pub fn paint_text_with_badges(
             OverlayBadge::Tile(tile_ref) => {
                 let mut painted = false;
                 if let Some(ts) = project.defs.tileset(tile_ref.tileset_id) {
-                    if let Ok(tex) = assets.load_texture(painter.ctx(), &ts.path) {
+                    let tint =
+                        Color32::from_white_alpha((opacity.clamp(0.0, 1.0) * 255.0).round() as u8);
+                    if ts.is_collection() {
+                        if let Some(img) = ts.image(tile_ref.tile_id) {
+                            if let Ok(tex) = assets.load_texture(painter.ctx(), &img.path) {
+                                let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+                                painter.image(tex.id(), rect, uv, tint);
+                                painted = true;
+                            }
+                        }
+                    } else if let Ok(tex) = assets.load_texture(painter.ctx(), &ts.path) {
                         let tex_sz = tex.size_vec2();
                         if let Some(uv) = tile_ref_uv(ts, tile_ref.tile_id, tex_sz) {
-                            let tint = Color32::from_white_alpha(
-                                (opacity.clamp(0.0, 1.0) * 255.0).round() as u8,
-                            );
                             painter.image(tex.id(), rect, uv, tint);
                             painted = true;
                         }

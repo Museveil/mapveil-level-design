@@ -125,7 +125,8 @@ pub fn render_attributes(
                     let tileset_items: Vec<TilesetSelectItem<mv_core::id::TilesetDefId>> = app
                         .project
                         .defs
-                        .atlas_tilesets()
+                        .tilesets
+                        .iter()
                         .map(|ts| TilesetSelectItem::new(ts.id, ts.name.clone()))
                         .collect();
 

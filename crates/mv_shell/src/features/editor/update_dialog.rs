@@ -216,11 +216,17 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                                     | UpdateState::ReadyToRestart { .. }
                                     | UpdateState::DownloadedManual { .. }
                             ) {
+                                let status_color =
+                                    if app.updater.status_line.starts_with("Auto-install failed:") {
+                                        t.bad
+                                    } else {
+                                        t.good
+                                    };
                                 ui.add(
                                     egui::Label::new(
                                         RichText::new(&app.updater.status_line)
                                             .size(11.5)
-                                            .color(t.good),
+                                            .color(status_color),
                                     )
                                     .wrap(),
                                 );
@@ -258,9 +264,9 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                                             ..
                                         } => {
                                             let dl_label = if format.short_ext().is_empty() {
-                                                "Download Update".to_string()
+                                                "Download & Install".to_string()
                                             } else {
-                                                format!("Download ({})", format.short_ext())
+                                                format!("Download & Install ({})", format.short_ext())
                                             };
                                             if ui
                                                 .add(
@@ -273,7 +279,7 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                                                     .fill(t.accent)
                                                     .stroke(Stroke::NONE)
                                                     .corner_radius(CornerRadius::ZERO)
-                                                    .min_size(vec2(138.0, 28.0)),
+                                                    .min_size(vec2(176.0, 28.0)),
                                                 )
                                                 .clicked()
                                             {

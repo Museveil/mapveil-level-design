@@ -98,10 +98,18 @@ pub struct UpdateService {
     pub status_line: String,
     /// Detected installation format of the running build (e.g. `.deb`, `.AppImage`, `.exe`).
     pub install_format: InstallFormat,
+    /// Set when an auto-started installer/relaunch requires closing the current window.
+    pending_close: bool,
     rx: Option<Receiver<UpdateJobResult>>,
 }
 
 impl UpdateService {
+    /// Returns `true` once if the updater needs the host window to close so an installer
+    /// or replacement binary can take over.
+    pub fn take_pending_close(&mut self) -> bool {
+        std::mem::take(&mut self.pending_close)
+    }
+
     /// Returns `true` when a background check, download, or installer is currently running.
     pub fn is_busy(&self) -> bool {
         matches!(
@@ -363,7 +371,7 @@ impl UpdateService {
             } => {
                 if format.is_installer_package() {
                     self.status_line = format!(
-                        "Downloaded {} ({}). Ready to install.",
+                        "Downloaded {} ({}). Starting installer…",
                         release.tag_name,
                         format.short_ext()
                     );
@@ -372,15 +380,39 @@ impl UpdateService {
                         file_path,
                         format,
                     };
+                    match self.start_package_install() {
+                        Ok(true) => {
+                            self.pending_close = true;
+                            self.status_line =
+                                "Launching installer… Mapveil will close now.".to_string();
+                        }
+                        Ok(false) => {}
+                        Err(err) => {
+                            // Keep ReadyToInstall so the user can retry manually.
+                            self.status_line = format!("Auto-install failed: {err}");
+                        }
+                    }
                 } else if let Some(staged_exe) = staged_exe {
                     self.status_line = format!(
-                        "Update {} downloaded. Ready to restart and apply.",
+                        "Update {} downloaded. Installing and restarting…",
                         release.tag_name
                     );
                     self.state = UpdateState::ReadyToRestart {
                         release,
                         staged_exe,
                     };
+                    match self.apply_and_restart() {
+                        Ok(true) => {
+                            self.pending_close = true;
+                            self.status_line =
+                                "Installing update and restarting Mapveil…".to_string();
+                        }
+                        Ok(false) => {}
+                        Err(err) => {
+                            // Keep ReadyToRestart so the user can retry manually.
+                            self.status_line = format!("Auto-install failed: {err}");
+                        }
+                    }
                 } else {
                     self.status_line = format!("Downloaded update to {}", file_path.display());
                     self.state = UpdateState::DownloadedManual {
@@ -440,7 +472,7 @@ impl UpdateService {
                 current_exe.display().to_string().replace('\'', "''"),
                 current_exe.display().to_string().replace('\'', "''"),
             );
-            Command::new("powershell")
+            hidden_command("powershell")
                 .args([
                     "-NoProfile",
                     "-WindowStyle",
@@ -563,8 +595,25 @@ fn run_linux_package_installer(
     }
 }
 
+/// Builds a subprocess [`Command`] that suppresses flashing console windows on Windows.
+fn hidden_command(program: &str) -> Command {
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        // Win32 CREATE_NO_WINDOW prevents spawning a conhost window for background CLI tools.
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let mut cmd = Command::new(program);
+        cmd.creation_flags(CREATE_NO_WINDOW);
+        cmd
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Command::new(program)
+    }
+}
+
 fn fetch_url_text(url: &str) -> Result<String, String> {
-    let curl = Command::new("curl")
+    let curl = hidden_command("curl")
         .args([
             "-fsSL",
             "--max-time",
@@ -600,7 +649,7 @@ fn fetch_url_text(url: &str) -> Result<String, String> {
             "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; \
              (Invoke-WebRequest -UseBasicParsing -Headers @{{'User-Agent'='mapveil-updater';'Accept'='application/vnd.github+json'}} -Uri '{url}').Content"
         );
-        let output = Command::new("powershell")
+        let output = hidden_command("powershell")
             .args(["-NoProfile", "-Command", &script])
             .output()
             .map_err(|e| format!("Failed to run updater HTTP client: {e}"))?;
@@ -621,7 +670,7 @@ fn fetch_url_text(url: &str) -> Result<String, String> {
 
 fn download_url_to_file(url: &str, dest: &std::path::Path) -> Result<(), String> {
     let dest_str = dest.to_string_lossy().into_owned();
-    let curl = Command::new("curl")
+    let curl = hidden_command("curl")
         .args([
             "-fsSL",
             "--max-time",
@@ -655,7 +704,7 @@ fn download_url_to_file(url: &str, dest: &std::path::Path) -> Result<(), String>
             url.replace('\'', "''"),
             dest_str.replace('\'', "''")
         );
-        let output = Command::new("powershell")
+        let output = hidden_command("powershell")
             .args(["-NoProfile", "-Command", &script])
             .output()
             .map_err(|e| format!("Failed to download update: {e}"))?;
@@ -709,7 +758,7 @@ fn extract_staged_binary(
                 archive.display().to_string().replace('\'', "''"),
                 extract_dir.display().to_string().replace('\'', "''"),
             );
-            let status = Command::new("powershell")
+            let status = hidden_command("powershell")
                 .args(["-NoProfile", "-Command", &script])
                 .status()
                 .ok()?;
@@ -725,4 +774,18 @@ fn extract_staged_binary(
     }
 
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn take_pending_close_resets_flag_after_read() {
+        let mut svc = UpdateService::default();
+        assert!(!svc.take_pending_close());
+        svc.pending_close = true;
+        assert!(svc.take_pending_close());
+        assert!(!svc.take_pending_close());
+    }
 }

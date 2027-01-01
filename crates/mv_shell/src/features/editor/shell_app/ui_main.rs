@@ -40,6 +40,10 @@ impl ShellApp {
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(120));
         }
+        if self.updater.take_pending_close() {
+            self.allow_close_with_unsaved = false;
+            ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+        }
 
         // Ensure registered panels are tracked in dock layout
         for panel in self.registry.panels() {
