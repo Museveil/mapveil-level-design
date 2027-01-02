@@ -571,6 +571,9 @@ pub struct LayerDef {
     /// Per-layer exclude tile definitions referenced by rule `exclude_pattern` matrices.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub exclude_tiles: Vec<crate::auto_rules::ExcludeTileDef>,
+    /// Per-layer required tile definitions referenced by rule `require_pattern` matrices.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub require_tiles: Vec<crate::auto_rules::RequireTileDef>,
     /// Required entity tags whitelist (for `LayerKind::Entities`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub required_tags: Vec<String>,
@@ -619,6 +622,7 @@ impl Default for LayerDef {
             biome_enum_id: None,
             auto_rule_groups: Vec::new(),
             exclude_tiles: Vec::new(),
+            require_tiles: Vec::new(),
             required_tags: Vec::new(),
             excluded_tags: Vec::new(),
             sync_rev: 0,

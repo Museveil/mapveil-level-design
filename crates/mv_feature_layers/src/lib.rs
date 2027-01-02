@@ -27,8 +27,9 @@ pub use commands::{
     ToggleLayerVisibilityCommand, UpdateLayerDefCommand,
 };
 pub use exclude_tile_commands::{
-    AddExcludeTileCommand, RemoveExcludeTileCommand, ReorderExcludeTilesCommand,
-    UpdateExcludeTileCommand,
+    AddExcludeTileCommand, AddRequireTileCommand, RemoveExcludeTileCommand,
+    RemoveRequireTileCommand, ReorderExcludeTilesCommand, ReorderRequireTilesCommand,
+    UpdateExcludeTileCommand, UpdateRequireTileCommand,
 };
 pub use helpers::{
     count_layer_def_usage, generate_unique_layer_name, next_int_grid_value_id, LayerUsageStats,

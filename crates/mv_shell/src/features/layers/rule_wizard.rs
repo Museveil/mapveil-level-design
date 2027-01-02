@@ -479,7 +479,6 @@ fn render_assistant_left_form(
         .show_ui(ui, |ui| {
             for p in [
                 AutoRuleWizardPreset::AssistantSlots,
-                AutoRuleWizardPreset::SolidBorders3x3,
                 AutoRuleWizardPreset::PlatformHorizontal,
                 AutoRuleWizardPreset::SimpleFill,
             ] {

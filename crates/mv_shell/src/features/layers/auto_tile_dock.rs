@@ -47,11 +47,11 @@ pub(super) fn render_auto_tile_workspace_docks(
         || state.group_remap_modal.is_some();
     let panels_enabled = ctx.interactive && !wizard_open && !modal_open;
 
-    // Unified dock columns for Auto-Tile: Rules (LeftTop), Exclude Tiles (LeftBottom),
+    // Unified dock columns for Auto-Tile: Rules (LeftTop), Exclude/Require Tiles (LeftBottom),
     // Preview (RightTop), and Properties (RightBottom). Sharing one call guarantees
     // panels moved across sides always stack vertically instead of side-by-side.
-    let mut specs = Vec::with_capacity(4);
-    let mut slot_kinds: Vec<u8> = Vec::with_capacity(4);
+    let mut specs = Vec::with_capacity(5);
+    let mut slot_kinds: Vec<u8> = Vec::with_capacity(5);
     if !state.auto_dock_layout.left.panels.is_empty() {
         specs.push(crate::shared::ui::side_dock::DockPanelSpec {
             id: "layer_auto_rules_panel",
@@ -65,6 +65,12 @@ pub(super) fn render_auto_tile_workspace_docks(
             default_corner: crate::shared::ui::side_dock::DockCorner::LeftBottom,
         });
         slot_kinds.push(1);
+        specs.push(crate::shared::ui::side_dock::DockPanelSpec {
+            id: "layer_auto_require_tiles_dock",
+            title: "Require Tiles",
+            default_corner: crate::shared::ui::side_dock::DockCorner::LeftBottom,
+        });
+        slot_kinds.push(4);
     }
     if !state.auto_dock_layout.right_top.panels.is_empty() {
         specs.push(crate::shared::ui::side_dock::DockPanelSpec {
@@ -120,6 +126,16 @@ pub(super) fn render_auto_tile_workspace_docks(
                 }
                 1 => {
                     super::exclude_tiles_col::render_exclude_tiles_panel(
+                        app,
+                        ui,
+                        t,
+                        state,
+                        def,
+                        ctx.interactive,
+                    );
+                }
+                4 => {
+                    super::exclude_tiles_col::render_require_tiles_panel(
                         app,
                         ui,
                         t,
@@ -451,6 +467,7 @@ fn render_auto_panel_content(
                 &ctx.source_values,
                 &ctx.source_groups,
                 &def.exclude_tiles,
+                &def.require_tiles,
                 ctx.icon_tileset.as_ref(),
                 ctx.icon_tex.as_ref(),
                 interactive,

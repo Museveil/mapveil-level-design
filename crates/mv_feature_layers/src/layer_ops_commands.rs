@@ -83,11 +83,13 @@ impl Command for BakeAutoLayerCommand {
                             _ => None,
                         })
                     });
-                    let evaluated = mv_core::auto_rules_eval::evaluate_auto_rules_with_excludes(
+                    let evaluated = mv_core::auto_rules_eval::evaluate_auto_rules_with_tile_filters(
                         src_grid,
                         &source_values,
                         &def.auto_rule_groups,
                         &def.exclude_tiles,
+                        &def.require_tiles,
+                        None,
                         &[],
                         killer_grid,
                         self.seed,

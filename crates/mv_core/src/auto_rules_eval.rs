@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use crate::auto_rules::{
     AutoLayerRuleDef, AutoLayerRuleGroup, AutoRuleCheckerMode, AutoRuleTileMode,
-    BiomeRequirementMode, EvaluatedAutoTile, ExcludeTileDef, ANY_NON_ZERO_PATTERN,
+    BiomeRequirementMode, EvaluatedAutoTile, ExcludeTileDef, RequireTileDef, ANY_NON_ZERO_PATTERN,
     GROUP_PATTERN_BASE,
 };
 use crate::defs::IntGridValueDef;
@@ -86,6 +86,38 @@ pub fn evaluate_auto_rules_with_seed_occupancy(
     killed_by_grid: Option<&Grid<i32>>,
     seed: u64,
 ) -> Vec<EvaluatedAutoTile> {
+    evaluate_auto_rules_with_tile_filters(
+        source_grid,
+        int_grid_values,
+        groups,
+        exclude_defs,
+        &[],
+        seed_occupancy,
+        level_biomes,
+        killed_by_grid,
+        seed,
+    )
+}
+
+/// Evaluates `groups` against `source_grid` with both `exclude_defs` and `require_defs`,
+/// optionally pre-seeding `occupancy` from a source layer's emitted auto-tiles.
+///
+/// Semantics:
+/// - Runs **rule-major** (top-to-bottom) so each rule sees tiles emitted by **earlier** rules
+///   (and `seed_occupancy`). Flip flags on placed tiles are ignored for both filters.
+/// - Empty `RequireTileDef::tiles` entries are ignored until at least one tile is assigned.
+#[allow(clippy::too_many_arguments)]
+pub fn evaluate_auto_rules_with_tile_filters(
+    source_grid: &Grid<i32>,
+    int_grid_values: &[IntGridValueDef],
+    groups: &[AutoLayerRuleGroup],
+    exclude_defs: &[ExcludeTileDef],
+    require_defs: &[RequireTileDef],
+    seed_occupancy: Option<&TileOccupancyMap>,
+    level_biomes: &[String],
+    killed_by_grid: Option<&Grid<i32>>,
+    seed: u64,
+) -> Vec<EvaluatedAutoTile> {
     let w = source_grid.width() as i32;
     let h = source_grid.height() as i32;
     if w <= 0 || h <= 0 {
@@ -107,11 +139,17 @@ pub fn evaluate_auto_rules_with_seed_occupancy(
         }
     }
 
-    let need_occupancy = !exclude_defs.is_empty()
+    let need_exclude = !exclude_defs.is_empty()
         && groups
             .iter()
             .flat_map(|g| &g.rules)
             .any(|r| !r.exclude_pattern.is_empty());
+    let need_require = !require_defs.is_empty()
+        && groups
+            .iter()
+            .flat_map(|g| &g.rules)
+            .any(|r| !r.require_pattern.is_empty());
+    let need_occupancy = need_exclude || need_require;
     let mut occupancy: OccupancyMap = if need_occupancy {
         seed_occupancy.cloned().unwrap_or_default()
     } else {
@@ -119,7 +157,7 @@ pub fn evaluate_auto_rules_with_seed_occupancy(
     };
     let mut out: Vec<EvaluatedAutoTile> = Vec::new();
     let mut cell_tiles: Vec<EvaluatedAutoTile> = Vec::with_capacity(16);
-    let mut active_cells: Vec<(i32, i32, i32, u32)> = Vec::with_capacity(49);
+    let mut active_cells: Vec<(i32, i32, i32, u32, u32)> = Vec::with_capacity(49);
 
     for group in groups {
         if !group.active || !group_matches_biome(group, level_biomes) {
@@ -141,8 +179,9 @@ pub fn evaluate_auto_rules_with_seed_occupancy(
                 for px in 0..sz {
                     let cond = rule.pattern_at(px as u8, py as u8);
                     let excl_uid = rule.exclude_at(px as u8, py as u8);
-                    if cond != 0 || excl_uid != 0 {
-                        active_cells.push((px - half, py - half, cond, excl_uid));
+                    let req_uid = rule.require_at(px as u8, py as u8);
+                    if cond != 0 || excl_uid != 0 || req_uid != 0 {
+                        active_cells.push((px - half, py - half, cond, excl_uid, req_uid));
                     }
                 }
             }
@@ -178,6 +217,7 @@ pub fn evaluate_auto_rules_with_seed_occupancy(
                         source_grid,
                         int_grid_values,
                         exclude_defs,
+                        require_defs,
                         &occupancy,
                         cx,
                         cy,
@@ -291,10 +331,11 @@ fn passes_spatial_filters(rule: &AutoLayerRuleDef, cx: i32, cy: i32) -> bool {
 #[allow(clippy::too_many_arguments)]
 fn match_rule_orientations(
     rule: &AutoLayerRuleDef,
-    active_cells: &[(i32, i32, i32, u32)],
+    active_cells: &[(i32, i32, i32, u32, u32)],
     grid: &Grid<i32>,
     int_grid_values: &[IntGridValueDef],
     exclude_defs: &[ExcludeTileDef],
+    require_defs: &[RequireTileDef],
     occupancy: &OccupancyMap,
     cx: i32,
     cy: i32,
@@ -318,6 +359,7 @@ fn match_rule_orientations(
                 grid,
                 int_grid_values,
                 exclude_defs,
+                require_defs,
                 occupancy,
                 cx,
                 cy,
@@ -345,10 +387,11 @@ fn match_rule_orientations(
 #[allow(clippy::too_many_arguments)]
 fn pattern_matches(
     rule: &AutoLayerRuleDef,
-    active_cells: &[(i32, i32, i32, u32)],
+    active_cells: &[(i32, i32, i32, u32, u32)],
     grid: &Grid<i32>,
     int_grid_values: &[IntGridValueDef],
     exclude_defs: &[ExcludeTileDef],
+    require_defs: &[RequireTileDef],
     occupancy: &OccupancyMap,
     cx: i32,
     cy: i32,
@@ -358,7 +401,7 @@ fn pattern_matches(
     let w = grid.width() as i32;
     let h = grid.height() as i32;
 
-    for &(dx, dy, cond, excl_uid) in active_cells {
+    for &(dx, dy, cond, excl_uid, req_uid) in active_cells {
         let gx = cx + if flip_x { -dx } else { dx };
         let gy = cy + if flip_y { -dy } else { dy };
 
@@ -386,6 +429,29 @@ fn pattern_matches(
                         })
                     });
                     if blocked {
+                        return false;
+                    }
+                }
+            }
+        }
+
+        if req_uid != 0 && !require_defs.is_empty() {
+            if let Some(def) = require_defs.iter().find(|d| d.uid == req_uid) {
+                // Option A: empty Require items are ignored until at least one tile is assigned.
+                if !def.tiles.is_empty() {
+                    let found = gx >= 0
+                        && gy >= 0
+                        && gx < w
+                        && gy < h
+                        && occupancy.get(&(gx, gy)).is_some_and(|placed| {
+                            placed.iter().any(|(pts, ptid)| {
+                                def.tiles.iter().any(|tref| {
+                                    tref.tile_id == *ptid
+                                        && (pts.is_none() || *pts == Some(tref.tileset_id))
+                                })
+                            })
+                        });
+                    if !found {
                         return false;
                     }
                 }
@@ -1064,5 +1130,95 @@ mod tests {
         assert_eq!(top_tile_at.get(&(2, 2)), Some(&247));
         // Uncovered cells still show background fill.
         assert_eq!(top_tile_at.get(&(3, 1)), Some(&19));
+    }
+
+    #[test]
+    fn require_matches_earlier_rule_stamp_ignores_tile_flip_and_mirrors_rule_flip() {
+        let grid = Grid::new(4, 1, 1);
+        let req = RequireTileDef {
+            uid: 1,
+            name: "Anchor".into(),
+            color: None,
+            tiles: vec![crate::layer::TileRef::new(TilesetDefId(1), 12)],
+        };
+        let empty_req = RequireTileDef::new(2, "Empty");
+
+        // Rule 1 emits a 2x1 Stamp [11, 12] anchored at (0, 0) with flip_x=true allowed,
+        // so tile 12 lands at (1, 0) (or (0, 0) if flipped).
+        let mut r1 = AutoLayerRuleDef::new(AutoRuleId(1));
+        r1.size = 1;
+        r1.pattern = vec![1];
+        r1.tile_mode = AutoRuleTileMode::Stamp;
+        r1.pivot_x = 0.0;
+        r1.pivot_y = 0.0;
+        r1.x_modulo = 4;
+        r1.break_on_match = false;
+        r1.tile_rects = vec![AutoTileRect::stamp_in_tileset(
+            vec![11, 12],
+            2,
+            1,
+            TilesetDefId(1),
+        )];
+
+        // Rule 2 requires tile 12 at the RIGHT neighbor (2, 1 in 3x3). With flip_x=true,
+        // it also matches when tile 12 is at the LEFT neighbor (2, 0).
+        // Empty require UID 2 is ignored (Option A).
+        let mut r2 = AutoLayerRuleDef::new(AutoRuleId(2));
+        r2.size = 3;
+        r2.pattern = vec![0; 9];
+        r2.set_pattern_at(1, 1, 1);
+        r2.set_require_at(2, 1, 1);
+        r2.set_require_at(1, 1, 2);
+        r2.flip_x = true;
+        r2.tile_rects = vec![AutoTileRect::single_in_tileset(99, TilesetDefId(1))];
+
+        let group = AutoLayerRuleGroup {
+            rules: vec![r1, r2.clone()],
+            ..Default::default()
+        };
+        let out = evaluate_auto_rules_with_tile_filters(
+            &grid,
+            &[],
+            &[group],
+            &[],
+            &[req.clone(), empty_req],
+            None,
+            &[],
+            None,
+            1,
+        );
+        let hits: Vec<i32> = out
+            .iter()
+            .filter(|t| t.tile_id == 99)
+            .map(|t| t.x)
+            .collect();
+        // (0, 0) has tile 12 on its RIGHT (1, 0); (2, 0) has tile 12 on its LEFT (1, 0).
+        assert_eq!(hits, vec![0, 2]);
+
+        // Cross-layer seed_occupancy with an unknown require UID ignored.
+        let mut seed_occ = TileOccupancyMap::new();
+        seed_occ.insert((1, 0), vec![(Some(TilesetDefId(1)), 12)]);
+        let mut r3 = AutoLayerRuleDef::new(AutoRuleId(3));
+        r3.size = 1;
+        r3.pattern = vec![1];
+        r3.set_require_at(0, 0, 1);
+        r3.set_exclude_at(0, 0, 99);
+        r3.tile_rects = vec![AutoTileRect::single_in_tileset(77, TilesetDefId(1))];
+        let out_seed = evaluate_auto_rules_with_tile_filters(
+            &grid,
+            &[],
+            &[AutoLayerRuleGroup {
+                rules: vec![r3],
+                ..Default::default()
+            }],
+            &[],
+            &[req],
+            Some(&seed_occ),
+            &[],
+            None,
+            1,
+        );
+        assert_eq!(out_seed.len(), 1);
+        assert_eq!(out_seed.first().map(|t| t.x), Some(1));
     }
 }

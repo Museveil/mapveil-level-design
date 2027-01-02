@@ -9,7 +9,7 @@ use egui::{vec2, Rect, Ui};
 use mv_canvas::theme::Tokens;
 use mv_canvas::widgets::floating_window::{floating_window, FloatingWindowState};
 use mv_canvas::widgets::primitives::hud;
-use mv_core::auto_rules_eval::evaluate_auto_rules_with_excludes;
+use mv_core::auto_rules_eval::evaluate_auto_rules_with_tile_filters;
 use mv_core::id::{AutoRuleId, LayerDefId, LevelId};
 use mv_core::layer::{LayerData, LayerKind};
 use mv_core::level::Level;
@@ -281,6 +281,7 @@ pub(crate) fn compute_erased_above_map(
                     r.erase_rules_below.hash(&mut fp_hasher);
                     r.pattern.hash(&mut fp_hasher);
                     r.exclude_pattern.hash(&mut fp_hasher);
+                    r.require_pattern.hash(&mut fp_hasher);
                     r.size.hash(&mut fp_hasher);
                     r.chance.to_bits().hash(&mut fp_hasher);
                     r.break_on_match.hash(&mut fp_hasher);
@@ -304,6 +305,10 @@ pub(crate) fn compute_erased_above_map(
             for ex in &def.exclude_tiles {
                 ex.uid.hash(&mut fp_hasher);
                 ex.tiles.hash(&mut fp_hasher);
+            }
+            for rq in &def.require_tiles {
+                rq.uid.hash(&mut fp_hasher);
+                rq.tiles.hash(&mut fp_hasher);
             }
         }
     }
@@ -378,11 +383,13 @@ pub(crate) fn compute_erased_above_map(
             .finish()
             .wrapping_add(inst.auto_seed.wrapping_mul(0x9E37_79B9_7F4A_7C15));
         let biomes: Vec<String> = level.biome.iter().cloned().collect();
-        let tiles = evaluate_auto_rules_with_excludes(
+        let tiles = evaluate_auto_rules_with_tile_filters(
             src_grid,
             src_vals,
             &def.auto_rule_groups,
             &def.exclude_tiles,
+            &def.require_tiles,
+            None,
             &biomes,
             None,
             seed,

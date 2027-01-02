@@ -13,8 +13,9 @@ use mv_core::auto_rules::ExcludeTileDef;
 use mv_core::defs::LayerDef;
 use mv_core::layer::TileRef;
 use mv_feature_layers::{
-    AddExcludeTileCommand, RemoveExcludeTileCommand, ReorderExcludeTilesCommand,
-    UpdateExcludeTileCommand,
+    AddExcludeTileCommand, AddRequireTileCommand, RemoveExcludeTileCommand,
+    RemoveRequireTileCommand, ReorderExcludeTilesCommand, ReorderRequireTilesCommand,
+    UpdateExcludeTileCommand, UpdateRequireTileCommand,
 };
 use mv_ui_api::AssetService;
 
@@ -30,6 +31,173 @@ use crate::shared::ui::reorder::Slot as DragSlot;
 use crate::shared::ui::tile_picker::{TilePicker, TilePickerEvent, TilesetData};
 use crate::shared::ui::workspace_metrics::WORKSPACE_PADDING;
 
+/// Whether the shared tile-filter panel is managing `Exclude Tiles` or `Require Tiles`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum TileFilterMode {
+    Exclude,
+    Require,
+}
+
+impl TileFilterMode {
+    fn from_target(target: AutoTileContextTarget) -> Self {
+        match target {
+            AutoTileContextTarget::RequirePanel | AutoTileContextTarget::RequireItem(_) => {
+                Self::Require
+            }
+            _ => Self::Exclude,
+        }
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::Exclude => "Exclude",
+            Self::Require => "Require",
+        }
+    }
+
+    fn lower(self) -> &'static str {
+        match self {
+            Self::Exclude => "exclude",
+            Self::Require => "require",
+        }
+    }
+
+    fn icon(self) -> Icon {
+        match self {
+            Self::Exclude => Icon::Prohibit,
+            Self::Require => Icon::CheckCircle,
+        }
+    }
+
+    fn list<'a>(self, def: &'a LayerDef) -> &'a [ExcludeTileDef] {
+        match self {
+            Self::Exclude => &def.exclude_tiles,
+            Self::Require => &def.require_tiles,
+        }
+    }
+
+    fn usage_count(self, def: &LayerDef, uid: u32) -> usize {
+        def.auto_rule_groups
+            .iter()
+            .flat_map(|g| &g.rules)
+            .filter(|r| match self {
+                Self::Exclude => r.exclude_pattern.contains(&uid),
+                Self::Require => r.require_pattern.contains(&uid),
+            })
+            .count()
+    }
+
+    fn selected_uid(self, state: &mut LayerViewState) -> &mut Option<u32> {
+        match self {
+            Self::Exclude => &mut state.selected_exclude_uid,
+            Self::Require => &mut state.selected_require_uid,
+        }
+    }
+
+    fn active_uid(self, state: &mut LayerViewState) -> &mut Option<u32> {
+        match self {
+            Self::Exclude => &mut state.active_exclude_uid,
+            Self::Require => &mut state.active_require_uid,
+        }
+    }
+
+    fn renaming_uid(self, state: &mut LayerViewState) -> &mut Option<u32> {
+        match self {
+            Self::Exclude => &mut state.renaming_exclude_uid,
+            Self::Require => &mut state.renaming_require_uid,
+        }
+    }
+
+    fn rename_buf(self, state: &mut LayerViewState) -> &mut String {
+        match self {
+            Self::Exclude => &mut state.exclude_rename_buf,
+            Self::Require => &mut state.require_rename_buf,
+        }
+    }
+
+    fn copied(self, state: &mut LayerViewState) -> &mut Option<ExcludeTileDef> {
+        match self {
+            Self::Exclude => &mut state.copied_exclude_tile,
+            Self::Require => &mut state.copied_require_tile,
+        }
+    }
+
+    fn drag_state(
+        self,
+        state: &mut LayerViewState,
+    ) -> &mut crate::shared::ui::drag_list::DragListState {
+        match self {
+            Self::Exclude => &mut state.exclude_drag,
+            Self::Require => &mut state.require_drag,
+        }
+    }
+
+    fn picker_slot(
+        self,
+        state: &mut LayerViewState,
+    ) -> &mut Option<(mv_core::id::LayerDefId, u32, TilePicker)> {
+        match self {
+            Self::Exclude => &mut state.exclude_tile_picker,
+            Self::Require => &mut state.require_tile_picker,
+        }
+    }
+
+    fn exec_add(self, app: &mut ShellApp, layer_id: mv_core::id::LayerDefId, item: ExcludeTileDef) {
+        match self {
+            Self::Exclude => {
+                app.execute_command(Box::new(AddExcludeTileCommand::new(layer_id, item)))
+            }
+            Self::Require => {
+                app.execute_command(Box::new(AddRequireTileCommand::new(layer_id, item)))
+            }
+        }
+    }
+
+    fn exec_update(
+        self,
+        app: &mut ShellApp,
+        layer_id: mv_core::id::LayerDefId,
+        item: ExcludeTileDef,
+    ) {
+        match self {
+            Self::Exclude => {
+                app.execute_command(Box::new(UpdateExcludeTileCommand::new(layer_id, item)))
+            }
+            Self::Require => {
+                app.execute_command(Box::new(UpdateRequireTileCommand::new(layer_id, item)))
+            }
+        }
+    }
+
+    fn exec_remove(self, app: &mut ShellApp, layer_id: mv_core::id::LayerDefId, uid: u32) {
+        match self {
+            Self::Exclude => {
+                app.execute_command(Box::new(RemoveExcludeTileCommand::new(layer_id, uid)))
+            }
+            Self::Require => {
+                app.execute_command(Box::new(RemoveRequireTileCommand::new(layer_id, uid)))
+            }
+        }
+    }
+
+    fn exec_reorder(
+        self,
+        app: &mut ShellApp,
+        layer_id: mv_core::id::LayerDefId,
+        from: usize,
+        to: usize,
+    ) {
+        match self {
+            Self::Exclude => {
+                app.execute_command(Box::new(ReorderExcludeTilesCommand::new(layer_id, from, to)))
+            }
+            Self::Require => {
+                app.execute_command(Box::new(ReorderRequireTilesCommand::new(layer_id, from, to)))
+            }
+        }
+    }
+}
+
 /// Resolves the marker color for an [`ExcludeTileDef`].
 pub(super) fn exclude_marker_color(item: &ExcludeTileDef, t: &Tokens) -> Color32 {
     match item.color {
@@ -38,16 +206,25 @@ pub(super) fn exclude_marker_color(item: &ExcludeTileDef, t: &Tokens) -> Color32
     }
 }
 
-/// Counts how many auto rules in `def` reference `uid` in their `exclude_pattern`.
-pub(super) fn count_exclude_usage(def: &LayerDef, uid: u32) -> usize {
-    def.auto_rule_groups
-        .iter()
-        .flat_map(|g| &g.rules)
-        .filter(|r| r.exclude_pattern.contains(&uid))
-        .count()
+/// Resolves the marker color for a [`mv_core::auto_rules::RequireTileDef`].
+pub(super) fn require_marker_color(
+    item: &mv_core::auto_rules::RequireTileDef,
+    t: &Tokens,
+) -> Color32 {
+    match item.color {
+        Some([r, g, b, _]) => Color32::from_rgb(r, g, b),
+        None => t.good,
+    }
 }
 
-/// Pointer context-menu actions for the `EXCLUDE TILES` panel.
+fn marker_color_for(mode: TileFilterMode, item: &ExcludeTileDef, t: &Tokens) -> Color32 {
+    match mode {
+        TileFilterMode::Exclude => exclude_marker_color(item, t),
+        TileFilterMode::Require => require_marker_color(item, t),
+    }
+}
+
+/// Pointer context-menu actions for the `EXCLUDE TILES` / `REQUIRE TILES` panels.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum ExcludeMenuAction {
     Add,
@@ -60,8 +237,8 @@ pub(super) enum ExcludeMenuAction {
     Delete,
 }
 
-fn next_exclude_uid(def: &LayerDef) -> u32 {
-    def.exclude_tiles
+fn next_filter_uid(mode: TileFilterMode, def: &LayerDef) -> u32 {
+    mode.list(def)
         .iter()
         .map(|e| e.uid)
         .max()
@@ -69,43 +246,55 @@ fn next_exclude_uid(def: &LayerDef) -> u32 {
         .saturating_add(1)
 }
 
-fn add_new_exclude(app: &mut ShellApp, state: &mut LayerViewState, def: &LayerDef) {
-    let uid = next_exclude_uid(def);
-    let item = ExcludeTileDef::new(uid, format!("Exclude {uid}"));
-    state.selected_exclude_uid = Some(uid);
-    state.renaming_exclude_uid = None;
-    state.exclude_rename_buf.clear();
-    app.execute_command(Box::new(AddExcludeTileCommand::new(def.id, item)));
+fn add_new_item(
+    mode: TileFilterMode,
+    app: &mut ShellApp,
+    state: &mut LayerViewState,
+    def: &LayerDef,
+) {
+    let uid = next_filter_uid(mode, def);
+    let item = ExcludeTileDef::new(uid, format!("{} {uid}", mode.label()));
+    *mode.selected_uid(state) = Some(uid);
+    *mode.renaming_uid(state) = None;
+    mode.rename_buf(state).clear();
+    mode.exec_add(app, def.id, item);
 }
 
-fn duplicate_exclude(
+fn duplicate_item(
+    mode: TileFilterMode,
     app: &mut ShellApp,
     state: &mut LayerViewState,
     def: &LayerDef,
     source: ExcludeTileDef,
 ) {
-    let uid = next_exclude_uid(def);
+    let uid = next_filter_uid(mode, def);
     let mut copy = source;
     copy.uid = uid;
     copy.name = format!("{} Copy", copy.name);
-    state.selected_exclude_uid = Some(uid);
-    state.renaming_exclude_uid = None;
-    state.exclude_rename_buf.clear();
-    app.execute_command(Box::new(AddExcludeTileCommand::new(def.id, copy)));
+    *mode.selected_uid(state) = Some(uid);
+    *mode.renaming_uid(state) = None;
+    mode.rename_buf(state).clear();
+    mode.exec_add(app, def.id, copy);
 }
 
-fn remove_exclude(app: &mut ShellApp, state: &mut LayerViewState, def: &LayerDef, uid: u32) {
-    if state.selected_exclude_uid == Some(uid) {
-        state.selected_exclude_uid = None;
+fn remove_item(
+    mode: TileFilterMode,
+    app: &mut ShellApp,
+    state: &mut LayerViewState,
+    def: &LayerDef,
+    uid: u32,
+) {
+    if *mode.selected_uid(state) == Some(uid) {
+        *mode.selected_uid(state) = None;
     }
-    if state.active_exclude_uid == Some(uid) {
-        state.active_exclude_uid = None;
+    if *mode.active_uid(state) == Some(uid) {
+        *mode.active_uid(state) = None;
     }
-    if state.renaming_exclude_uid == Some(uid) {
-        state.renaming_exclude_uid = None;
-        state.exclude_rename_buf.clear();
+    if *mode.renaming_uid(state) == Some(uid) {
+        *mode.renaming_uid(state) = None;
+        mode.rename_buf(state).clear();
     }
-    app.execute_command(Box::new(RemoveExcludeTileCommand::new(def.id, uid)));
+    mode.exec_remove(app, def.id, uid);
 }
 
 pub(super) fn context_menu_items(
@@ -114,19 +303,27 @@ pub(super) fn context_menu_items(
     target: AutoTileContextTarget,
     item: Option<&ExcludeTileDef>,
 ) -> Vec<MenuItem<ExcludeMenuAction>> {
-    let has_clip = state.copied_exclude_tile.is_some();
+    let mode = TileFilterMode::from_target(target);
+    let has_clip = match mode {
+        TileFilterMode::Exclude => state.copied_exclude_tile.is_some(),
+        TileFilterMode::Require => state.copied_require_tile.is_some(),
+    };
     match target {
-        AutoTileContextTarget::ExcludePanel => vec![
-            MenuItem::action(ExcludeMenuAction::Add, "Add Exclude Tile", Icon::Add),
+        AutoTileContextTarget::ExcludePanel | AutoTileContextTarget::RequirePanel => vec![
+            MenuItem::action(
+                ExcludeMenuAction::Add,
+                format!("Add {} Tile", mode.label()),
+                Icon::Add,
+            ),
             MenuItem::separator(),
             MenuItem::action_enabled(
                 has_clip,
                 ExcludeMenuAction::Paste,
-                "Paste Exclude Tile",
+                format!("Paste {} Tile", mode.label()),
                 Icon::Paste,
             ),
         ],
-        AutoTileContextTarget::ExcludeItem(_) => {
+        AutoTileContextTarget::ExcludeItem(_) | AutoTileContextTarget::RequireItem(_) => {
             let has_tiles = item.is_some_and(|it| !it.tiles.is_empty());
             vec![
                 MenuItem::action(ExcludeMenuAction::Copy, "Copy", Icon::Copy),
@@ -153,51 +350,52 @@ pub(super) fn execute_context_menu_action(
     app: &mut ShellApp,
     state: &mut LayerViewState,
     def: &LayerDef,
-    _target: AutoTileContextTarget,
+    target: AutoTileContextTarget,
     item: Option<ExcludeTileDef>,
     action: ExcludeMenuAction,
 ) {
+    let mode = TileFilterMode::from_target(target);
     match action {
-        ExcludeMenuAction::Add => add_new_exclude(app, state, def),
+        ExcludeMenuAction::Add => add_new_item(mode, app, state, def),
         ExcludeMenuAction::Copy => {
             if let Some(item) = item {
-                state.copied_exclude_tile = Some(item);
+                *mode.copied(state) = Some(item);
             }
         }
         ExcludeMenuAction::Cut => {
             if let Some(item) = item {
-                state.copied_exclude_tile = Some(item.clone());
-                remove_exclude(app, state, def, item.uid);
+                *mode.copied(state) = Some(item.clone());
+                remove_item(mode, app, state, def, item.uid);
             }
         }
         ExcludeMenuAction::Paste => {
-            if let Some(clip) = state.copied_exclude_tile.clone() {
-                duplicate_exclude(app, state, def, clip);
+            if let Some(clip) = mode.copied(state).clone() {
+                duplicate_item(mode, app, state, def, clip);
             }
         }
         ExcludeMenuAction::Rename => {
             if let Some(item) = item {
-                state.selected_exclude_uid = Some(item.uid);
-                state.renaming_exclude_uid = Some(item.uid);
-                state.exclude_rename_buf = item.name;
+                *mode.selected_uid(state) = Some(item.uid);
+                *mode.renaming_uid(state) = Some(item.uid);
+                *mode.rename_buf(state) = item.name;
             }
         }
         ExcludeMenuAction::Duplicate => {
             if let Some(item) = item {
-                duplicate_exclude(app, state, def, item);
+                duplicate_item(mode, app, state, def, item);
             }
         }
         ExcludeMenuAction::Clear => {
             if let Some(mut item) = item {
                 if !item.tiles.is_empty() {
                     item.tiles.clear();
-                    app.execute_command(Box::new(UpdateExcludeTileCommand::new(def.id, item)));
+                    mode.exec_update(app, def.id, item);
                 }
             }
         }
         ExcludeMenuAction::Delete => {
             if let Some(item) = item {
-                remove_exclude(app, state, def, item.uid);
+                remove_item(mode, app, state, def, item.uid);
             }
         }
     }
@@ -212,13 +410,41 @@ pub(super) fn render_exclude_tiles_panel(
     def: &LayerDef,
     interactive: bool,
 ) {
+    render_tile_filter_panel(app, ui, t, state, def, interactive, TileFilterMode::Exclude);
+}
+
+/// Renders the bottom-left `REQUIRE TILES` panel inside the `AUTO TILE` workspace.
+pub(super) fn render_require_tiles_panel(
+    app: &mut ShellApp,
+    ui: &mut Ui,
+    t: &Tokens,
+    state: &mut LayerViewState,
+    def: &LayerDef,
+    interactive: bool,
+) {
+    render_tile_filter_panel(app, ui, t, state, def, interactive, TileFilterMode::Require);
+}
+
+fn render_tile_filter_panel(
+    app: &mut ShellApp,
+    ui: &mut Ui,
+    t: &Tokens,
+    state: &mut LayerViewState,
+    def: &LayerDef,
+    interactive: bool,
+    mode: TileFilterMode,
+) {
     let panel_rect = ui.max_rect();
     let panel_w = ui.available_width().max(1.0);
     let pad = WORKSPACE_PADDING as i8;
     ui.set_min_width(panel_w);
     ui.set_max_width(panel_w);
+    let label = mode.label();
+    let lower = mode.lower();
+    let icon = mode.icon();
+    let items_slice = mode.list(def);
 
-    // Header: title + count (left) and "+ Add" button (flush right)
+    // Header: count (left) and "+ Add" button (flush right)
     Frame::new()
         .fill(t.panel)
         .inner_margin(Margin::same(pad))
@@ -228,7 +454,7 @@ pub(super) fn render_exclude_tiles_panel(
             ui.set_max_width(inner_w);
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new(format!("{} items", def.exclude_tiles.len()))
+                    RichText::new(format!("{} items", items_slice.len()))
                         .size(10.5)
                         .color(t.muted),
                 );
@@ -242,21 +468,10 @@ pub(super) fn render_exclude_tiles_panel(
                                 .stroke(t.hairline())
                                 .corner_radius(CornerRadius::same(3)),
                         )
-                        .on_hover_text("Add a new Exclude Tile set")
+                        .on_hover_text(format!("Add a new {label} Tile set"))
                         .clicked()
                     {
-                        let next_uid = def
-                            .exclude_tiles
-                            .iter()
-                            .map(|e| e.uid)
-                            .max()
-                            .unwrap_or(0)
-                            .saturating_add(1);
-                        let item = ExcludeTileDef::new(next_uid, format!("Exclude {next_uid}"));
-                        state.selected_exclude_uid = Some(next_uid);
-                        state.renaming_exclude_uid = None;
-                        state.exclude_rename_buf.clear();
-                        app.execute_command(Box::new(AddExcludeTileCommand::new(def.id, item)));
+                        add_new_item(mode, app, state, def);
                     }
                 });
             });
@@ -271,9 +486,11 @@ pub(super) fn render_exclude_tiles_panel(
     if !interactive {
         Frame::new().inner_margin(Margin::same(pad)).show(ui, |ui| {
             ui.label(
-                RichText::new("Exclude Tiles require an Auto-Layer or IntGrid with auto rules.")
-                    .size(10.5)
-                    .color(t.muted),
+                RichText::new(format!(
+                    "{label} Tiles require an Auto-Layer or IntGrid with auto rules."
+                ))
+                .size(10.5)
+                .color(t.muted),
             );
         });
         return;
@@ -290,7 +507,7 @@ pub(super) fn render_exclude_tiles_panel(
     let mut native_menu_rects: Vec<Rect> = Vec::new();
 
     ScrollArea::vertical()
-        .id_salt(("auto_exclude_tiles_scroll", def.id))
+        .id_salt((format!("auto_{lower}_tiles_scroll"), def.id))
         .auto_shrink([false, false])
         .show(ui, |ui| {
             let outer_w = ui.available_width().max(1.0);
@@ -300,11 +517,11 @@ pub(super) fn render_exclude_tiles_panel(
                 ui.set_max_width(avail_w);
                 ui.spacing_mut().item_spacing.y = 5.0;
 
-                if def.exclude_tiles.is_empty() {
+                if items_slice.is_empty() {
                     ui.label(
-                        RichText::new(
-                            "No exclude tiles. Right-click here to paste, or click + Add.",
-                        )
+                        RichText::new(format!(
+                            "No {lower} tiles. Right-click here to paste, or click + Add."
+                        ))
                         .size(11.0)
                         .color(t.muted),
                     );
@@ -312,27 +529,26 @@ pub(super) fn render_exclude_tiles_panel(
                 }
 
                 let drag_theme = DragTheme::from_accent(t.accent);
-                let display_slots = state.exclude_drag.layout(def.exclude_tiles.len());
-                let mut slot_rects = Vec::with_capacity(def.exclude_tiles.len());
+                let display_slots = mode.drag_state(state).layout(items_slice.len());
+                let mut slot_rects = Vec::with_capacity(items_slice.len());
 
                 for slot in display_slots {
                     match slot {
                         DragSlot::Placeholder => {
-                            let ph_h = state.exclude_drag.row_size().map_or(52.0, |s| s.y);
+                            let ph_h = mode.drag_state(state).row_size().map_or(52.0, |s| s.y);
                             let (ph_rect, _) =
                                 ui.allocate_exact_size(vec2(avail_w, ph_h), Sense::hover());
                             paint_placeholder(ui.painter(), ph_rect, &drag_theme);
                             slot_rects.push(ph_rect);
                         }
                         DragSlot::Item(idx) => {
-                            let Some(item) = def.exclude_tiles.get(idx) else {
+                            let Some(item) = items_slice.get(idx) else {
                                 continue;
                             };
-                            let is_selected = state.selected_exclude_uid == Some(item.uid);
-                            let marker_col = exclude_marker_color(item, t);
-                            let usage = count_exclude_usage(def, item.uid);
+                            let is_selected = *mode.selected_uid(state) == Some(item.uid);
+                            let marker_col = marker_color_for(mode, item, t);
+                            let usage = mode.usage_count(def, item.uid);
 
-                            // Uniform 8px card padding (stroke is painted inside the frame).
                             let card_pad = 8i8;
                             let card_inner_w = (avail_w - f32::from(card_pad) * 2.0).max(1.0);
                             let border = if is_selected {
@@ -350,7 +566,7 @@ pub(super) fn render_exclude_tiles_panel(
                             let mut item_dirty = false;
                             let mut drag_resp_opt = None;
 
-                            let is_renaming = state.renaming_exclude_uid == Some(item.uid);
+                            let is_renaming = *mode.renaming_uid(state) == Some(item.uid);
                             let mut edit_resp_opt: Option<egui::Response> = None;
                             let frame_resp = Frame::new()
                                 .fill(fill)
@@ -363,10 +579,6 @@ pub(super) fn render_exclude_tiles_panel(
                                     ui.set_max_width(card_inner_w);
                                     ui.spacing_mut().item_spacing.y = 4.0;
 
-                                    // Row 1: Drag handle + color swatch (⊘) + name + actions menu.
-                                    // The menu button lives in its own right-to-left trailing
-                                    // strip (like the group header) so it never scales with the
-                                    // name/input field and always stays pinned at the far right.
                                     let row_h = 22.0;
                                     let r1_gap = 4.0;
                                     let action_reserve: f32 = 34.0;
@@ -376,7 +588,6 @@ pub(super) fn render_exclude_tiles_panel(
                                         |ui| {
                                             ui.spacing_mut().item_spacing.x = r1_gap;
 
-                                            // Drag handle: same 22px height as the other row controls.
                                             let (drag_rect, drag_resp) = ui.allocate_exact_size(
                                                 vec2(12.0, row_h),
                                                 Sense::drag(),
@@ -399,7 +610,6 @@ pub(super) fn render_exclude_tiles_panel(
                                                 .on_hover_text("Drag to reorder");
                                             drag_resp_opt = Some(drag_resp);
 
-                                            // Color swatch with ⊘ (22x22, matching row height)
                                             let mut c32 = marker_col;
                                             let (sw_rect, sw_resp) = ui.allocate_exact_size(
                                                 vec2(22.0, row_h),
@@ -419,7 +629,7 @@ pub(super) fn render_exclude_tiles_panel(
                                             paint_icon(
                                                 ui.painter(),
                                                 sw_rect.center(),
-                                                Icon::Prohibit,
+                                                icon,
                                                 12.0,
                                                 c32,
                                             );
@@ -431,9 +641,9 @@ pub(super) fn render_exclude_tiles_panel(
                                                     item_dirty = true;
                                                 }
                                             });
-                                            sw_resp.on_hover_text(
-                                                "Exclude marker (right-click to change color)",
-                                            );
+                                            sw_resp.on_hover_text(format!(
+                                                "{label} marker (right-click to change color)"
+                                            ));
 
                                             let name_w = (ui.available_width() - action_reserve)
                                                 .max(32.0);
@@ -448,25 +658,26 @@ pub(super) fn render_exclude_tiles_panel(
                                                             let resp = ui.add_sized(
                                                                 [name_w, row_h],
                                                                 egui::TextEdit::singleline(
-                                                                    &mut state.exclude_rename_buf,
+                                                                    mode.rename_buf(state),
                                                                 )
                                                                 .desired_width(name_w)
                                                                 .margin(Margin::symmetric(4, 2))
                                                                 .clip_text(true)
-                                                                .hint_text("Exclude name"),
+                                                                .hint_text(format!("{label} name")),
                                                             );
                                                             if !resp.has_focus() {
                                                                 resp.request_focus();
                                                             }
                                                             Some(resp)
                                                         } else {
+                                                            let fallback = format!("{label} name");
                                                             let display_name =
                                                                 if draft.name.trim().is_empty() {
-                                                                    "Exclude name"
+                                                                    fallback.as_str()
                                                                 } else {
                                                                     draft.name.as_str()
                                                                 };
-                                                            let label = ui.add(
+                                                            let lbl_resp = ui.add(
                                                                 egui::Label::new(
                                                                     RichText::new(display_name)
                                                                         .size(11.5)
@@ -475,15 +686,15 @@ pub(super) fn render_exclude_tiles_panel(
                                                                 .truncate()
                                                                 .sense(Sense::click()),
                                                             );
-                                                            if label.double_clicked() {
-                                                                state.selected_exclude_uid =
+                                                            if lbl_resp.double_clicked() {
+                                                                *mode.selected_uid(state) =
                                                                     Some(item.uid);
-                                                                state.renaming_exclude_uid =
+                                                                *mode.renaming_uid(state) =
                                                                     Some(item.uid);
-                                                                state.exclude_rename_buf =
+                                                                *mode.rename_buf(state) =
                                                                     draft.name.clone();
-                                                            } else if label.clicked() {
-                                                                state.selected_exclude_uid =
+                                                            } else if lbl_resp.clicked() {
+                                                                *mode.selected_uid(state) =
                                                                     Some(item.uid);
                                                             }
                                                             None
@@ -520,14 +731,23 @@ pub(super) fn render_exclude_tiles_panel(
                                                     let action_resp =
                                                         action_resp.on_hover_text(action_tip);
                                                     if action_resp.clicked() {
-                                                        state.selected_exclude_uid =
-                                                            Some(item.uid);
+                                                        *mode.selected_uid(state) = Some(item.uid);
+                                                        let target = match mode {
+                                                            TileFilterMode::Exclude => {
+                                                                AutoTileContextTarget::ExcludeItem(
+                                                                    item.uid,
+                                                                )
+                                                            }
+                                                            TileFilterMode::Require => {
+                                                                AutoTileContextTarget::RequireItem(
+                                                                    item.uid,
+                                                                )
+                                                            }
+                                                        };
                                                         request_pointer_menu(
                                                             ui.ctx(),
                                                             def.id,
-                                                            AutoTileContextTarget::ExcludeItem(
-                                                                item.uid,
-                                                            ),
+                                                            target,
                                                             pos2(
                                                                 (action_resp.rect.right() - 180.0)
                                                                     .max(4.0),
@@ -550,23 +770,21 @@ pub(super) fn render_exclude_tiles_panel(
                                                 })
                                         });
                                         if escape {
-                                            state.renaming_exclude_uid = None;
-                                            state.exclude_rename_buf.clear();
+                                            *mode.renaming_uid(state) = None;
+                                            mode.rename_buf(state).clear();
                                         } else if enter || edit_resp.lost_focus() || clicked_outside
                                         {
-                                            let trimmed =
-                                                state.exclude_rename_buf.trim().to_string();
+                                            let trimmed = mode.rename_buf(state).trim().to_string();
                                             if !trimmed.is_empty() && trimmed != draft.name {
                                                 draft.name = trimmed;
                                                 item_dirty = true;
                                             }
-                                            state.renaming_exclude_uid = None;
-                                            state.exclude_rename_buf.clear();
+                                            *mode.renaming_uid(state) = None;
+                                            mode.rename_buf(state).clear();
                                         }
                                         native_menu_rects.push(edit_resp.rect);
                                     }
 
-                                    // Row 2: Thumbnail strip + "+ Tile" button
                                     ui.horizontal_wrapped(|ui| {
                                         ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
                                         let max_shown = 5usize;
@@ -628,7 +846,9 @@ pub(super) fn render_exclude_tiles_panel(
                                                 .stroke(t.hairline())
                                                 .corner_radius(CornerRadius::same(2)),
                                             )
-                                            .on_hover_text("Add tile(s) to this exclude set")
+                                            .on_hover_text(format!(
+                                                "Add tile(s) to this {lower} set"
+                                            ))
                                             .clicked()
                                         {
                                             open_picker_uid = Some(item.uid);
@@ -644,11 +864,11 @@ pub(super) fn render_exclude_tiles_panel(
                             if ui.input(|i| i.pointer.primary_clicked())
                                 && ui.rect_contains_pointer(card_rect)
                             {
-                                state.selected_exclude_uid = Some(item.uid);
+                                *mode.selected_uid(state) = Some(item.uid);
                             }
                             if let Some(dr) = drag_resp_opt {
                                 if dr.drag_started_by(egui::PointerButton::Primary) {
-                                    state.exclude_drag.begin(ui.ctx(), idx, card_rect);
+                                    mode.drag_state(state).begin(ui.ctx(), idx, card_rect);
                                 }
                             }
 
@@ -661,8 +881,8 @@ pub(super) fn render_exclude_tiles_panel(
                     }
                 }
 
-                state.exclude_drag.update(ui, &slot_rects, &drag_theme);
-                if let DragOutcome::Dropped { from, to } = state.exclude_drag.finish(ui) {
+                mode.drag_state(state).update(ui, &slot_rects, &drag_theme);
+                if let DragOutcome::Dropped { from, to } = mode.drag_state(state).finish(ui) {
                     reorder_req = Some((from, to));
                 }
             });
@@ -676,15 +896,21 @@ pub(super) fn render_exclude_tiles_panel(
                     .iter()
                     .rev()
                     .find(|(rect, _)| rect.contains(pos))
-                    .map(|(_, uid)| AutoTileContextTarget::ExcludeItem(*uid))
-                    .unwrap_or(AutoTileContextTarget::ExcludePanel);
+                    .map(|(_, uid)| match mode {
+                        TileFilterMode::Exclude => AutoTileContextTarget::ExcludeItem(*uid),
+                        TileFilterMode::Require => AutoTileContextTarget::RequireItem(*uid),
+                    })
+                    .unwrap_or(match mode {
+                        TileFilterMode::Exclude => AutoTileContextTarget::ExcludePanel,
+                        TileFilterMode::Require => AutoTileContextTarget::RequirePanel,
+                    });
                 request_pointer_menu(ui.ctx(), def.id, target, pos);
             }
         }
     }
 
     if let Some((from, to)) = reorder_req {
-        app.execute_command(Box::new(ReorderExcludeTilesCommand::new(def.id, from, to)));
+        mode.exec_reorder(app, def.id, from, to);
     }
     if let Some(uid) = open_picker_uid {
         let bound_ts = def.effective_tileset_ids();
@@ -713,22 +939,17 @@ pub(super) fn render_exclude_tiles_panel(
                 .collect();
             picker.close_on_backdrop_click = false;
             picker.close_on_pick = false;
-            picker.open(Some(format!("exclude:{uid}")), Some(ts_id), None);
-            state.exclude_tile_picker = Some((def.id, uid, picker));
-            // Wait until next frame before calling `picker.show(...)` so the click
-            // on "+ Tile" (outside the centered modal rect) is not treated as a
-            // backdrop click that immediately closes the picker.
+            picker.open(Some(format!("{lower}:{uid}")), Some(ts_id), None);
+            *mode.picker_slot(state) = Some((def.id, uid, picker));
             ui.ctx().request_repaint();
         }
     }
     if let Some(upd) = update_req {
-        app.execute_command(Box::new(UpdateExcludeTileCommand::new(def.id, upd)));
+        mode.exec_update(app, def.id, upd);
     }
 
-    // Drive the open shared TilePicker modal for adding tiles to an ExcludeTileDef
-    // Skip on the frame it was just opened (see comment above).
     if open_picker_uid.is_none() {
-        if let Some((pick_layer_id, pick_uid, mut picker)) = state.exclude_tile_picker.take() {
+        if let Some((pick_layer_id, pick_uid, mut picker)) = mode.picker_slot(state).take() {
             if pick_layer_id == def.id && picker.is_open {
                 let ts_opt = picker
                     .tileset_id
@@ -750,8 +971,8 @@ pub(super) fn render_exclude_tiles_panel(
                     picker.allow_right_click_unselect = true;
                     picker.close_on_backdrop_click = false;
                     picker.close_on_pick = false;
-                    picker.selected_tile_ids = def
-                        .exclude_tiles
+                    picker.selected_tile_ids = mode
+                        .list(def)
                         .iter()
                         .find(|e| e.uid == pick_uid)
                         .map(|e| {
@@ -765,7 +986,7 @@ pub(super) fn render_exclude_tiles_panel(
                     match picker.show(ui.ctx(), &ts_data, cur) {
                         TilePickerEvent::Selected(rect) => {
                             if let Some(existing) =
-                                def.exclude_tiles.iter().find(|e| e.uid == pick_uid)
+                                mode.list(def).iter().find(|e| e.uid == pick_uid)
                             {
                                 let mut upd = existing.clone();
                                 for dy in 0..rect.h.max(1) {
@@ -780,16 +1001,13 @@ pub(super) fn render_exclude_tiles_panel(
                                         }
                                     }
                                 }
-                                app.execute_command(Box::new(UpdateExcludeTileCommand::new(
-                                    def.id, upd,
-                                )));
+                                mode.exec_update(app, def.id, upd);
                             }
-                            // Exclude picker closes only with Esc; keep it open for more picks.
-                            state.exclude_tile_picker = Some((pick_layer_id, pick_uid, picker));
+                            *mode.picker_slot(state) = Some((pick_layer_id, pick_uid, picker));
                         }
                         TilePickerEvent::SecondaryClicked(rect) => {
                             if let Some(existing) =
-                                def.exclude_tiles.iter().find(|e| e.uid == pick_uid)
+                                mode.list(def).iter().find(|e| e.uid == pick_uid)
                             {
                                 let tid = rect.row * cols + rect.col;
                                 let mut upd = existing.clone();
@@ -798,18 +1016,16 @@ pub(super) fn render_exclude_tiles_panel(
                                     .retain(|tr| !(tr.tileset_id == ts_id && tr.tile_id == tid));
                                 if upd.tiles.len() != before {
                                     picker.selected_tile_ids.remove(&tid);
-                                    app.execute_command(Box::new(UpdateExcludeTileCommand::new(
-                                        def.id, upd,
-                                    )));
+                                    mode.exec_update(app, def.id, upd);
                                 }
                             }
-                            state.exclude_tile_picker = Some((pick_layer_id, pick_uid, picker));
+                            *mode.picker_slot(state) = Some((pick_layer_id, pick_uid, picker));
                         }
                         TilePickerEvent::Closed => {
                             picker.close();
                         }
                         TilePickerEvent::None => {
-                            state.exclude_tile_picker = Some((pick_layer_id, pick_uid, picker));
+                            *mode.picker_slot(state) = Some((pick_layer_id, pick_uid, picker));
                         }
                     }
                 }
