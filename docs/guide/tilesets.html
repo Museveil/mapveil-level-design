@@ -1,218 +1,194 @@
 <!doctype html>
-<html lang="id" data-theme="dark">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Workspace Tilesets · Panduan Mapveil Level Design</title>
+  <title>Tilesets Workspace · Mapveil Level Design Guide</title>
   <link rel="icon" type="image/png" href="images/app_icon.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-brand">
-      <button type="button" class="btn mobile-toc-btn" id="mobile-toc-btn" aria-label="Buka menu halaman">Menu</button>
+      <button type="button" class="btn mobile-toc-btn" id="mobile-toc-btn" aria-label="Open guide navigation">Menu</button>
       <a href="index.html" style="display:flex;align-items:center;gap:10px;text-decoration:none;">
-        <img src="images/app_icon.png" alt="Ikon Mapveil Level Design" />
-        <span class="topbar-title">Mapveil Level Design · Panduan</span>
+        <img src="images/app_icon.png" alt="Mapveil Level Design icon" />
+        <span class="topbar-title">Mapveil Level Design · Guide</span>
       </a>
       <span class="version-pill">v0.1.5</span>
     </div>
     <div class="topbar-actions">
-      <button type="button" class="btn" id="all-labels-toggle">Tampilkan Semua Label</button>
-      <button type="button" class="btn" id="theme-toggle">Mode Terang</button>
+      <button type="button" class="btn" id="all-labels-toggle">Show All Labels</button>
+      <div class="lang-switch" role="group" aria-label="Language"><a href="tilesets.html" class="active" aria-current="page">EN</a><a href="id/tilesets.html">ID</a></div>
+      <button type="button" class="btn" id="theme-toggle">Light Mode</button>
     </div>
   </header>
 
   <div class="layout">
-    <aside class="sidebar" id="sidebar" aria-label="Navigasi panduan Mapveil">
-      <div class="sidebar-label">Halaman Panduan</div>
+    <aside class="sidebar" id="sidebar" aria-label="Guide navigation">
+      <div class="sidebar-label">Guide Pages</div>
       <ul class="toc">
-      <li class="toc-group-label">Pengenalan</li>
-      <li><a href="index.html"><span class="toc-num">00</span>Beranda &amp; Gambaran Umum</a></li>
+      <li class="toc-group-label">Overview</li>
+      <li><a href="index.html"><span class="toc-num">00</span>Home &amp; Overview</a></li>
       <li class="toc-group-label">Setup</li>
-      <li><a href="setup-proyek.html"><span class="toc-num">01</span>Setup Proyek &amp; Launcher</a></li>
-      <li class="toc-group-label">Workspace</li>
-      <li><a href="tilesets.html"><span class="toc-num">02</span>Workspace Tilesets</a></li>
-      <li><a href="enums.html"><span class="toc-num">03</span>Workspace Enums</a></li>
-      <li><a href="entities.html"><span class="toc-num">04</span>Workspace Entities</a></li>
-      <li class="toc-group-label">Referensi</li>
-      <li><a href="fields.html"><span class="toc-num">05</span>Tipe Fields &amp; Custom Data</a></li>
-      <li class="toc-group-label">Workspace</li>
+      <li><a href="setup-proyek.html"><span class="toc-num">01</span>Project Setup &amp; Launcher</a></li>
+      <li class="toc-group-label">Workspaces</li>
+      <li><a href="tilesets.html"><span class="toc-num">02</span>Tilesets Workspace</a></li>
+      <li><a href="enums.html"><span class="toc-num">03</span>Enums Workspace</a></li>
+      <li><a href="entities.html"><span class="toc-num">04</span>Entities Workspace</a></li>
+      <li class="toc-group-label">Reference</li>
+      <li><a href="fields.html"><span class="toc-num">05</span>Fields &amp; Custom Data</a></li>
+      <li class="toc-group-label">Workspaces</li>
       <li><a href="layers.html"><span class="toc-num">06</span>Layers, Auto-Tile &amp; Parallax</a></li>
       <li class="toc-group-label">Editor</li>
-      <li><a href="editor.html"><span class="toc-num">07</span>Editor Kanvas &amp; World</a></li>
-      <li class="toc-group-label">Integrasi</li>
-      <li><a href="pengaturan.html"><span class="toc-num">08</span>Settings, Ekspor &amp; Godot</a></li>
-      <li class="toc-group-label">Referensi</li>
-      <li><a href="shortcut.html"><span class="toc-num">09</span>Referensi Shortcut</a></li>
+      <li><a href="editor.html"><span class="toc-num">07</span>Editor Canvas &amp; World</a></li>
+      <li class="toc-group-label">Integration</li>
+      <li><a href="pengaturan.html"><span class="toc-num">08</span>Settings, Export &amp; Godot</a></li>
+      <li class="toc-group-label">Reference</li>
+      <li><a href="shortcut.html"><span class="toc-num">09</span>Keyboard Shortcuts</a></li>
       </ul>
       <div class="sidebar-tip">
-        <strong>Cara memakai tooltip gambar:</strong> arahkan kursor ke nomor ungu di atas screenshot, atau klik untuk mengunci penjelasan. Tekan <kbd>Esc</kbd> untuk menutup tooltip, atau klik <strong>Tampilkan semua label</strong> di kanan atas gambar.
+        <strong>Using image tooltips:</strong> hover a purple pin to read its description, or click to lock it open. Press <kbd>Esc</kbd> to dismiss, or click <strong>Show all labels</strong> in the corner of any image.
       </div>
     </aside>
 
     <main>
-      <nav class="breadcrumb" aria-label="Navigasi lokasi">
-        <a href="index.html">Panduan Mapveil</a>
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="index.html">Mapveil Guide</a>
         <span class="sep">/</span>
-        <span class="cur">Workspace Tilesets</span>
+        <span class="cur">Tilesets Workspace</span>
       </nav>
       
       <div class="page-title-block">
-        <div class="page-kicker">Halaman 02 · Workspace Tilesets (Ctrl+4)</div>
-        <h1>Tilesets: Atlas, Marking, Collision, Animation, dan Custom Data</h1>
-        <p class="page-lead">Seluruh pengelolaan aset gambar tile berada di lima tab kerja utama ditambah satu tab <code>DOCUMENT</code>. Tombol <strong>+ New Tileset</strong> menyediakan dua mode: <strong>Atlas (Tilesheet)</strong> dan <strong>Image Collection</strong>.</p>
+        <div class="page-kicker">Page 02 · Tilesets Workspace (Ctrl+4)</div>
+        <h1>Tilesets: Atlas, Marking, Collision, Animation, and Custom Data</h1>
+        <p class="page-lead">Manage every tile asset across five main tabs plus the built-in <code>DOCUMENT</code> tab. <strong>+ New Tileset</strong> supports both <strong>Atlas (Tilesheet)</strong> and <strong>Image Collection</strong> modes.</p>
       </div>
-
-      <section>
-        <h2>1. Tab TILESET DEF</h2>
-        <p>Mengatur identitas tileset, sumber file PNG, potongan grid (<code>Tile Size</code>, <code>Spacing</code>, <code>Padding</code>), serta tag pengelompokan. Jika memilih PNG di luar folder proyek, editor menawarkan salin otomatis ke folder aset proyek.</p>
-        <figure class="figure-box" id="fig-tileset-def">
+      <section><h2>1. TILESET DEF tab</h2><p>Configure the tileset identifier, PNG source, grid slicing (<code>Tile Size</code>, <code>Spacing</code>, <code>Padding</code>), and classification tags. Picking a PNG outside the project folder offers to copy it into <code>assets/</code> automatically.</p><figure class="figure-box" id="fig-tileset-def">
           <div class="figure-header">
             <div class="figure-caption-top">
-              <span class="fig-badge">GAMBAR 3</span>
-              <span>Tilesets: Tab TILESET DEF (Dark Legacy)</span>
-              <span class="fig-source-tag">Screenshot Asli</span>
+              <span class="fig-badge">FIGURE 3</span>
+              <span>Tilesets: TILESET DEF Tab (Dark Legacy)</span>
+              <span class="fig-source-tag">Real Screenshot</span>
             </div>
             <div class="figure-controls">
-              <button type="button" class="mini-btn" data-action="toggle-labels">Tampilkan semua label</button>
+              <button type="button" class="mini-btn" data-action="toggle-labels">Show all labels</button>
             </div>
           </div>
           <div class="stage-wrap">
             <div class="stage">
-              <img src="images/real-tileset-def.png" alt="Screenshot asli tab TILESET DEF pada proyek Dark Legacy" />
-              <button type="button" class="hotspot" style="left: 21.0%; top: 13.0%;" data-num="1" data-title="+ New Tileset" data-short="Pilih Atlas atau Image Collection" data-desc="Membuat definisi tileset baru: pilih Atlas (satu file PNG ber-grid) atau Image Collection (kumpulan banyak PNG satuan untuk parallax atau objek besar)."></button>
-              <button type="button" class="hotspot" style="left: 60.0%; top: 7.0%;" data-num="2" data-title="Sub-tab Tilesets" data-short="DEF, MARKING, COLLISION, ANIMATION, CUSTOM DATA, DOCUMENT" data-desc="Kelima tab editor tileset ditambah tab dokumentasi bawaan (bahasa mengikuti pengaturan aplikasi)."></button>
-              <button type="button" class="hotspot" style="left: 98.0%; top: 18.0%;" data-num="3" data-title="Source image" data-short="Pilih, muat ulang, atau lepas PNG" data-desc="Memilih file PNG di dalam folder proyek. Jika file berada di luar proyek, Mapveil menawarkan untuk menyalinnya ke folder aset agar path tetap relatif dan portabel."></button>
-              <button type="button" class="hotspot" style="left: 72.0%; top: 29.0%;" data-num="4" data-title="Tiles layout" data-short="Tile size (W×H), Spacing, dan Padding" data-desc="Atur ukuran sel ubin (misalnya 16×16 px), jarak antar ubin (Spacing), dan margin luar gambar (Padding)."></button>
-              <button type="button" class="hotspot" style="left: 44.0%; top: 34.0%;" data-num="5" data-title="Tags" data-short="Label pengelompokan tileset" data-desc="Tambahkan tag agar tileset mudah dicari dan difilter di seluruh workspace."></button>
-              <button type="button" class="hotspot" style="left: 94.0%; top: 94.0%;" data-num="6" data-title="Zoom Pratinjau Atlas" data-short="Scroll / tombol zoom pada TILE ATLAS" data-desc="Memperbesar atau memperkecil tampilan atlas. Overlay marking, kolisi, dan custom data terlihat langsung di atas ubin."></button>
+              <img src="images/real-tileset-def.png" alt="Tilesets TILESET DEF screenshot" />
+              <button type="button" class="hotspot" style="left: 21.0%; top: 13.0%;" data-num="1" data-title="+ New Tileset" data-short="Choose Atlas or Image Collection" data-desc="Create a new tileset definition: Atlas (one uniform PNG tilesheet) or Image Collection (individual PNG files for parallax or large props)."></button>
+              <button type="button" class="hotspot" style="left: 60.0%; top: 7.0%;" data-num="2" data-title="Tileset Sub-Tabs" data-short="DEF, MARKING, COLLISION, ANIMATION, CUSTOM DATA, DOCUMENT" data-desc="Switch between the five tileset editing tabs plus the built-in localized documentation tab."></button>
+              <button type="button" class="hotspot" style="left: 98.0%; top: 18.0%;" data-num="3" data-title="Source image" data-short="Pick, reload, or clear PNG" data-desc="Selects a PNG inside the project folder. Files outside the project root prompt to auto-copy into assets/ so paths stay relative."></button>
+              <button type="button" class="hotspot" style="left: 72.0%; top: 29.0%;" data-num="4" data-title="Tiles layout" data-short="Tile size (W×H), Spacing, Padding" data-desc="Configure each cell's dimensions (e.g. 16×16 px), spacing between tiles, and outer atlas padding."></button>
+              <button type="button" class="hotspot" style="left: 44.0%; top: 34.0%;" data-num="5" data-title="Tags" data-short="Classification tags" data-desc="Add tags to group and filter tilesets across the workspace."></button>
+              <button type="button" class="hotspot" style="left: 94.0%; top: 94.0%;" data-num="6" data-title="Atlas Zoom" data-short="Scroll or zoom TILE ATLAS" data-desc="Zoom in/out on the atlas preview. Marking, collision, and custom data overlays appear directly over tiles."></button>
             </div>
           </div>
           <div class="fig-legend"></div>
-        </figure>
-      </section>
-
-      <section>
-        <h2>2. Tab MARKING (Penanda berbasis Enum)</h2>
-        <p>Menandai tile menggunakan nilai dari sebuah <code>EnumDef</code> (misalnya <code>Solid</code>, <code>Water</code>, <code>Spike</code>, <code>OneWay</code>). Satu tile dapat membawa banyak penanda sekaligus; bila nilai enum diubah atau dihapus di workspace Enums, marking tile ikut disinkronkan melalui Command.</p>
-        <figure class="figure-box" id="fig-tileset-marking">
+        </figure></section>
+      <section><h2>2. MARKING tab (Enum-backed tags)</h2><p>Tag tiles using values from an <code>EnumDef</code> (such as <code>Solid</code>, <code>Water</code>, <code>Spike</code>, or <code>OneWay</code>). A single tile can hold multiple tags; renaming or deleting enum values cascades cleanly through Commands.</p><figure class="figure-box" id="fig-tileset-marking">
           <div class="figure-header">
             <div class="figure-caption-top">
-              <span class="fig-badge">GAMBAR 4</span>
-              <span>Tilesets: Tab MARKING (Enum TileTag)</span>
-              <span class="fig-source-tag">Screenshot Asli</span>
+              <span class="fig-badge">FIGURE 4</span>
+              <span>Tilesets: MARKING Tab (TileTag Enum)</span>
+              <span class="fig-source-tag">Real Screenshot</span>
             </div>
             <div class="figure-controls">
-              <button type="button" class="mini-btn" data-action="toggle-labels">Tampilkan semua label</button>
+              <button type="button" class="mini-btn" data-action="toggle-labels">Show all labels</button>
             </div>
           </div>
           <div class="stage-wrap">
             <div class="stage">
-              <img src="images/real-tileset-marking.png" alt="Screenshot asli tab MARKING pada Mapveil" />
-              <button type="button" class="hotspot" style="left: 34.0%; top: 6.0%;" data-num="1" data-title="Tab MARKING" data-short="Mode penandaan tile berbasis Enum" data-desc="Membuka mode penandaan tile. Bila nilai enum diubah atau dihapus di workspace Enums, marking tile ikut diperbarui otomatis lewat cascade Command (bisa di-undo)."></button>
-              <button type="button" class="hotspot" style="left: 45.0%; top: 45.0%;" data-num="2" data-title="Tile Bertanda di Atlas" data-short="LMB tambah tag · RMB hapus tag" data-desc="Klik atau drag LMB pada ubin untuk menandai dengan nilai enum aktif (border warna tampil langsung). Klik atau drag RMB untuk menghapus tanda dari ubin."></button>
-              <button type="button" class="hotspot" style="left: 98.0%; top: 15.0%;" data-num="3" data-title="Marking enum" data-short="Pilih EnumDef sumber penanda" data-desc="Dropdown untuk memilih enum mana yang nilainya akan dipakai sebagai kategori penanda pada tileset ini."></button>
-              <button type="button" class="hotspot" style="left: 98.0%; top: 21.0%;" data-num="4" data-title="Nilai Aktif (Solid)" data-short="Kuas penanda yang sedang dipakai" data-desc="Klik salah satu nilai di panel kanan untuk menjadikannya kuas aktif di atlas. Warna badge langsung dipakai sebagai warna garis tepi di atlas."></button>
-              <button type="button" class="hotspot" style="left: 98.0%; top: 29.0%;" data-num="5" data-title="Nilai Enum Lainnya" data-short="Water, Spike, OneWay, dll." data-desc="Satu ubin boleh memiliki lebih dari satu penanda sekaligus. Gunakan daftar ini untuk berpindah cepat antar tag."></button>
+              <img src="images/real-tileset-marking.png" alt="Tilesets MARKING tab screenshot" />
+              <button type="button" class="hotspot" style="left: 34.0%; top: 6.0%;" data-num="1" data-title="MARKING Tab" data-short="Enum-backed tile tagging" data-desc="Tags tiles with enum values. Renaming or deleting enum values cascades cleanly through Commands with full undo/redo."></button>
+              <button type="button" class="hotspot" style="left: 45.0%; top: 45.0%;" data-num="2" data-title="Marked Tiles on Atlas" data-short="LMB add tag · RMB remove tag" data-desc="Left-click or drag to apply the active enum value; right-click or drag to remove it. Tagged tiles display colored borders."></button>
+              <button type="button" class="hotspot" style="left: 98.0%; top: 15.0%;" data-num="3" data-title="Marking enum" data-short="Source EnumDef selector" data-desc="Pick which EnumDef supplies the tags for this tileset."></button>
+              <button type="button" class="hotspot" style="left: 98.0%; top: 21.0%;" data-num="4" data-title="Active Value (Solid)" data-short="Currently selected paint brush" data-desc="Select an enum value on the right to paint its tag onto atlas tiles."></button>
+              <button type="button" class="hotspot" style="left: 98.0%; top: 29.0%;" data-num="5" data-title="Other Enum Values" data-short="Water, Spike, OneWay, etc." data-desc="A single tile can hold multiple tags at once. Switch tags quickly from this list."></button>
             </div>
           </div>
           <div class="fig-legend"></div>
-        </figure>
-      </section>
-
-      <section>
-        <h2>3. Tab COLLISION (Hitbox per Tile)</h2>
-        <p>Menggambar bentuk kolisi <code>Box</code> maupun <code>Polygon</code> bebas langsung pada tile. Tekan <kbd>Alt</kbd>+<code>LMB</code> untuk mengisolasi satu tile agar mudah menggambar lereng detail, dan <kbd>Esc</kbd> untuk kembali ke atlas penuh. Seluruh bentuk kolisi diekspor otomatis ke Godot <code>TileSetPhysicsLayer</code>.</p>
-        <figure class="figure-box" id="fig-tileset-collision">
+        </figure></section>
+      <section><h2>3. COLLISION tab (Per-tile hitboxes)</h2><p>Draw <code>Box</code> rectangles or free <code>Polygon</code> slopes directly over tiles. Press <kbd>Alt</kbd>+<code>LMB</code> to isolate a single tile for fine editing, and <kbd>Esc</kbd> to return to the full atlas. Shapes export directly to Godot's <code>TileSetPhysicsLayer</code>.</p><figure class="figure-box" id="fig-tileset-collision">
           <div class="figure-header">
             <div class="figure-caption-top">
-              <span class="fig-badge">GAMBAR 5</span>
-              <span>Tilesets: Tab COLLISION (Box &amp; Polygon Slope)</span>
-              <span class="fig-source-tag">Screenshot Asli</span>
+              <span class="fig-badge">FIGURE 5</span>
+              <span>Tilesets: COLLISION Tab (Box &amp; Polygon Slopes)</span>
+              <span class="fig-source-tag">Real Screenshot</span>
             </div>
             <div class="figure-controls">
-              <button type="button" class="mini-btn" data-action="toggle-labels">Tampilkan semua label</button>
+              <button type="button" class="mini-btn" data-action="toggle-labels">Show all labels</button>
             </div>
           </div>
           <div class="stage-wrap">
             <div class="stage">
-              <img src="images/real-tileset-collision.png" alt="Screenshot asli tab COLLISION pada Mapveil" />
-              <button type="button" class="hotspot" style="left: 32.0%; top: 12.0%;" data-num="1" data-title="Toolbar TOOLS Kolisi" data-short="Select, Box, dan Polygon" data-desc="Select menggeser dan mengubah titik sudut shape yang ada. Box menarik persegi panjang baru. Polygon membentuk lereng/poligon bebas (tutup ke titik awal atau tekan Enter)." data-shortcut="Alt+LMB isolasi 1 tile"></button>
-              <button type="button" class="hotspot" style="left: 52.0%; top: 12.0%;" data-num="2" data-title="Snap: Pixel" data-short="Mode snap: Pixel, Tile, atau Off" data-desc="Mengatur penempelan titik sudut ke grid piksel, sudut ubin, atau bebas. Tersedia juga ikon Copy/Paste bentuk kolisi, toggle overlay mata, dan tombol Fit."></button>
-              <button type="button" class="hotspot" style="left: 98.0%; top: 30.0%;" data-num="3" data-title="Daftar Shape" data-short="BOX 16×16, BOX 16×8, POLY 3 pts" data-desc="Menampilkan seluruh shape kolisi pada tileset (termasuk posisi offset dan jumlah vertex poligon). Klik baris untuk langsung memilih dan mengeditnya."></button>
-              <button type="button" class="hotspot" style="left: 81.0%; top: 55.0%;" data-num="4" data-title="Panel Custom Data Kolisi" data-short="Properti kustom per shape/tile" data-desc="Tambahkan metadata tambahan pada bentuk kolisi atau tile terpilih (misalnya tag permukaan, flag one-way, atau nilai damage)."></button>
-              <button type="button" class="hotspot" style="left: 90.0%; top: 91.0%;" data-num="5" data-title="+ Single Value / + Array" data-short="Tambah field bertipe pada tile" data-desc="Menambah properti kustom bertipe tunggal maupun array langsung ke tile yang sedang dipilih."></button>
+              <img src="images/real-tileset-collision.png" alt="Tilesets COLLISION tab screenshot" />
+              <button type="button" class="hotspot" style="left: 32.0%; top: 12.0%;" data-num="1" data-title="Collision TOOLS" data-short="Select, Box, and Polygon" data-desc="Select moves/edits vertices, Box drags rectangles, and Polygon draws arbitrary slopes (close at start point or press Enter)." data-shortcut="Alt+LMB isolates 1 tile"></button>
+              <button type="button" class="hotspot" style="left: 52.0%; top: 12.0%;" data-num="2" data-title="Snap: Pixel" data-short="Snap mode: Pixel, Tile, or Off" data-desc="Controls vertex snapping precision. Includes Copy/Paste collision shapes, visibility toggle, and Fit."></button>
+              <button type="button" class="hotspot" style="left: 98.0%; top: 30.0%;" data-num="3" data-title="Shape List" data-short="BOX 16×16, BOX 16×8, POLY 3 pts" data-desc="Lists every collision shape defined in this tileset with its offset and vertex count."></button>
+              <button type="button" class="hotspot" style="left: 81.0%; top: 55.0%;" data-num="4" data-title="Collision Custom Data" data-short="Per-shape/tile metadata" data-desc="Attach typed properties (such as surface tags, friction, or one-way flags) to a collision shape or tile."></button>
+              <button type="button" class="hotspot" style="left: 90.0%; top: 91.0%;" data-num="5" data-title="+ Single Value / + Array" data-short="Add typed tile fields" data-desc="Append Single or Array custom data entries directly onto the selected tile."></button>
             </div>
           </div>
           <div class="fig-legend"></div>
-        </figure>
-      </section>
-
-      <section>
-        <h2>4. Tab ANIMATION (Mode Single &amp; Stamp)</h2>
-        <p>Mendukung animasi <code>1&times;1</code> (<strong>Single</strong>) maupun multi-tile fleksibel tanpa input manual ukuran (<strong>Stamp</strong>). Mode playback terdiri dari <code>Loop</code>, <code>Ping-Pong</code>, dan <code>Once</code> dengan durasi <code>10–5000 ms</code> serta opsi <strong>Random Start Phase</strong> agar animasi air/api tidak serempak kaku.</p>
-        <figure class="figure-box" id="fig-tileset-animation">
+        </figure></section>
+      <section><h2>4. ANIMATION tab (Single &amp; Stamp modes)</h2><p>Create classic <code>1&times;1</code> animations (<strong>Single</strong>) or flexible multi-tile animations without manual W/H inputs (<strong>Stamp</strong>). Supports <code>Loop</code>, <code>Ping-Pong</code>, and <code>Once</code> playback at <code>10–5000 ms</code> per frame plus <strong>Random Start Phase</strong>.</p><figure class="figure-box" id="fig-tileset-animation">
           <div class="figure-header">
             <div class="figure-caption-top">
-              <span class="fig-badge">GAMBAR 6</span>
-              <span>Tilesets: Tab ANIMATION (Mode Stamp 2×2 &amp; Preview)</span>
-              <span class="fig-source-tag">Screenshot Asli</span>
+              <span class="fig-badge">FIGURE 6</span>
+              <span>Tilesets: ANIMATION Tab (2×2 Stamp &amp; Preview)</span>
+              <span class="fig-source-tag">Real Screenshot</span>
             </div>
             <div class="figure-controls">
-              <button type="button" class="mini-btn" data-action="toggle-labels">Tampilkan semua label</button>
+              <button type="button" class="mini-btn" data-action="toggle-labels">Show all labels</button>
             </div>
           </div>
           <div class="stage-wrap">
             <div class="stage">
-              <img src="images/real-tileset-animation.png" alt="Screenshot asli tab ANIMATION pada Mapveil" />
-              <button type="button" class="hotspot" style="left: 46.0%; top: 12.0%;" data-num="1" data-title="Mode Stamp &amp; Playback" data-short="Single/Stamp dan Loop/Ping-Pong/Once" data-desc="Mode Single: Ctrl+LMB buat anchor, LMB tambah frame 1×1. Mode Stamp: Ctrl+Shift+LMB Drag buat Stamp Anchor (W×H otomatis), Shift+LMB Drag tambah 1 frame gabungan." data-shortcut="Ctrl+Shift+Drag / Shift+Drag"></button>
-              <button type="button" class="hotspot" style="left: 58.0%; top: 12.0%;" data-num="2" data-title="Durasi, Badge Ukuran &amp; Mata" data-short="Dur: 180 ms (10–5000 ms) · 2×2" data-desc="Atur durasi tampil per frame dalam milidetik. Badge 2×2 tampil otomatis bila animasi memuat frame multi-tile. Ikon mata menyembunyikan/menampilkan kartu preview."></button>
-              <button type="button" class="hotspot" style="left: 56.0%; top: 57.0%;" data-num="3" data-title="Urutan Frame di Atlas (F1–F3)" data-short="RMB hapus frame · Ctrl+RMB hapus anchor" data-desc="Bingkai berwarna di atlas menunjukkan setiap frame milik anchor aktif beserta nomor urutannya." data-shortcut="RMB / Ctrl+RMB"></button>
-              <button type="button" class="hotspot" style="left: 31.0%; top: 84.0%;" data-num="4" data-title="Kartu Preview #72" data-short="Pratinjau animasi proporsional langsung" data-desc="Menampilkan seluruh sub-tile W×H dari stamp aktif secara proporsional beserta label frame, ukuran, dan durasi (F3/3 · 2×2 · 180 ms)."></button>
-              <button type="button" class="hotspot" style="left: 98.0%; top: 22.0%;" data-num="5" data-title="Daftar Animation" data-short="Semua anchor animasi pada tileset" data-desc="Menampilkan seluruh anchor yang sudah dibuat (#36 4 frames 1×1 dan #72 3 frames 2×2). Klik baris untuk langsung memilih dan memutar pratinjaunya."></button>
-              <button type="button" class="hotspot" style="left: 98.0%; top: 66.0%;" data-num="6" data-title="Frame Animation List" data-short="Drag untuk mengubah urutan frame" data-desc="Menampilkan urutan F1, F2, F3 beserta ID tile masing-masing. Mendukung drag-and-drop untuk menyusun ulang urutan pemutaran." data-note="Mendukung Random Start Phase"></button>
+              <img src="images/real-tileset-animation.png" alt="Tilesets ANIMATION tab screenshot" />
+              <button type="button" class="hotspot" style="left: 46.0%; top: 12.0%;" data-num="1" data-title="Stamp &amp; Playback Mode" data-short="Single/Stamp · Loop/Ping-Pong/Once" data-desc="Single: Ctrl+LMB creates anchor, LMB adds 1×1 frame. Stamp: Ctrl+Shift+Drag creates a Stamp Anchor (auto W×H), Shift+Drag adds a combined frame." data-shortcut="Ctrl+Shift+Drag / Shift+Drag"></button>
+              <button type="button" class="hotspot" style="left: 58.0%; top: 12.0%;" data-num="2" data-title="Duration, Stamp Size &amp; Eye" data-short="Dur: 180 ms (10–5000 ms) · 2×2" data-desc="Set frame duration in milliseconds. The W×H badge appears automatically for multi-tile stamps. Toggle the preview card with the eye icon."></button>
+              <button type="button" class="hotspot" style="left: 56.0%; top: 57.0%;" data-num="3" data-title="Atlas Frame Sequence (F1–F3)" data-short="RMB delete frame · Ctrl+RMB delete anchor" data-desc="Colored outlines mark each frame in the active animation along with its sequence index." data-shortcut="RMB / Ctrl+RMB"></button>
+              <button type="button" class="hotspot" style="left: 31.0%; top: 84.0%;" data-num="4" data-title="PREVIEW #72 Card" data-short="Live proportional stamp preview" data-desc="Shows every sub-tile of the active frame at scale along with frame index, stamp size, and duration (F3/3 · 2×2 · 180 ms)."></button>
+              <button type="button" class="hotspot" style="left: 98.0%; top: 22.0%;" data-num="5" data-title="Animation List" data-short="All animation anchors" data-desc="Lists every anchor on this tileset (#36 4 frames 1×1, #72 3 frames 2×2). Click a row to preview it."></button>
+              <button type="button" class="hotspot" style="left: 98.0%; top: 66.0%;" data-num="6" data-title="Frame Animation List" data-short="Drag to reorder frames" data-desc="Displays F1, F2, F3 and their tile IDs. Drag handles reorder playback while keeping per-frame stamp dimensions synced." data-note="Supports Random Start Phase"></button>
             </div>
           </div>
           <div class="fig-legend"></div>
-        </figure>
-      </section>
-
-      <section>
-        <h2>5. Tab CUSTOM DATA (Field Bertipe per Tile)</h2>
-        <p>Menyimpan metadata bertipe (<code>Single</code> maupun <code>Array</code>) langsung pada masing-masing tile. Tile yang berisi custom data diberi badge emas kecil di pojok ubin. Seluruh 12 tipe data (Int, Float, Bool, String, Multilines, Color, Enum, Point, FilePath, EntityRef, Tile, dan Array) dijelaskan lengkap pada halaman <a href="fields.html">Tipe Fields &amp; Custom Data</a>.</p>
-        <figure class="figure-box" id="fig-tileset-custom-data">
+        </figure></section>
+      <section><h2>5. CUSTOM DATA tab (Typed tile fields)</h2><p>Attach structured <code>Single</code> or <code>Array</code> fields directly to individual tiles. Tagged tiles display a small gold badge in the corner. See <a href="fields.html">Fields &amp; Custom Data</a> for all 12 supported types.</p><figure class="figure-box" id="fig-tileset-custom-data">
           <div class="figure-header">
             <div class="figure-caption-top">
-              <span class="fig-badge">GAMBAR 7</span>
-              <span>Tilesets: Tab CUSTOM DATA</span>
-              <span class="fig-source-tag">Screenshot Asli</span>
+              <span class="fig-badge">FIGURE 7</span>
+              <span>Tilesets: CUSTOM DATA Tab</span>
+              <span class="fig-source-tag">Real Screenshot</span>
             </div>
             <div class="figure-controls">
-              <button type="button" class="mini-btn" data-action="toggle-labels">Tampilkan semua label</button>
+              <button type="button" class="mini-btn" data-action="toggle-labels">Show all labels</button>
             </div>
           </div>
           <div class="stage-wrap">
             <div class="stage">
-              <img src="images/real-tileset-custom-data.png" alt="Screenshot asli tab CUSTOM DATA pada Mapveil" />
-              <button type="button" class="hotspot" style="left: 53.0%; top: 6.0%;" data-num="1" data-title="Tab CUSTOM DATA" data-short="Kelola metadata bertipe per tile" data-desc="Pilih ubin dengan LMB untuk mengedit datanya di panel kanan, atau klik RMB pada ubin untuk menghapus seluruh custom data pada ubin tersebut."></button>
-              <button type="button" class="hotspot" style="left: 58.0%; top: 50.0%;" data-num="2" data-title="Badge Emas pada Tile" data-short="Penanda visual tile berisi custom data" data-desc="Empat ubin pada contoh Dark Legacy menampilkan badge emas kecil yang menandakan sudah memiliki entri custom data tersimpan."></button>
-              <button type="button" class="hotspot" style="left: 98.0%; top: 18.0%;" data-num="3" data-title="Header Field &amp; + Add" data-short="arr_1 · Array (Txt) · 1 item(s)" data-desc="Menampilkan nama field, tipe data, mode Single atau Array, dan tombol + Add untuk menambah elemen baru ke array."></button>
-              <button type="button" class="hotspot" style="left: 94.0%; top: 23.0%;" data-num="4" data-title="Baris Item &amp; Edit..." data-short="Buka editor teks multiline / tile picker" data-desc="Klik tombol Edit... untuk membuka dialog editor teks multi-baris bagi nilai panjang (seperti dialog atau konfigurasi JSON kecil)."></button>
-              <button type="button" class="hotspot" style="left: 90.0%; top: 91.0%;" data-num="5" data-title="+ Single Value / + Array" data-short="Tambah field baru pada tile terpilih" data-desc="Mendukung banyak entri field per tile dengan urutan drag-and-drop."></button>
+              <img src="images/real-tileset-custom-data.png" alt="Tilesets CUSTOM DATA tab screenshot" />
+              <button type="button" class="hotspot" style="left: 53.0%; top: 6.0%;" data-num="1" data-title="CUSTOM DATA Tab" data-short="Typed metadata per tile" data-desc="Left-click a tile to edit its entries on the right; right-click a tile to clear all custom data on that tile."></button>
+              <button type="button" class="hotspot" style="left: 58.0%; top: 50.0%;" data-num="2" data-title="Gold Tile Badge" data-short="Marks tiles with custom data" data-desc="Four tiles in Dark Legacy show the small gold badge indicating stored custom data entries."></button>
+              <button type="button" class="hotspot" style="left: 98.0%; top: 18.0%;" data-num="3" data-title="Field Header &amp; + Add" data-short="arr_1 · Array (Txt) · 1 item(s)" data-desc="Displays field key, data type, Single/Array mode, and + Add to append new array items."></button>
+              <button type="button" class="hotspot" style="left: 94.0%; top: 23.0%;" data-num="4" data-title="Item Row &amp; Edit..." data-short="Open multiline editor / tile picker" data-desc="Click Edit... to open the modal multi-line text editor for longer strings or snippets."></button>
+              <button type="button" class="hotspot" style="left: 90.0%; top: 91.0%;" data-num="5" data-title="+ Single Value / + Array" data-short="Add new field to tile" data-desc="Supports multiple reorderable typed fields per tile."></button>
             </div>
           </div>
           <div class="fig-legend"></div>
-        </figure>
-      </section>
+        </figure></section>
 
-      <nav class="pager" aria-label="Navigasi antar halaman">
-        <a class="prev" href="setup-proyek.html"><span class="pager-dir">&larr; Sebelumnya</span><span class="pager-label">01 · Setup Proyek &amp; Launcher</span></a>
-        <a class="next" href="enums.html"><span class="pager-dir">Selanjutnya &rarr;</span><span class="pager-label">03 · Workspace Enums</span></a>
+      <nav class="pager" aria-label="Page pagination">
+        <a class="prev" href="setup-proyek.html"><span class="pager-dir">&larr; Previous</span><span class="pager-label">01 · Project Setup &amp; Launcher</span></a>
+        <a class="next" href="enums.html"><span class="pager-dir">Next &rarr;</span><span class="pager-label">03 · Enums Workspace</span></a>
       </nav>
       <footer>
-        <span>Mapveil Level Design v0.1.5 · Panduan Interaktif (Bahasa Indonesia)</span>
-        <span>Screenshot asli aplikasi · Contoh proyek: Dark Legacy (salinan read-only)</span>
+        <span>Mapveil Level Design v0.1.5 · Interactive User Guide (English)</span>
+        <span>Real app screenshots · Sample project: Dark Legacy (read-only copy)</span>
       </footer>
     </main>
   </div>

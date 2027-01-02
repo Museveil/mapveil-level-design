@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Beranda · Panduan Mapveil Level Design</title>
+  <link rel="icon" type="image/png" href="../images/app_icon.png" />
+  <link rel="stylesheet" href="../styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-brand">
+      <button type="button" class="btn mobile-toc-btn" id="mobile-toc-btn" aria-label="Buka menu halaman">Menu</button>
+      <a href="index.html" style="display:flex;align-items:center;gap:10px;text-decoration:none;">
+        <img src="../images/app_icon.png" alt="Ikon Mapveil Level Design" />
+        <span class="topbar-title">Mapveil Level Design · Panduan</span>
+      </a>
+      <span class="version-pill">v0.1.5</span>
+    </div>
+    <div class="topbar-actions">
+      
+      <div class="lang-switch" role="group" aria-label="Bahasa"><a href="../index.html">EN</a><a href="index.html" class="active" aria-current="page">ID</a></div>
+      <button type="button" class="btn" id="theme-toggle">Mode Terang</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar" aria-label="Navigasi panduan Mapveil">
+      <div class="sidebar-label">Halaman Panduan</div>
+      <ul class="toc">
+      <li class="toc-group-label">Pengenalan</li>
+      <li><a href="index.html"><span class="toc-num">00</span>Beranda &amp; Gambaran Umum</a></li>
+      <li class="toc-group-label">Setup</li>
+      <li><a href="setup-proyek.html"><span class="toc-num">01</span>Setup Proyek &amp; Launcher</a></li>
+      <li class="toc-group-label">Workspace</li>
+      <li><a href="tilesets.html"><span class="toc-num">02</span>Workspace Tilesets</a></li>
+      <li><a href="enums.html"><span class="toc-num">03</span>Workspace Enums</a></li>
+      <li><a href="entities.html"><span class="toc-num">04</span>Workspace Entities</a></li>
+      <li class="toc-group-label">Referensi</li>
+      <li><a href="fields.html"><span class="toc-num">05</span>Tipe Fields &amp; Custom Data</a></li>
+      <li class="toc-group-label">Workspace</li>
+      <li><a href="layers.html"><span class="toc-num">06</span>Layers, Auto-Tile &amp; Parallax</a></li>
+      <li class="toc-group-label">Editor</li>
+      <li><a href="editor.html"><span class="toc-num">07</span>Editor Kanvas &amp; World</a></li>
+      <li class="toc-group-label">Integrasi</li>
+      <li><a href="pengaturan.html"><span class="toc-num">08</span>Settings, Ekspor &amp; Godot</a></li>
+      <li class="toc-group-label">Referensi</li>
+      <li><a href="shortcut.html"><span class="toc-num">09</span>Referensi Shortcut</a></li>
+      </ul>
+      <div class="sidebar-tip">
+        <strong>Cara memakai tooltip gambar:</strong> arahkan kursor ke nomor ungu di atas screenshot, atau klik untuk mengunci penjelasan. Tekan <kbd>Esc</kbd> untuk menutup tooltip, atau klik <strong>Tampilkan semua label</strong> di kanan atas gambar.
+      </div>
+    </aside>
+
+    <main>
+      
+      
+      <header class="hero">
+        <div class="hero-banner">
+          <img src="../images/launcher_banner.png" alt="Ilustrasi banner Mapveil Level Design" />
+        </div>
+        <div class="hero-body">
+          <div class="hero-kicker">Dokumentasi &amp; Tutorial Pengguna</div>
+          <h1>Panduan Lengkap Mapveil Level Design</h1>
+          <p>
+            Dokumentasi multi-halaman untuk Mapveil Level Design v0.1.5. Setiap workspace dipisah ke halaman sendiri dengan tangkapan layar asli aplikasi (contoh proyek <strong>Dark Legacy</strong>) lengkap dengan pin tooltip interaktif serta referensi seluruh tipe Fields dan Custom Data.
+          </p>
+          <div class="hero-meta">
+            <span class="meta-chip">10 Halaman Terstruktur</span>
+            <span class="meta-chip">14 Screenshot Asli</span>
+            <span class="meta-chip">12 Tipe Field &amp; Custom Data</span>
+            <span class="meta-chip">Godot Live Sync TCP :47621</span>
+          </div>
+        </div>
+      </header>
+
+      <section>
+        <div class="sec-head">
+          <span class="sec-tag">00</span>
+          <h2>Gambaran umum Mapveil</h2>
+        </div>
+        <p>
+          Mapveil adalah editor level 2D desktop yang ditulis dengan Rust dan egui. Struktur datanya mengikuti hierarki yang mirip LDtk (Project, World, Level, Layer, Entity, Enum, dan Tileset), sedangkan tampilan tab dokumennya mengikuti pola desktop seperti Tiled. Semua definisi dan level dibuka di tab area tengah, panel samping dapat dipindahkan atau diciutkan ke rel ikon, dan Console serta Asset Explorer berada di bagian bawah.
+        </p>
+
+        <div class="card-grid">
+          <div class="card">
+            <div class="card-title">Multi-file JSON &amp; IID stabil</div>
+            <p>Proyek disimpan sebagai <code>project.mvproj</code> dengan file definisi terpisah: <code>entity.mve</code>, <code>enum.mvn</code>, <code>tilesets/*.mvt</code>, <code>layers/*.mvl</code>, <code>worlds/*/*.mvw</code>, dan <code>levels/*.json</code>. Instance membawa IID bergaya UUID-v1 yang tidak berubah saat di-rename.</p>
+          </div>
+          <div class="card">
+            <div class="card-title">Undo &amp; Redo berbasis Command</div>
+            <p>Setiap perubahan pada proyek melewati Command (<kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd>). Status simpan tampil jelas di status bar bawah dan ada konfirmasi sebelum menutup perubahan yang belum disimpan.</p>
+          </div>
+          <div class="card">
+            <div class="card-title">Integrasi Godot langsung</div>
+            <p>Dari menu <strong>CONNECT &rarr; Godot</strong>, Mapveil menyediakan mode File Watcher (saat <kbd>Ctrl</kbd>+<kbd>S</kbd>) serta Live Sync TCP di port <code>47621</code> (termasuk LAN/Wi-Fi dan berbagi PNG tileset).</p>
+          </div>
+          <div class="card">
+            <div class="card-title">11 keluarga tema &amp; 2 bahasa</div>
+            <p>Mode System, Dark, dan Light untuk 11 keluarga tema (Studio, Catppuccin, Nord, Gruvbox, Dracula, Tokyo Night, One Dark, Solarized, Rose Pine, Kanagawa, Everforest) serta bahasa Indonesia dan Inggris.</p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="sec-head">
+          <span class="sec-tag">MAP</span>
+          <h2>Pilih halaman panduan</h2>
+        </div>
+        <div class="hub-grid">
+          <a class="hub-card" href="setup-proyek.html">
+            <div class="hub-card-top"><span class="hub-card-num">01</span><span class="hub-card-kbd">Launcher</span></div>
+            <div class="hub-card-title">Setup Proyek &amp; Launcher</div>
+            <div class="hub-card-desc">Membuat proyek baru, membuka proyek lama, opsi subfolder otomatis, grid default, dan struktur multi-file v3.</div>
+          </a>
+          <a class="hub-card" href="tilesets.html">
+            <div class="hub-card-top"><span class="hub-card-num">02</span><span class="hub-card-kbd">Ctrl+4</span></div>
+            <div class="hub-card-title">Workspace Tilesets</div>
+            <div class="hub-card-desc">Atlas vs Image Collection serta 5 screenshot tab lengkap: DEF, MARKING, COLLISION, ANIMATION (Single &amp; Stamp), dan CUSTOM DATA.</div>
+          </a>
+          <a class="hub-card" href="enums.html">
+            <div class="hub-card-top"><span class="hub-card-num">03</span><span class="hub-card-kbd">Ctrl+5</span></div>
+            <div class="hub-card-title">Workspace Enums</div>
+            <div class="hub-card-desc">Daftar konstanta bernama, ikon tileset, warna badge, dan penggunaannya di Entity, Marking, serta Biome.</div>
+          </a>
+          <a class="hub-card" href="entities.html">
+            <div class="hub-card-top"><span class="hub-card-num">04</span><span class="hub-card-kbd">Ctrl+3</span></div>
+            <div class="hub-card-title">Workspace Entities</div>
+            <div class="hub-card-desc">Template objek game, Pivot 3&times;3, Render Mode (Rect, Ellipse, Tile, NineSlice, Cross), Limits, dan pemetaan Godot ClassDB.</div>
+          </a>
+          <a class="hub-card" href="fields.html">
+            <div class="hub-card-top"><span class="hub-card-num">05</span><span class="hub-card-kbd">12 Tipe</span></div>
+            <div class="hub-card-title">Tipe Fields &amp; Custom Data</div>
+            <div class="hub-card-desc">Referensi lengkap Int, Float, Bool, String, Multilines, Color, Enum, Point, FilePath, EntityRef, Tile, Array, dan properti tampilan kanvas.</div>
+          </a>
+          <a class="hub-card" href="layers.html">
+            <div class="hub-card-top"><span class="hub-card-num">06</span><span class="hub-card-kbd">Ctrl+2</span></div>
+            <div class="hub-card-title">Layers, Auto-Tile &amp; Parallax</div>
+            <div class="hub-card-desc">5 jenis layer, Pattern Grid 7&times;7, Rule Assistant 16/47-tile, Exclude Tiles, dan Parallax dengan Mini Camera gabungan.</div>
+          </a>
+          <a class="hub-card" href="editor.html">
+            <div class="hub-card-top"><span class="hub-card-num">07</span><span class="hub-card-kbd">Ctrl+1</span></div>
+            <div class="hub-card-title">Editor Kanvas &amp; World</div>
+            <div class="hub-card-desc">Docking panel, Floating Properties, Console, Asset Explorer, layout World (Free/GridVania/Linear), Depth, dan Biome.</div>
+          </a>
+          <a class="hub-card" href="pengaturan.html">
+            <div class="hub-card-top"><span class="hub-card-num">08</span><span class="hub-card-kbd">Ctrl+6</span></div>
+            <div class="hub-card-title">Settings, Ekspor &amp; Godot</div>
+            <div class="hub-card-desc">Preferensi aplikasi &amp; proyek, jendela Export JSON dengan 5 filter, Quick Search Ctrl+K, dan Godot Live Sync TCP 47621.</div>
+          </a>
+          <a class="hub-card" href="shortcut.html">
+            <div class="hub-card-top"><span class="hub-card-num">09</span><span class="hub-card-kbd">Cari cepat</span></div>
+            <div class="hub-card-title">Referensi Shortcut</div>
+            <div class="hub-card-desc">Daftar lengkap seluruh pintasan keyboard Mapveil dilengkapi kolom pencarian langsung.</div>
+          </a>
+        </div>
+      </section>
+
+      <section>
+        <div class="sec-head">
+          <span class="sec-tag">ALUR</span>
+          <h2>Urutan setup proyek yang disarankan</h2>
+        </div>
+        <div class="workflow-steps">
+          <div class="wf-step"><div class="wf-step-num">LANGKAH 1</div><div class="wf-step-title">Setup Proyek</div><p>Buat proyek baru dari Launcher dan tentukan ukuran grid bawaan.</p></div>
+          <div class="wf-step"><div class="wf-step-num">LANGKAH 2</div><div class="wf-step-title">Tilesets &amp; Enums</div><p>Impor atlas PNG/koleksi gambar dan siapkan enum tag atau biome.</p></div>
+          <div class="wf-step"><div class="wf-step-num">LANGKAH 3</div><div class="wf-step-title">Entities &amp; Fields</div><p>Buat template objek beserta custom field bertipe sesuai kebutuhan.</p></div>
+          <div class="wf-step"><div class="wf-step-num">LANGKAH 4</div><div class="wf-step-title">Layers &amp; Auto-Tile</div><p>Susun layer IntGrid, Auto, Tiles, Entities, dan Parallax.</p></div>
+          <div class="wf-step"><div class="wf-step-num">LANGKAH 5</div><div class="wf-step-title">Edit &amp; Ekspor</div><p>Bangun level, tata World Overview, lalu sinkronkan ke Godot atau ekspor JSON.</p></div>
+        </div>
+      </section>
+
+      <nav class="pager" aria-label="Navigasi antar halaman">
+        <span></span>
+        <a class="next" href="setup-proyek.html"><span class="pager-dir">Selanjutnya &rarr;</span><span class="pager-label">01 · Setup Proyek &amp; Launcher</span></a>
+      </nav>
+      <footer>
+        <span>Mapveil Level Design v0.1.5 · Panduan Interaktif (Bahasa Indonesia)</span>
+        <span>Screenshot asli aplikasi · Contoh proyek: Dark Legacy (salinan read-only)</span>
+      </footer>
+    </main>
+  </div>
+
+  <div id="mv-tooltip" role="tooltip" aria-hidden="true">
+    <div class="tt-head">
+      <span class="tt-num"></span>
+      <span class="tt-title"></span>
+    </div>
+    <p class="tt-body"></p>
+    <div class="tt-meta">
+      <span class="tt-shortcut"></span>
+      <span class="tt-note"></span>
+    </div>
+  </div>
+
+  <script src="../app.js"></script>
+</body>
+</html>
