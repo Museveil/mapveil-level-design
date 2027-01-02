@@ -662,7 +662,6 @@ fn render_group_icon_picker(
                 ));
                 app.execute_command(Box::new(UpdateAutoRuleGroupCommand::new(def.id, upd)));
             }
-            close = true;
         }
         TilePickerEvent::Closed => close = true,
         TilePickerEvent::None | TilePickerEvent::SecondaryClicked(_) => {}

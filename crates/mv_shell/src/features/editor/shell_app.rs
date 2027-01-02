@@ -476,6 +476,13 @@ impl ShellApp {
             || self.search_palette.open
             || self.level_fields_modal.open
             || self.entity_field_tile_picker.is_some()
+            || self.layer_view_state.intgrid_tile_picker.is_some()
+            || self.layer_view_state.auto_tile_picker.is_some()
+            || self.layer_view_state.exclude_tile_picker.is_some()
+            || self.layer_view_state.require_tile_picker.is_some()
+            || self.layer_view_state.group_icon_picker.is_some()
+            || self.entity_view_state.tile_picker.is_some()
+            || self.entity_view_state.collection_picker.is_some()
             || self.export_window.open
             || self.log_detail_modal.is_some()
             || self.updater.dialog_open

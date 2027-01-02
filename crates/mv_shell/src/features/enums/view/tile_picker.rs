@@ -82,7 +82,7 @@ pub fn render_tile_picker_modal(app: &mut ShellApp, ctx: &Context, state: &mut E
         .show(ctx, &active_tileset_data, current_bound_tile_rect)
     {
         TilePickerEvent::Selected(picked_rect) => {
-            if let Some(target) = state.tile_picker.target.take() {
+            if let Some(target) = state.tile_picker.target.clone() {
                 let target_enum_id = target.enum_id;
                 let target_val_id = target.value_id;
 
@@ -158,16 +158,26 @@ fn render_enum_collection_picker(
         d.insert_temp(Id::new("mv_floating_modal_frame"), frame_nr);
     });
 
+    let open_frame_id = Id::new("enum_collection_picker_open_frame");
+    let opened_frame = ctx.data(|d| d.get_temp::<u64>(open_frame_id));
+    let is_opening_frame = match opened_frame {
+        None => {
+            ctx.data_mut(|d| d.insert_temp(open_frame_id, frame_nr));
+            true
+        }
+        Some(f) => f == frame_nr,
+    };
+
+    let screen = ctx.viewport_rect();
     egui::Area::new(Id::new("enum_collection_picker_backdrop"))
         .order(Order::Foreground)
         .fade_in(false)
-        .fixed_pos(egui::Pos2::ZERO)
+        .fixed_pos(screen.min)
         .show(ctx, |ui| {
-            ui.painter().rect_filled(
-                ctx.viewport_rect(),
-                CornerRadius::ZERO,
-                t.bg.gamma_multiply(0.65),
-            );
+            let (bg_rect, _) =
+                ui.allocate_exact_size(screen.size(), egui::Sense::click_and_drag());
+            ui.painter()
+                .rect_filled(bg_rect, CornerRadius::ZERO, t.bg.gamma_multiply(0.65));
         });
 
     let current_tile_id = state.tile_picker.target.as_ref().and_then(|target| {
@@ -183,7 +193,7 @@ fn render_enum_collection_picker(
     let mut close = false;
     let mut picked_id: Option<u32> = None;
 
-    egui::Window::new(format!("Pick Image — {tileset_name}"))
+    let win_resp = egui::Window::new(format!("Pick Image — {tileset_name}"))
         .id(Id::new("enum_collection_picker_window"))
         .order(Order::Foreground)
         .collapsible(false)
@@ -284,8 +294,21 @@ fn render_enum_collection_picker(
                 });
         });
 
+    if !is_opening_frame
+        && !egui::Popup::is_any_open(ctx)
+        && ctx.input(|i| i.pointer.button_clicked(egui::PointerButton::Primary))
+    {
+        if let Some(pos) = ctx.input(|i| i.pointer.interact_pos()) {
+            if let Some(resp) = &win_resp {
+                if !resp.response.rect.contains(pos) {
+                    close = true;
+                }
+            }
+        }
+    }
+
     if let Some(tile_id) = picked_id {
-        if let Some(target) = state.tile_picker.target.take() {
+        if let Some(target) = state.tile_picker.target.clone() {
             let target_enum_id = target.enum_id;
             let target_val_id = target.value_id;
             if let Some(ed) = app.enum_draft.iter_mut().find(|e| e.id == target_enum_id) {
@@ -305,9 +328,9 @@ fn render_enum_collection_picker(
             app.enum_draft_revision += 1;
             ctx.request_repaint();
         }
-        state.tile_picker.is_open = false;
-        state.tile_picker.target_val_id = None;
-    } else if close {
+    }
+    if close {
+        ctx.data_mut(|d| d.remove::<u64>(open_frame_id));
         state.tile_picker.is_open = false;
         state.tile_picker.target = None;
         state.tile_picker.target_val_id = None;

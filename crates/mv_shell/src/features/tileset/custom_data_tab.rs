@@ -471,7 +471,6 @@ pub(super) fn handle_entries_tile_picker(
                         }
                     }
                 }
-                picker.close();
             }
             TilePickerEvent::Closed => {
                 picker.close();

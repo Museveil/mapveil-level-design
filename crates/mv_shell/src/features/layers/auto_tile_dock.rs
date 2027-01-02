@@ -48,10 +48,10 @@ pub(super) fn render_auto_tile_workspace_docks(
     let panels_enabled = ctx.interactive && !wizard_open && !modal_open;
 
     // Unified dock columns for Auto-Tile: Rules (LeftTop), Exclude/Require Tiles (LeftBottom),
-    // Preview (RightTop), and Properties (RightBottom). Sharing one call guarantees
-    // panels moved across sides always stack vertically instead of side-by-side.
-    let mut specs = Vec::with_capacity(5);
-    let mut slot_kinds: Vec<u8> = Vec::with_capacity(5);
+    // Layer/Group Props (RightTop), and Preview/Rule Props (RightBottom). Sharing one call
+    // guarantees panels moved across sides always stack vertically instead of side-by-side.
+    let mut specs = Vec::with_capacity(7);
+    let mut slot_kinds: Vec<u8> = Vec::with_capacity(7);
     if !state.auto_dock_layout.left.panels.is_empty() {
         specs.push(crate::shared::ui::side_dock::DockPanelSpec {
             id: "layer_auto_rules_panel",
@@ -74,19 +74,31 @@ pub(super) fn render_auto_tile_workspace_docks(
     }
     if !state.auto_dock_layout.right_top.panels.is_empty() {
         specs.push(crate::shared::ui::side_dock::DockPanelSpec {
-            id: "layer_auto_right_top_dock",
-            title: "Preview",
+            id: "layer_auto_layer_dock",
+            title: "Layer",
             default_corner: crate::shared::ui::side_dock::DockCorner::RightTop,
         });
         slot_kinds.push(2);
+        specs.push(crate::shared::ui::side_dock::DockPanelSpec {
+            id: "layer_auto_group_props_dock",
+            title: "Group Props",
+            default_corner: crate::shared::ui::side_dock::DockCorner::RightTop,
+        });
+        slot_kinds.push(5);
     }
     if !state.auto_dock_layout.right_bottom.panels.is_empty() {
         specs.push(crate::shared::ui::side_dock::DockPanelSpec {
-            id: "layer_auto_right_bottom_dock",
-            title: "Properties",
+            id: "layer_auto_preview_dock",
+            title: "Preview",
             default_corner: crate::shared::ui::side_dock::DockCorner::RightBottom,
         });
         slot_kinds.push(3);
+        specs.push(crate::shared::ui::side_dock::DockPanelSpec {
+            id: "layer_auto_rule_props_dock",
+            title: "Rule Props",
+            default_corner: crate::shared::ui::side_dock::DockCorner::RightBottom,
+        });
+        slot_kinds.push(6);
     }
 
     if !specs.is_empty() {
@@ -145,52 +157,56 @@ pub(super) fn render_auto_tile_workspace_docks(
                     );
                 }
                 2 => {
-                    super::auto_tile_dock_tabs::render_mini_slot_tabs(
+                    render_slot_body(
+                        app,
                         ui,
                         t,
-                        &mut state.auto_dock_layout.right_top,
-                        &[
-                            (AUTO_PANEL_LAYER, "Layer"),
-                            (AUTO_PANEL_GROUP_PROPS, "Group Props"),
-                        ],
+                        state,
+                        def,
+                        &ctx,
+                        &PanelId::new(AUTO_PANEL_LAYER),
+                        panels_enabled,
+                        "right_top_layer",
                     );
-                    if let Some(active_id) = state.auto_dock_layout.right_top.active.clone() {
-                        render_slot_body(
-                            app,
-                            ui,
-                            t,
-                            state,
-                            def,
-                            &ctx,
-                            &active_id,
-                            panels_enabled,
-                            "right_top",
-                        );
-                    }
+                }
+                5 => {
+                    render_slot_body(
+                        app,
+                        ui,
+                        t,
+                        state,
+                        def,
+                        &ctx,
+                        &PanelId::new(AUTO_PANEL_GROUP_PROPS),
+                        panels_enabled,
+                        "right_top_group_props",
+                    );
+                }
+                3 => {
+                    render_slot_body(
+                        app,
+                        ui,
+                        t,
+                        state,
+                        def,
+                        &ctx,
+                        &PanelId::new(AUTO_PANEL_PREVIEW),
+                        panels_enabled,
+                        "right_bottom_preview",
+                    );
                 }
                 _ => {
-                    super::auto_tile_dock_tabs::render_mini_slot_tabs(
+                    render_slot_body(
+                        app,
                         ui,
                         t,
-                        &mut state.auto_dock_layout.right_bottom,
-                        &[
-                            (AUTO_PANEL_PREVIEW, "Preview"),
-                            (AUTO_PANEL_RULE_PROPS, "Rule Props"),
-                        ],
+                        state,
+                        def,
+                        &ctx,
+                        &PanelId::new(AUTO_PANEL_RULE_PROPS),
+                        panels_enabled,
+                        "right_bottom_rule_props",
                     );
-                    if let Some(active_id) = state.auto_dock_layout.right_bottom.active.clone() {
-                        render_slot_body(
-                            app,
-                            ui,
-                            t,
-                            state,
-                            def,
-                            &ctx,
-                            &active_id,
-                            panels_enabled,
-                            "right_bottom",
-                        );
-                    }
                 }
             },
         );

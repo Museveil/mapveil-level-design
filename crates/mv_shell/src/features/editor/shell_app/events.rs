@@ -448,7 +448,6 @@ impl ShellApp {
                         level_id, updates,
                     )));
                 }
-                close = true;
             }
             TilePickerEvent::Closed => {
                 close = true;

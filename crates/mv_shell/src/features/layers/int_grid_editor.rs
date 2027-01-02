@@ -750,7 +750,6 @@ fn render_intgrid_tile_picker(
                     app.execute_command(Box::new(UpdateLayerDefCommand::new(draft)));
                 }
             }
-            keep_open = false;
         }
         TilePickerEvent::Closed => keep_open = false,
         TilePickerEvent::None | TilePickerEvent::SecondaryClicked(_) => {}
