@@ -162,6 +162,9 @@ pub struct TilePicker {
     pub close_on_backdrop_click: bool,
     /// When `true`, selecting/dragging a tile or pressing Enter closes the picker.
     pub close_on_pick: bool,
+    /// Frame number when `show()` first rendered this open session (guards against closing
+    /// on the very same click that opened the picker).
+    opened_frame: Option<u64>,
 }
 
 impl Default for TilePicker {
@@ -192,7 +195,8 @@ impl Default for TilePicker {
             selected_tile_ids: std::collections::HashSet::new(),
             allow_right_click_unselect: false,
             close_on_backdrop_click: true,
-            close_on_pick: true,
+            close_on_pick: false,
+            opened_frame: None,
         }
     }
 }
@@ -237,6 +241,7 @@ impl TilePicker {
         self.is_right_dragging = false;
         self.last_drag_button = None;
         self.live_drag_rect = None;
+        self.opened_frame = None;
     }
 
     /// Opens the picker modal with a value ID string for compatibility.
@@ -276,6 +281,7 @@ impl TilePicker {
         self.last_drag_button = None;
         self.live_drag_rect = None;
         self.floating_combo_rect = None;
+        self.opened_frame = None;
     }
 
     /// Returns `true` if the modal is currently open.
@@ -356,25 +362,34 @@ impl TilePicker {
         let popup_rect = Rect::from_min_size(popup_min, popup_size);
 
         let frame_nr = ctx.cumulative_frame_nr();
+        let is_opening_frame = match self.opened_frame {
+            None => {
+                self.opened_frame = Some(frame_nr);
+                ctx.request_repaint();
+                true
+            }
+            Some(f) => f == frame_nr,
+        };
         ctx.data_mut(|d| {
             d.insert_temp(Id::new("mv_floating_modal_frame"), frame_nr);
         });
 
-        // 3. Subtle theme-aware backdrop behind modal (Order::Foreground)
+        // 3. Subtle theme-aware backdrop behind modal (Order::Foreground) capturing pointer input
+        // so clicks/drags never leak through to the editor UI behind it.
         egui::Area::new(Id::new("tile_picker_backdrop"))
             .order(Order::Foreground)
             .fade_in(false)
-            .fixed_pos(Pos2::ZERO)
+            .fixed_pos(screen_rect.min)
             .show(ctx, |ui| {
-                ui.painter().rect_filled(
-                    screen_rect,
-                    CornerRadius::ZERO,
-                    t.bg.gamma_multiply(0.65),
-                );
+                let (bg_rect, _) =
+                    ui.allocate_exact_size(screen_rect.size(), egui::Sense::click_and_drag());
+                ui.painter()
+                    .rect_filled(bg_rect, CornerRadius::ZERO, t.bg.gamma_multiply(0.65));
             });
 
-        // Detect click outside popup to close (only when not actively dragging or popup open)
+        // Detect click outside popup to close (skipping the opening frame and active drags/popups)
         if self.close_on_backdrop_click
+            && !is_opening_frame
             && !self.is_right_dragging
             && !egui::Popup::is_any_open(ctx)
             && ctx.input(|i| i.pointer.button_clicked(egui::PointerButton::Primary))

@@ -3,7 +3,6 @@
 pub mod attributes_card;
 pub mod auto_tile_context_menu;
 pub mod auto_tile_dock;
-mod auto_tile_dock_tabs;
 pub mod auto_tile_groups_col;
 pub mod auto_tile_modifiers;
 pub mod auto_tile_pattern_col;

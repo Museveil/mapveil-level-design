@@ -937,8 +937,6 @@ fn render_tile_filter_panel(
                 .iter()
                 .map(|ts| (ts.id, ts.name.clone()))
                 .collect();
-            picker.close_on_backdrop_click = false;
-            picker.close_on_pick = false;
             picker.open(Some(format!("{lower}:{uid}")), Some(ts_id), None);
             *mode.picker_slot(state) = Some((def.id, uid, picker));
             ui.ctx().request_repaint();
@@ -969,8 +967,6 @@ fn render_tile_filter_panel(
                         .unwrap_or(1);
                     let cur = picker.selected_tile_rect;
                     picker.allow_right_click_unselect = true;
-                    picker.close_on_backdrop_click = false;
-                    picker.close_on_pick = false;
                     picker.selected_tile_ids = mode
                         .list(def)
                         .iter()

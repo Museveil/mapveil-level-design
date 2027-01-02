@@ -856,7 +856,6 @@ pub fn render_auto_rule_tile_picker(
                     updated,
                 )));
             }
-            close = true;
         }
         TilePickerEvent::Closed => close = true,
         TilePickerEvent::None | TilePickerEvent::SecondaryClicked(_) => {}

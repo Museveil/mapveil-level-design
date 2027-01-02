@@ -11,7 +11,9 @@ use egui::{
 use mv_canvas::theme::{self, Tokens};
 use mv_io::updater::format_asset_size;
 
+use crate::features::editor::i18n::keys as ek;
 use crate::features::editor::shell_app::ShellApp;
+use crate::shared::i18n::tr;
 use crate::shared::ui::window_chrome::dialog_header_bar_with_right;
 use crate::shared::updater::{UpdateState, APP_VERSION};
 
@@ -25,6 +27,8 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
     if !is_update_dialog_open(app) {
         return;
     }
+
+    crate::features::editor::i18n::register();
 
     // Register with ShellApp's modal blocking guard (Golden Rule #12).
     let frame_nr = ctx.cumulative_frame_nr();
@@ -60,8 +64,8 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
         | UpdateState::ReadyToInstall { .. }
         | UpdateState::Installing { .. }
         | UpdateState::ReadyToRestart { .. }
-        | UpdateState::DownloadedManual { .. } => "UPDATE AVAILABLE",
-        _ => "CHECK FOR UPDATES",
+        | UpdateState::DownloadedManual { .. } => tr(ek::UPDATE_TITLE_AVAILABLE),
+        _ => tr(ek::UPDATE_TITLE_CHECK),
     };
     let header_revision = app
         .updater
@@ -107,7 +111,7 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                             match app.updater.release_info().cloned() {
                                 Some(release) => {
                                     ui.label(
-                                        RichText::new("PATCH NOTES / WHAT'S NEW")
+                                        RichText::new(tr(ek::UPDATE_PATCH_NOTES))
                                             .size(10.0)
                                             .strong()
                                             .color(t.muted),
@@ -152,8 +156,9 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                                             format_asset_size(asset.size)
                                         ),
                                         UpdateState::Available { asset: None, .. } => format!(
-                                            "Format: {}  ·  No matching package found in this release",
-                                            fmt.label()
+                                            "Format: {}  ·  {}",
+                                            fmt.label(),
+                                            tr(ek::UPDATE_NO_MATCHING_PKG)
                                         ),
                                         UpdateState::ReadyToInstall { file_path, .. }
                                         | UpdateState::Installing { file_path, .. }
@@ -175,13 +180,16 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                                 }
                                 None => {
                                     ui.label(
-                                        RichText::new(format!("Current version: v{APP_VERSION}"))
-                                            .size(12.0)
-                                            .strong()
-                                            .color(t.ink_strong),
+                                        RichText::new(format!(
+                                            "{} v{APP_VERSION}",
+                                            tr(ek::UPDATE_CURRENT_VERSION)
+                                        ))
+                                        .size(12.0)
+                                        .strong()
+                                        .color(t.ink_strong),
                                     );
                                     let status = if app.updater.status_line.is_empty() {
-                                        "Click Check for Updates to query GitHub Releases."
+                                        tr(ek::UPDATE_IDLE_HINT)
                                     } else {
                                         app.updater.status_line.as_str()
                                     };
@@ -240,7 +248,7 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                                     && ui
                                         .add(
                                             egui::Button::new(
-                                                RichText::new("Check Again")
+                                                RichText::new(tr(ek::UPDATE_CHECK_AGAIN))
                                                     .size(11.5)
                                                     .color(t.ink),
                                             )
@@ -264,9 +272,13 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                                             ..
                                         } => {
                                             let dl_label = if format.short_ext().is_empty() {
-                                                "Download & Install".to_string()
+                                                tr(ek::UPDATE_BUTTON).to_string()
                                             } else {
-                                                format!("Download & Install ({})", format.short_ext())
+                                                format!(
+                                                    "{} ({})",
+                                                    tr(ek::UPDATE_BUTTON),
+                                                    format.short_ext()
+                                                )
                                             };
                                             if ui
                                                 .add(
@@ -279,7 +291,7 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                                                     .fill(t.accent)
                                                     .stroke(Stroke::NONE)
                                                     .corner_radius(CornerRadius::ZERO)
-                                                    .min_size(vec2(176.0, 28.0)),
+                                                    .min_size(vec2(148.0, 28.0)),
                                                 )
                                                 .clicked()
                                             {
@@ -288,7 +300,7 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                                             if ui
                                                 .add(
                                                     egui::Button::new(
-                                                        RichText::new("Later")
+                                                        RichText::new(tr(ek::UPDATE_LATER))
                                                             .size(11.5)
                                                             .color(t.ink),
                                                     )
@@ -310,7 +322,7 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                                             if ui
                                                 .add(
                                                     egui::Button::new(
-                                                        RichText::new("Open Release Page")
+                                                        RichText::new(tr(ek::UPDATE_OPEN_RELEASE))
                                                             .size(11.5)
                                                             .strong()
                                                             .color(t.invert_fg),
@@ -327,7 +339,7 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                                             if ui
                                                 .add(
                                                     egui::Button::new(
-                                                        RichText::new("Later")
+                                                        RichText::new(tr(ek::UPDATE_LATER))
                                                             .size(11.5)
                                                             .color(t.ink),
                                                     )
@@ -344,8 +356,15 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                                         UpdateState::ReadyToInstall {
                                             release, format, ..
                                         } => {
-                                            let install_label =
-                                                format!("Install Update ({})", format.short_ext());
+                                            let install_label = if format.short_ext().is_empty() {
+                                                tr(ek::UPDATE_BUTTON).to_string()
+                                            } else {
+                                                format!(
+                                                    "{} ({})",
+                                                    tr(ek::UPDATE_BUTTON),
+                                                    format.short_ext()
+                                                )
+                                            };
                                             if ui
                                                 .add(
                                                     egui::Button::new(
@@ -357,7 +376,7 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                                                     .fill(t.accent)
                                                     .stroke(Stroke::NONE)
                                                     .corner_radius(CornerRadius::ZERO)
-                                                    .min_size(vec2(148.0, 28.0)),
+                                                    .min_size(vec2(132.0, 28.0)),
                                                 )
                                                 .clicked()
                                             {
@@ -366,7 +385,7 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                                             if ui
                                                 .add(
                                                     egui::Button::new(
-                                                        RichText::new("Open Release Page")
+                                                        RichText::new(tr(ek::UPDATE_OPEN_RELEASE))
                                                             .size(11.5)
                                                             .color(t.ink),
                                                     )
@@ -382,7 +401,7 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                                             if ui
                                                 .add(
                                                     egui::Button::new(
-                                                        RichText::new("Later")
+                                                        RichText::new(tr(ek::UPDATE_LATER))
                                                             .size(11.5)
                                                             .color(t.ink),
                                                     )
@@ -400,7 +419,7 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                                             if ui
                                                 .add(
                                                     egui::Button::new(
-                                                        RichText::new("Restart & Apply")
+                                                        RichText::new(tr(ek::UPDATE_RESTART_APPLY))
                                                             .size(11.5)
                                                             .strong()
                                                             .color(t.invert_fg),
@@ -417,7 +436,7 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                                             if ui
                                                 .add(
                                                     egui::Button::new(
-                                                        RichText::new("Later")
+                                                        RichText::new(tr(ek::UPDATE_LATER))
                                                             .size(11.5)
                                                             .color(t.ink),
                                                     )
@@ -435,7 +454,7 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                                             if ui
                                                 .add(
                                                     egui::Button::new(
-                                                        RichText::new("Open Release Page")
+                                                        RichText::new(tr(ek::UPDATE_OPEN_RELEASE))
                                                             .size(11.5)
                                                             .strong()
                                                             .color(t.invert_fg),
@@ -452,7 +471,7 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                                             if ui
                                                 .add(
                                                     egui::Button::new(
-                                                        RichText::new("Close")
+                                                        RichText::new(tr(ek::UPDATE_CLOSE))
                                                             .size(11.5)
                                                             .color(t.ink),
                                                     )
@@ -471,7 +490,7 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                                                 .add_enabled(
                                                     !is_busy,
                                                     egui::Button::new(
-                                                        RichText::new("Close")
+                                                        RichText::new(tr(ek::UPDATE_CLOSE))
                                                             .size(11.5)
                                                             .color(t.ink),
                                                     )

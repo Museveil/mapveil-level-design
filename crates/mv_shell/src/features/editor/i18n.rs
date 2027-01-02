@@ -41,6 +41,18 @@ pub mod keys {
     pub const DISCLAIMER_ITEM_DOCS: &str = "editor.disclaimer.item_docs";
     pub const DISCLAIMER_DONT_SHOW: &str = "editor.disclaimer.dont_show";
     pub const DISCLAIMER_ACCEPT: &str = "editor.disclaimer.accept";
+    pub const UPDATE_TITLE_AVAILABLE: &str = "editor.update.title_available";
+    pub const UPDATE_TITLE_CHECK: &str = "editor.update.title_check";
+    pub const UPDATE_PATCH_NOTES: &str = "editor.update.patch_notes";
+    pub const UPDATE_NO_MATCHING_PKG: &str = "editor.update.no_matching_pkg";
+    pub const UPDATE_CURRENT_VERSION: &str = "editor.update.current_version";
+    pub const UPDATE_IDLE_HINT: &str = "editor.update.idle_hint";
+    pub const UPDATE_CHECK_AGAIN: &str = "editor.update.check_again";
+    pub const UPDATE_BUTTON: &str = "editor.update.button";
+    pub const UPDATE_LATER: &str = "editor.update.later";
+    pub const UPDATE_OPEN_RELEASE: &str = "editor.update.open_release";
+    pub const UPDATE_RESTART_APPLY: &str = "editor.update.restart_apply";
+    pub const UPDATE_CLOSE: &str = "editor.update.close";
 
     pub const ALL: &[&str] = &[
         MENU_FILE,
@@ -77,6 +89,18 @@ pub mod keys {
         DISCLAIMER_ITEM_DOCS,
         DISCLAIMER_DONT_SHOW,
         DISCLAIMER_ACCEPT,
+        UPDATE_TITLE_AVAILABLE,
+        UPDATE_TITLE_CHECK,
+        UPDATE_PATCH_NOTES,
+        UPDATE_NO_MATCHING_PKG,
+        UPDATE_CURRENT_VERSION,
+        UPDATE_IDLE_HINT,
+        UPDATE_CHECK_AGAIN,
+        UPDATE_BUTTON,
+        UPDATE_LATER,
+        UPDATE_OPEN_RELEASE,
+        UPDATE_RESTART_APPLY,
+        UPDATE_CLOSE,
     ];
 }
 

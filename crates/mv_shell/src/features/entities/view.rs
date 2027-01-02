@@ -347,7 +347,6 @@ fn render_entity_tile_picker(
                     }
                 }
             }
-            close_picker = true;
         }
         TilePickerEvent::Closed => {
             close_picker = true;

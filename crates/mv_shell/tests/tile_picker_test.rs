@@ -174,7 +174,7 @@ fn test_tile_picker_keyboard_shortcuts() {
         "Ctrl+H should have toggled grid to false"
     );
 
-    // Enter applies selected tile and closes
+    // Enter applies selected tile; default `close_on_pick = false` keeps the picker open.
     let mut out2 = ctx.run_ui(
         RawInput {
             events: vec![egui::Event::Key {
@@ -192,7 +192,10 @@ fn test_tile_picker_keyboard_shortcuts() {
         },
     );
     out2.textures_delta.clear();
-    assert!(!picker.is_open());
+    assert!(
+        picker.is_open(),
+        "default close_on_pick = false must keep picker open after Enter"
+    );
 }
 
 #[test]
@@ -690,4 +693,76 @@ fn test_tile_picker_floating_combo_renders_top_left_and_switches_without_picking
     assert_eq!(picker.tileset_id, Some(TilesetDefId(2)));
     assert!(picker.needs_initial_fit);
     assert!(picker.is_open());
+}
+
+#[test]
+fn test_tile_picker_default_closes_only_on_esc_or_backdrop_after_opening_frame() {
+    let ctx = Context::default();
+    let mut picker = TilePicker::new();
+    assert!(!picker.close_on_pick, "close_on_pick must default to false");
+    assert!(
+        picker.close_on_backdrop_click,
+        "close_on_backdrop_click must default to true"
+    );
+    picker.set_project_root(Some(&workspace_root()));
+    picker.open(Some("Val".to_string()), None, Some(TileRect::single(0, 0)));
+    let empty_data = TilesetData::empty();
+    let screen = Rect::from_min_size(Pos2::ZERO, vec2(1280.0, 800.0));
+    let outside = Pos2::new(10.0, 10.0);
+
+    // Clicking outside on the very first (opening) frame must NOT dismiss the picker.
+    let mut out0 = ctx.run_ui(
+        RawInput {
+            screen_rect: Some(screen),
+            events: vec![
+                egui::Event::PointerMoved(outside),
+                egui::Event::PointerButton {
+                    pos: outside,
+                    button: PointerButton::Primary,
+                    pressed: true,
+                    modifiers: Modifiers::NONE,
+                },
+                egui::Event::PointerButton {
+                    pos: outside,
+                    button: PointerButton::Primary,
+                    pressed: false,
+                    modifiers: Modifiers::NONE,
+                },
+            ],
+            ..Default::default()
+        },
+        |ctx| {
+            assert_eq!(picker.show(ctx, &empty_data, None), TilePickerEvent::None);
+        },
+    );
+    out0.textures_delta.clear();
+    assert!(picker.is_open());
+
+    // Clicking outside on a subsequent frame MUST close the picker.
+    let mut out1 = ctx.run_ui(
+        RawInput {
+            screen_rect: Some(screen),
+            events: vec![
+                egui::Event::PointerMoved(outside),
+                egui::Event::PointerButton {
+                    pos: outside,
+                    button: PointerButton::Primary,
+                    pressed: true,
+                    modifiers: Modifiers::NONE,
+                },
+                egui::Event::PointerButton {
+                    pos: outside,
+                    button: PointerButton::Primary,
+                    pressed: false,
+                    modifiers: Modifiers::NONE,
+                },
+            ],
+            ..Default::default()
+        },
+        |ctx| {
+            assert_eq!(picker.show(ctx, &empty_data, None), TilePickerEvent::Closed);
+        },
+    );
+    out1.textures_delta.clear();
+    assert!(!picker.is_open());
 }
