@@ -188,12 +188,12 @@ impl TileFilterMode {
         to: usize,
     ) {
         match self {
-            Self::Exclude => {
-                app.execute_command(Box::new(ReorderExcludeTilesCommand::new(layer_id, from, to)))
-            }
-            Self::Require => {
-                app.execute_command(Box::new(ReorderRequireTilesCommand::new(layer_id, from, to)))
-            }
+            Self::Exclude => app.execute_command(Box::new(ReorderExcludeTilesCommand::new(
+                layer_id, from, to,
+            ))),
+            Self::Require => app.execute_command(Box::new(ReorderRequireTilesCommand::new(
+                layer_id, from, to,
+            ))),
         }
     }
 }
