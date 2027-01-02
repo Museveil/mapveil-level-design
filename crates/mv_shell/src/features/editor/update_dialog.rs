@@ -224,12 +224,15 @@ pub fn render_update_dialog(app: &mut ShellApp, ctx: &egui::Context) {
                                     | UpdateState::ReadyToRestart { .. }
                                     | UpdateState::DownloadedManual { .. }
                             ) {
-                                let status_color =
-                                    if app.updater.status_line.starts_with("Auto-install failed:") {
-                                        t.bad
-                                    } else {
-                                        t.good
-                                    };
+                                let status_color = if app
+                                    .updater
+                                    .status_line
+                                    .starts_with("Auto-install failed:")
+                                {
+                                    t.bad
+                                } else {
+                                    t.good
+                                };
                                 ui.add(
                                     egui::Label::new(
                                         RichText::new(&app.updater.status_line)

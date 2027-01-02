@@ -174,8 +174,7 @@ fn render_enum_collection_picker(
         .fade_in(false)
         .fixed_pos(screen.min)
         .show(ctx, |ui| {
-            let (bg_rect, _) =
-                ui.allocate_exact_size(screen.size(), egui::Sense::click_and_drag());
+            let (bg_rect, _) = ui.allocate_exact_size(screen.size(), egui::Sense::click_and_drag());
             ui.painter()
                 .rect_filled(bg_rect, CornerRadius::ZERO, t.bg.gamma_multiply(0.65));
         });
