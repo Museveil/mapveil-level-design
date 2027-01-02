@@ -300,11 +300,27 @@ pub(crate) fn render_world_level_tiles_batched(
                         for r in &g.rules {
                             r.id.hash(&mut fp_h);
                             r.active.hash(&mut fp_h);
+                            r.size.hash(&mut fp_h);
                             r.pattern.hash(&mut fp_h);
                             r.exclude_pattern.hash(&mut fp_h);
                             r.tile_rects.hash(&mut fp_h);
+                            r.tile_mode.hash(&mut fp_h);
+                            r.pivot_x.to_bits().hash(&mut fp_h);
+                            r.pivot_y.to_bits().hash(&mut fp_h);
                             r.chance.to_bits().hash(&mut fp_h);
                             r.break_on_match.hash(&mut fp_h);
+                            r.flip_x.hash(&mut fp_h);
+                            r.flip_y.hash(&mut fp_h);
+                            r.x_modulo.hash(&mut fp_h);
+                            r.y_modulo.hash(&mut fp_h);
+                            r.x_offset.hash(&mut fp_h);
+                            r.y_offset.hash(&mut fp_h);
+                            r.checker.hash(&mut fp_h);
+                            r.out_of_bounds_value.hash(&mut fp_h);
+                            r.perlin_active.hash(&mut fp_h);
+                            r.perlin_seed.hash(&mut fp_h);
+                            r.perlin_scale.to_bits().hash(&mut fp_h);
+                            r.perlin_octaves.hash(&mut fp_h);
                         }
                     }
                     let fp = fp_h.finish();

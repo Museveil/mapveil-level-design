@@ -132,12 +132,10 @@ pub fn render_editor_toolbar(app: &mut ShellApp, ui: &mut Ui) {
                 // Contextual Tilemap transform & stacking controls (shown ONLY when a Tiles layer is selected).
                 if layer_kind == Some(LayerKind::Tiles) {
                     separator(ui, &t);
-                    let cfg_id = egui::Id::new("mv_tile_brush_transform");
+                    let cfg_id = egui::Id::new(mv_ui_api::session::TILE_BRUSH_CFG_ID);
                     let mut cfg = ui
                         .ctx()
-                        .data(|d| {
-                            d.get_temp::<mv_feature_tileset::tools::TileBrushTransform>(cfg_id)
-                        })
+                        .data(|d| d.get_temp::<mv_ui_api::session::TileBrushTransform>(cfg_id))
                         .unwrap_or_default();
                     let mut changed = false;
 

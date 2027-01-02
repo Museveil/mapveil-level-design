@@ -55,23 +55,8 @@ pub(crate) fn resolve_intgrid_value(
         .unwrap_or(1)
 }
 
-/// Canvas tool for painting tiles or integer values.
-/// Shared egui temp-data key linking the contextual Tilemap toolbar and [`PaintTool`].
-pub const TILE_BRUSH_CFG_ID: &str = "mv_tile_brush_transform";
-
-/// Active transform & stacking settings for manual Tilemap painting.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct TileBrushTransform {
-    pub flip_x: bool,
-    pub flip_y: bool,
-    /// Clockwise 90-degree steps (`0..=3`).
-    pub rotation: u8,
-    /// When `true`, painting a different tile onto an occupied cell stacks it on top.
-    /// Identical tiles (same tileset/tile/flip/rotation) are never stacked twice.
-    pub stack_mode: bool,
-    /// When `true`, painting with a multi-tile selection picks one random tile per cell.
-    pub random_mode: bool,
-}
+/// Shared tile brush transform settings re-exported from `mv_ui_api::session`.
+pub use mv_ui_api::session::{TileBrushTransform, TILE_BRUSH_CFG_ID};
 
 /// Undoable command that stacks a distinct [`mv_core::layer::TileRef`] onto `layer.tile_overlays`.
 #[derive(Debug, Clone)]
