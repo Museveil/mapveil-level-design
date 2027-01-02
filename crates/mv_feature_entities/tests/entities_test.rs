@@ -568,6 +568,104 @@ fn field_default_edits_merge_per_stroke() {
 }
 
 #[test]
+fn changing_bool_default_updates_unchanged_instances_and_reverts() {
+    let fixture = fixture();
+    let mut project = fixture.project;
+    let def_id = fixture.entity_def_id;
+    let mut stack = UndoStack::new();
+
+    let field = FieldDef {
+        name: "active".to_string(),
+        field_type: FieldType::Bool,
+        default_value: Some(FieldValue::Bool(true)),
+        ..Default::default()
+    };
+    stack
+        .execute(
+            Box::new(AddEntityFieldCommand::new(def_id, field.clone())),
+            &mut project,
+        )
+        .expect("add bool field");
+    let snapshot = project.clone();
+
+    let updated = FieldDef {
+        default_value: Some(FieldValue::Bool(false)),
+        ..field
+    };
+    stack
+        .execute(
+            Box::new(UpdateEntityFieldCommand::new(def_id, "active", updated)),
+            &mut project,
+        )
+        .expect("update bool default");
+
+    assert_eq!(
+        entity(&project, EntityId::new(2)).fields.get("active"),
+        Some(&FieldValue::Bool(false))
+    );
+
+    stack.undo(&mut project).expect("undo bool default");
+    assert_eq!(project, snapshot);
+}
+
+#[test]
+fn changing_default_preserves_manually_overridden_instances() {
+    let fixture = fixture();
+    let mut project = fixture.project;
+    let def_id = fixture.entity_def_id;
+
+    // Add a second Player instance with a manual health override (25 vs default 10).
+    if let Some(level) = project.level_mut(fixture.level_id) {
+        if let Some(LayerData::Entities(list)) = level.layers.first_mut().map(|l| &mut l.data) {
+            list.push(EntityInstance {
+                iid: Default::default(),
+                id: EntityId::new(99),
+                def_id,
+                pos_px: IVec2::new(128, 16),
+                size_px: UVec2::splat(16),
+                fields: {
+                    let mut values = mv_core::fields::FieldValues::new();
+                    values.set("health", FieldValue::Int(25));
+                    values
+                },
+                flip_x: false,
+                flip_y: false,
+                rotation: 0.0,
+            });
+        }
+    }
+    let snapshot = project.clone();
+
+    let updated = FieldDef {
+        name: "health".to_string(),
+        field_type: FieldType::Int,
+        default_value: Some(FieldValue::Int(20)),
+        ..Default::default()
+    };
+    let mut stack = UndoStack::new();
+    stack
+        .execute(
+            Box::new(UpdateEntityFieldCommand::new(def_id, "health", updated)),
+            &mut project,
+        )
+        .expect("update int default");
+
+    // Instance matching old default (10) follows new default (20).
+    assert_eq!(
+        entity(&project, EntityId::new(2)).fields.get("health"),
+        Some(&FieldValue::Int(20))
+    );
+    // Instance with manual override (25) stays unchanged.
+    assert_eq!(
+        entity(&project, EntityId::new(99)).fields.get("health"),
+        Some(&FieldValue::Int(25))
+    );
+
+    stack.undo(&mut project).expect("undo int default");
+    assert_eq!(project, snapshot);
+}
+
+#[test]
 fn stroke_tracker_forgets_quiet_frames() {
     let mut tracker = StrokeTracker::default();
     tracker.begin_frame();

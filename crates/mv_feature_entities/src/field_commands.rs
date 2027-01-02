@@ -10,7 +10,7 @@ use mv_core::fields::{FieldDef, FieldValue};
 use mv_core::id::{EntityDefId, EntityId, LevelId};
 use mv_core::project::Project;
 
-use crate::field_defs::{coerce_field_value, default_field_value};
+use crate::field_defs::{coerce_field_value, default_field_value, default_value_for_field};
 use crate::helpers::for_each_instance_mut;
 
 #[derive(Debug, Clone)]
@@ -216,19 +216,27 @@ impl Command for UpdateEntityFieldCommand {
             )));
         }
 
+        let prev_field = def.fields[index].clone();
         if self.previous.is_none() {
-            self.previous = Some((index, def.fields[index].clone()));
+            self.previous = Some((index, prev_field.clone()));
         }
         def.fields[index] = self.field.clone();
 
         let old_name = self.old_name.clone();
         let field_type = self.field.field_type.clone();
+        let same_type = prev_field.field_type == field_type;
+        let prev_default = default_value_for_field(&prev_field, &enums);
+        let new_default = default_value_for_field(&self.field, &enums);
+        let default_changed = same_type && prev_default != new_default;
         let default = default_for(&self.field, &enums);
         let migrations = &mut self.migrations;
         migrations.clear();
         for_each_instance_mut(p, self.def_id, |level_id, entity| {
             let old_value = entity.fields.get(&old_name).cloned();
             let new_value = match &old_value {
+                Some(value) if default_changed && *value == prev_default => {
+                    Some(new_default.clone())
+                }
                 Some(value) => Some(coerce_field_value(value, &field_type, &enums)),
                 None if old_name != new_name => Some(default.clone()),
                 None => None,
