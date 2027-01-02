@@ -69,7 +69,7 @@ impl TileFilterMode {
         }
     }
 
-    fn list<'a>(self, def: &'a LayerDef) -> &'a [ExcludeTileDef] {
+    fn list(self, def: &LayerDef) -> &[ExcludeTileDef] {
         match self {
             Self::Exclude => &def.exclude_tiles,
             Self::Require => &def.require_tiles,
