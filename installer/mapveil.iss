@@ -1,9 +1,9 @@
 ; Mapveil Level Design - Inno Setup 6 Installer Script
 ; Build via: .\scripts\build_installer.ps1
-; Or directly: iscc /DMyAppVersion=0.1.6 installer\mapveil.iss
+; Or directly: iscc /DMyAppVersion=0.1.7 installer\mapveil.iss
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.1.6"
+  #define MyAppVersion "0.1.7"
 #endif
 
 #define MyAppName      "Mapveil Level Design"
