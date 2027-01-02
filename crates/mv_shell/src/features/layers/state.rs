@@ -233,6 +233,16 @@ pub struct LayerViewState {
     pub exclude_color_modal: Option<u32>,
     /// Active multi-select `TilePicker` session for an exclude tile item `(layer_id, uid, picker)`.
     pub exclude_tile_picker: Option<(LayerDefId, u32, TilePicker)>,
+    /// Active require tile UID painted onto rule pattern cells (`Some` = require paint mode).
+    pub active_require_uid: Option<u32>,
+    /// Selected require tile card UID in the `REQUIRE TILES` panel.
+    pub selected_require_uid: Option<u32>,
+    /// Drag reorder state for require tile items.
+    pub require_drag: DragListState,
+    /// Require tile UID whose color picker modal is currently open.
+    pub require_color_modal: Option<u32>,
+    /// Active multi-select `TilePicker` session for a require tile item `(layer_id, uid, picker)`.
+    pub require_tile_picker: Option<(LayerDefId, u32, TilePicker)>,
     /// Currently active tileset ID in the `AUTO TILE` tab (for multi-tileset layers).
     pub active_auto_tileset_id: Option<mv_core::id::TilesetDefId>,
     /// Layer ID whose `Select Tilesets` modal dialog is currently open.
@@ -253,9 +263,14 @@ pub struct LayerViewState {
     pub renaming_exclude_uid: Option<u32>,
     /// Transient text buffer for inline exclude renaming.
     pub exclude_rename_buf: String,
+    /// Require tile UID currently being renamed inline (label mode otherwise).
+    pub renaming_require_uid: Option<u32>,
+    /// Transient text buffer for inline require renaming.
+    pub require_rename_buf: String,
     /// Clipboard buffer for rule group copy/cut/paste.
     pub copied_rule_group: Option<AutoLayerRuleGroup>,
     pub copied_exclude_tile: Option<mv_core::auto_rules::ExcludeTileDef>,
+    pub copied_require_tile: Option<mv_core::auto_rules::RequireTileDef>,
     /// Clipboard buffer for individual rule copy/cut/paste.
     pub copied_rule: Option<AutoLayerRuleDef>,
     /// Group ID whose color picker modal is open.
@@ -324,6 +339,11 @@ impl Default for LayerViewState {
             exclude_drag: DragListState::new(),
             exclude_color_modal: None,
             exclude_tile_picker: None,
+            active_require_uid: None,
+            selected_require_uid: None,
+            require_drag: DragListState::new(),
+            require_color_modal: None,
+            require_tile_picker: None,
             active_auto_tileset_id: None,
             multi_tileset_modal: None,
             multi_tileset_search: String::new(),
@@ -334,8 +354,11 @@ impl Default for LayerViewState {
             group_rename_buf: String::new(),
             renaming_exclude_uid: None,
             exclude_rename_buf: String::new(),
+            renaming_require_uid: None,
+            require_rename_buf: String::new(),
             copied_rule_group: None,
             copied_exclude_tile: None,
+            copied_require_tile: None,
             copied_rule: None,
             group_color_modal: None,
             group_oob_modal: None,
@@ -370,6 +393,12 @@ impl LayerViewState {
             self.exclude_tile_picker = None;
             self.renaming_exclude_uid = None;
             self.exclude_rename_buf.clear();
+            self.active_require_uid = None;
+            self.selected_require_uid = None;
+            self.require_color_modal = None;
+            self.require_tile_picker = None;
+            self.renaming_require_uid = None;
+            self.require_rename_buf.clear();
             self.renaming_group_id = None;
             self.group_rename_buf.clear();
             self.center_auto_mode = CenterAutoMode::RuleEditor;

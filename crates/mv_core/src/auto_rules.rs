@@ -214,7 +214,7 @@ pub struct ExcludeTileDef {
 }
 
 impl ExcludeTileDef {
-    /// Creates a new empty exclude definition with a default name.
+    /// Creates a new empty exclude/require tile definition with a default name.
     pub fn new(uid: u32, name: impl Into<String>) -> Self {
         Self {
             uid,
@@ -224,6 +224,14 @@ impl ExcludeTileDef {
         }
     }
 }
+
+/// Per-layer definition of a required tile set for Auto-Layer rule patterns.
+///
+/// A cell carrying `uid` in [`AutoLayerRuleDef::require_pattern`] matches only
+/// when an **earlier** rule (or source `IntGrid` auto-rules on `Auto` layers)
+/// already placed any tile matching one of `tiles` at that cell. Flip flags on
+/// placed tiles are ignored when matching.
+pub type RequireTileDef = ExcludeTileDef;
 
 /// Definition of a single LDtk-compatible Auto-Layer rule.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -243,6 +251,10 @@ pub struct AutoLayerRuleDef {
     /// Empty means no exclude condition on any cell.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub exclude_pattern: Vec<u32>,
+    /// Row-major `size * size` required tile UIDs (`0` = none, otherwise [`RequireTileDef::uid`]).
+    /// Empty means no require condition on any cell.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub require_pattern: Vec<u32>,
     /// Candidate output tiles or stamps chosen randomly on match.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tile_rects: Vec<AutoTileRect>,
@@ -332,6 +344,7 @@ impl Default for AutoLayerRuleDef {
             size: 3,
             pattern: vec![0; 9],
             exclude_pattern: Vec::new(),
+            require_pattern: Vec::new(),
             tile_rects: Vec::new(),
             tile_mode: AutoRuleTileMode::Single,
             pivot_x: 0.5,
@@ -444,13 +457,51 @@ impl AutoLayerRuleDef {
         }
     }
 
+    /// Reads the required tile UID at `(px, py)` in `0..self.size` (`0` = none).
+    pub fn require_at(&self, px: u8, py: u8) -> u32 {
+        if self.require_pattern.is_empty() {
+            return 0;
+        }
+        let sz = Self::normalized_size(self.size) as usize;
+        if (px as usize) >= sz || (py as usize) >= sz {
+            return 0;
+        }
+        let idx = (py as usize) * sz + (px as usize);
+        self.require_pattern.get(idx).copied().unwrap_or(0)
+    }
+
+    /// Sets the required tile UID at `(px, py)` in `0..self.size` (`0` clears it).
+    /// Lazily allocates `require_pattern` when setting a non-zero UID and collapses
+    /// it back to empty when every cell is `0`.
+    pub fn set_require_at(&mut self, px: u8, py: u8, uid: u32) {
+        let sz = Self::normalized_size(self.size);
+        self.size = sz;
+        if uid == 0 && self.require_pattern.is_empty() {
+            return;
+        }
+        let expected = (sz as usize) * (sz as usize);
+        if self.require_pattern.len() != expected {
+            self.require_pattern.resize(expected, 0);
+        }
+        if px < sz && py < sz {
+            let idx = (py as usize) * (sz as usize) + (px as usize);
+            if let Some(cell) = self.require_pattern.get_mut(idx) {
+                *cell = uid;
+            }
+        }
+        if self.require_pattern.iter().all(|&v| v == 0) {
+            self.require_pattern.clear();
+        }
+    }
+
     /// Resizes the pattern matrix (`1`, `3`, `5`, or `7`) while preserving center alignment.
     pub fn resize_pattern(&mut self, target_size: u8) {
         let old_sz = Self::normalized_size(self.size) as i32;
         let new_sz = Self::normalized_size(target_size) as i32;
         let expected = (new_sz as usize) * (new_sz as usize);
         let exclude_ok = self.exclude_pattern.is_empty() || self.exclude_pattern.len() == expected;
-        if old_sz == new_sz && self.pattern.len() == expected && exclude_ok {
+        let require_ok = self.require_pattern.is_empty() || self.require_pattern.len() == expected;
+        if old_sz == new_sz && self.pattern.len() == expected && exclude_ok && require_ok {
             self.size = new_sz as u8;
             return;
         }
@@ -459,6 +510,11 @@ impl AutoLayerRuleDef {
         let new_half = new_sz / 2;
         let mut next = vec![0i32; expected];
         let mut next_excl = if self.exclude_pattern.is_empty() {
+            Vec::new()
+        } else {
+            vec![0u32; expected]
+        };
+        let mut next_req = if self.require_pattern.is_empty() {
             Vec::new()
         } else {
             vec![0u32; expected]
@@ -480,6 +536,12 @@ impl AutoLayerRuleDef {
                             *eslot = ex;
                         }
                     }
+                    if !next_req.is_empty() {
+                        let rq = self.require_at(ox as u8, oy as u8);
+                        if let Some(rslot) = next_req.get_mut(n_idx) {
+                            *rslot = rq;
+                        }
+                    }
                 }
             }
         }
@@ -487,9 +549,13 @@ impl AutoLayerRuleDef {
         if next_excl.iter().all(|&v| v == 0) {
             next_excl.clear();
         }
+        if next_req.iter().all(|&v| v == 0) {
+            next_req.clear();
+        }
         self.size = new_sz as u8;
         self.pattern = next;
         self.exclude_pattern = next_excl;
+        self.require_pattern = next_req;
     }
 }
 
@@ -672,6 +738,27 @@ mod wizard_settings_serde_tests {
         let parsed: AutoLayerRuleDef = ron::from_str(legacy)?;
         assert!(parsed.exclude_pattern.is_empty());
         assert_eq!(parsed.exclude_at(1, 1), 0);
+        assert!(parsed.require_pattern.is_empty());
+        assert_eq!(parsed.require_at(1, 1), 0);
+        Ok(())
+    }
+
+    #[test]
+    fn require_pattern_round_trip_and_resize_preserves_center() -> Result<(), ron::Error> {
+        let mut rule = AutoLayerRuleDef::new(AutoRuleId::new(12));
+        rule.set_require_at(1, 1, 3);
+        let raw = ron::to_string(&rule)?;
+        assert!(raw.contains("require_pattern"));
+        let back: AutoLayerRuleDef = ron::from_str(&raw)?;
+        assert_eq!(back.require_at(1, 1), 3);
+
+        let mut resized = back;
+        resized.resize_pattern(5);
+        assert_eq!(resized.require_at(2, 2), 3);
+        assert_eq!(resized.require_at(1, 1), 0);
+
+        resized.set_require_at(2, 2, 0);
+        assert!(resized.require_pattern.is_empty());
         Ok(())
     }
 }

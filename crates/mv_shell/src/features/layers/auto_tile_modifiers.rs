@@ -45,6 +45,7 @@ pub fn render_intgrid_value_palette(
     source_values: &[IntGridValueDef],
     source_groups: &[IntGridValueGroupDef],
     exclude_defs: &[mv_core::auto_rules::ExcludeTileDef],
+    require_defs: &[mv_core::auto_rules::RequireTileDef],
     icon_tileset: Option<&TilesetDef>,
     icon_tex: Option<&TextureHandle>,
     interactive: bool,
@@ -60,8 +61,9 @@ pub fn render_intgrid_value_palette(
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = vec2(5.0, 5.0);
         for val in source_values {
-            let active =
-                state.active_exclude_uid.is_none() && state.pattern_brush_value == val.value;
+            let active = state.active_exclude_uid.is_none()
+                && state.active_require_uid.is_none()
+                && state.pattern_brush_value == val.value;
             // Strictly 1:1 square icon (`48x48`) without a bottom name bar
             let card_sz = vec2(48.0, 48.0);
             let (cr, resp) = ui.allocate_exact_size(card_sz, Sense::click());
@@ -89,14 +91,16 @@ pub fn render_intgrid_value_palette(
                 state.pattern_brush_value = val.value;
                 state.sandbox_paint_value = val.value;
                 state.active_exclude_uid = None;
+                state.active_require_uid = None;
             }
             resp.on_hover_text(format!("#{} {}", val.value, val.name));
         }
     });
 
     ui.add_space(5.0);
-    let active_any =
-        state.active_exclude_uid.is_none() && state.pattern_brush_value == ANY_NON_ZERO_PATTERN;
+    let active_any = state.active_exclude_uid.is_none()
+        && state.active_require_uid.is_none()
+        && state.pattern_brush_value == ANY_NON_ZERO_PATTERN;
     let any_w = ui.available_width().max(120.0);
     let (any_r, any_resp) = ui.allocate_exact_size(vec2(any_w, 24.0), Sense::click());
     if ui.is_rect_visible(any_r) {
@@ -124,6 +128,7 @@ pub fn render_intgrid_value_palette(
     if any_resp.clicked() && interactive {
         state.pattern_brush_value = ANY_NON_ZERO_PATTERN;
         state.active_exclude_uid = None;
+        state.active_require_uid = None;
     }
 
     if !source_groups.is_empty() {
@@ -132,7 +137,9 @@ pub fn render_intgrid_value_palette(
             ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
             for g in source_groups {
                 let gcode = GROUP_PATTERN_BASE + g.uid as i32;
-                let act = state.active_exclude_uid.is_none() && state.pattern_brush_value == gcode;
+                let act = state.active_exclude_uid.is_none()
+                    && state.active_require_uid.is_none()
+                    && state.pattern_brush_value == gcode;
                 let btn = Button::new(
                     RichText::new(format!("G:{}", g.name))
                         .size(10.0)
@@ -144,6 +151,7 @@ pub fn render_intgrid_value_palette(
                 if ui.add(btn).clicked() && interactive {
                     state.pattern_brush_value = gcode;
                     state.active_exclude_uid = None;
+                    state.active_require_uid = None;
                 }
             }
         });
@@ -197,6 +205,61 @@ pub fn render_intgrid_value_palette(
                     && interactive
                 {
                     state.active_exclude_uid = if active { None } else { Some(ex.uid) };
+                    state.active_require_uid = None;
+                }
+            }
+        });
+    }
+
+    if !require_defs.is_empty() {
+        ui.add_space(8.0);
+        ui.label(RichText::new("REQUIRE").size(10.5).strong().color(t.muted));
+        ui.add_space(4.0);
+        ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 3.0;
+            for rq in require_defs {
+                let active = state.active_require_uid == Some(rq.uid);
+                let marker_col = super::exclude_tiles_col::require_marker_color(rq, t);
+                let row_w = ui.available_width().max(1.0);
+                let (r, resp) = ui.allocate_exact_size(vec2(row_w, 24.0), Sense::click());
+                if ui.is_rect_visible(r) {
+                    let bg = if active {
+                        mv_canvas::theme::tint(marker_col, 0.20)
+                    } else {
+                        t.sunken
+                    };
+                    let stroke = if active {
+                        Stroke::new(1.5, marker_col)
+                    } else {
+                        Stroke::new(1.5, t.line)
+                    };
+                    ui.painter().rect_filled(r, CornerRadius::same(3), bg);
+                    ui.painter()
+                        .rect_stroke(r, CornerRadius::same(3), stroke, StrokeKind::Inside);
+                    mv_canvas::icons::paint_icon(
+                        ui.painter(),
+                        r.left_center() + vec2(12.0, 0.0),
+                        Icon::CheckCircle,
+                        12.0,
+                        marker_col,
+                    );
+                    ui.painter().text(
+                        r.left_center() + vec2(26.0, 0.0),
+                        Align2::LEFT_CENTER,
+                        &rq.name,
+                        FontId::proportional(11.0),
+                        t.ink_strong,
+                    );
+                }
+                if resp
+                    .on_hover_text(
+                        "Paint require condition on pattern cells (LMB set, RMB clear).\nOnly sees tiles from rules above (ignores placed tile flip).",
+                    )
+                    .clicked()
+                    && interactive
+                {
+                    state.active_require_uid = if active { None } else { Some(rq.uid) };
+                    state.active_exclude_uid = None;
                 }
             }
         });

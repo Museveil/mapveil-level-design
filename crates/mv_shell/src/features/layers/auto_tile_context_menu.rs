@@ -25,6 +25,8 @@ use crate::shared::ui::context_menu::{show_context_menu_contents, ContextMenuThe
 pub(super) enum AutoTileContextTarget {
     ExcludePanel,
     ExcludeItem(u32),
+    RequirePanel,
+    RequireItem(u32),
     // Reserved for pointer context menu wiring in `auto_tile_tab`.
     #[allow(dead_code)]
     RulesPanel,
@@ -242,6 +244,27 @@ pub(super) fn render_auto_tile_context_menu(
                 _ => None,
             };
             if matches!(target, AutoTileContextTarget::ExcludeItem(_)) && item.is_none() {
+                clear_pointer_menu(ctx);
+                return;
+            }
+            let item_ref = item.as_ref();
+            let items: Vec<MenuItem<ExcludeMenuAction>> =
+                exclude_menu_items(state, def, target, item_ref);
+            if let PointerMenuOutcome::Action(action) =
+                render_pointer_menu(ctx, t, &request, &items)
+            {
+                clear_pointer_menu(ctx);
+                execute_exclude_action(app, state, def, target, item, action);
+            }
+        }
+        AutoTileContextTarget::RequirePanel | AutoTileContextTarget::RequireItem(_) => {
+            let item: Option<ExcludeTileDef> = match target {
+                AutoTileContextTarget::RequireItem(uid) => {
+                    def.require_tiles.iter().find(|e| e.uid == uid).cloned()
+                }
+                _ => None,
+            };
+            if matches!(target, AutoTileContextTarget::RequireItem(_)) && item.is_none() {
                 clear_pointer_menu(ctx);
                 return;
             }

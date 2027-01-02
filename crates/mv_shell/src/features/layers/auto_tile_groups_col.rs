@@ -34,7 +34,6 @@ use crate::shared::ui::workspace_metrics::CONTROL_HEIGHT_COMPACT;
 enum AddGroupAction {
     Assistant,
     Terrain,
-    SolidBorders,
     Empty,
 }
 
@@ -91,11 +90,6 @@ pub fn render_groups_and_rules_col(
                         "Terrain (Always Locked)",
                         Icon::Lock,
                     ),
-                    MenuItem::action(
-                        AddGroupAction::SolidBorders,
-                        "Solid 3x3 Borders",
-                        Icon::Grid,
-                    ),
                     MenuItem::separator(),
                     MenuItem::action(AddGroupAction::Empty, "Create Empty Group", Icon::Folder),
                 ];
@@ -122,16 +116,6 @@ pub fn render_groups_and_rules_col(
                             );
                             asst.terrain_locked = true;
                             asst.preset = mv_feature_layers::AutoRuleWizardPreset::AssistantSlots;
-                            state.assistant = asst;
-                            state.center_auto_mode = CenterAutoMode::RulesAssistant;
-                        }
-                        AddGroupAction::SolidBorders => {
-                            let mut asst = RulesAssistantState::for_layer(
-                                def.id,
-                                def_val,
-                                &format!("{def_name} Borders"),
-                            );
-                            asst.preset = mv_feature_layers::AutoRuleWizardPreset::SolidBorders3x3;
                             state.assistant = asst;
                             state.center_auto_mode = CenterAutoMode::RulesAssistant;
                         }

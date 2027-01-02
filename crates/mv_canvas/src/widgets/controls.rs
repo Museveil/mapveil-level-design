@@ -373,9 +373,8 @@ pub fn collapsible_group(
     let group_w = ui.available_width().max(40.0);
     ui.set_max_width(group_w);
 
-    Frame::new()
+    let frame_resp = Frame::new()
         .fill(Color32::TRANSPARENT)
-        .stroke(t.hairline())
         .corner_radius(CornerRadius::ZERO)
         .inner_margin(Margin::same(0))
         .show(ui, |ui| {
@@ -469,6 +468,12 @@ pub fn collapsible_group(
                     });
             }
         });
+    ui.painter().rect_stroke(
+        frame_resp.response.rect,
+        CornerRadius::ZERO,
+        t.hairline(),
+        StrokeKind::Inside,
+    );
 }
 
 /// A thin progress bar.
@@ -716,5 +721,44 @@ mod tests {
         );
         out.textures_delta.clear();
         assert!(!body_ran, "collapsed group must skip rendering its body");
+    }
+
+    #[test]
+    fn collapsible_groups_keep_identical_right_edge() {
+        let ctx = Context::default();
+        crate::theme::install_fonts(&ctx);
+        crate::theme::apply(&ctx, crate::theme::ThemeChoice::Dark);
+        let screen = Some(Rect::from_min_size(Pos2::ZERO, vec2(260.0, 400.0)));
+
+        let mut rights = Vec::new();
+        let mut out = ctx.run_ui(
+            RawInput {
+                screen_rect: screen,
+                ..Default::default()
+            },
+            |ui| {
+                ui.set_max_width(240.0);
+                for (id, title) in [
+                    ("grp_a", "LAYER (LEVEL)"),
+                    ("grp_b", "AUTO RULES"),
+                    ("grp_c", "LEVEL PROPERTIES"),
+                ] {
+                    collapsible_group(ui, &Tokens::DARK, Id::new(id), title, 1, None, |_| {});
+                }
+            },
+        );
+        for clipped in &out.shapes {
+            if let egui::Shape::Rect(r) = &clipped.shape {
+                if r.rect.height() >= 24.0 && r.stroke == Tokens::DARK.hairline() {
+                    rights.push(r.rect.max.x);
+                }
+            }
+        }
+        out.textures_delta.clear();
+        assert_eq!(rights.len(), 3, "expected 3 group borders, got {rights:?}");
+        assert!(
+            (rights[0] - rights[1]).abs() < 0.1 && (rights[1] - rights[2]).abs() < 0.1,
+            "all group right edges must match, got {rights:?}"
+        );
     }
 }

@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use egui::{vec2, Rect};
 use mv_core::auto_rules::EvaluatedAutoTile;
-use mv_core::auto_rules_eval::evaluate_auto_rules_with_excludes;
+use mv_core::auto_rules_eval::evaluate_auto_rules_with_tile_filters;
 use mv_core::id::{LayerDefId, LevelId, TilesetDefId};
 use mv_core::layer::{LayerData, LayerKind};
 use mv_core::level::Level;
@@ -303,6 +303,7 @@ pub(crate) fn render_world_level_tiles_batched(
                             r.size.hash(&mut fp_h);
                             r.pattern.hash(&mut fp_h);
                             r.exclude_pattern.hash(&mut fp_h);
+                            r.require_pattern.hash(&mut fp_h);
                             r.tile_rects.hash(&mut fp_h);
                             r.tile_mode.hash(&mut fp_h);
                             r.pivot_x.to_bits().hash(&mut fp_h);
@@ -323,6 +324,14 @@ pub(crate) fn render_world_level_tiles_batched(
                             r.perlin_octaves.hash(&mut fp_h);
                         }
                     }
+                    for ex in &def.exclude_tiles {
+                        ex.uid.hash(&mut fp_h);
+                        ex.tiles.hash(&mut fp_h);
+                    }
+                    for rq in &def.require_tiles {
+                        rq.uid.hash(&mut fp_h);
+                        rq.tiles.hash(&mut fp_h);
+                    }
                     let fp = fp_h.finish();
                     if let Some(timer) = hash_timer {
                         let elapsed = timer.elapsed();
@@ -339,11 +348,13 @@ pub(crate) fn render_world_level_tiles_batched(
                             t
                         } else {
                             let biomes: Vec<String> = level.biome.iter().cloned().collect();
-                            let t = Arc::new(evaluate_auto_rules_with_excludes(
+                            let t = Arc::new(evaluate_auto_rules_with_tile_filters(
                                 src_grid,
                                 src_vals,
                                 &def.auto_rule_groups,
                                 &def.exclude_tiles,
+                                &def.require_tiles,
+                                None,
                                 &biomes,
                                 None,
                                 seed,
