@@ -41,6 +41,22 @@ Mapveil combines a hierarchical project model inspired by LDtk (project, worlds,
 - Unsaved-changes prompt when closing the window.
 - Built-in light and dark themes, custom fonts (Inter, Archivo, Geist Mono), and English/Indonesian localization files.
 
+## User guide and tutorial video (Bahasa Indonesia)
+
+A multi-page interactive guide with real Mapveil screenshots, hover/click tooltips, mobile portrait support, and a tutorial video lives under [`docs/guide/`](docs/guide/index.html):
+
+- **Start here (interactive guide)**: [docs/guide/index.html](docs/guide/index.html) *(open locally in a browser, or host `docs/guide/` on GitHub Pages for live browsing)*
+  - [Setup proyek & Launcher](docs/guide/setup-proyek.html)
+  - [Workspace Tilesets](docs/guide/tilesets.html) (`TILESET DEF`, `MARKING`, `COLLISION`, `ANIMATION`, `CUSTOM DATA`)
+  - [Workspace Enums](docs/guide/enums.html)
+  - [Workspace Entities](docs/guide/entities.html)
+  - [Tipe Fields & Custom Data](docs/guide/fields.html) (all 12 `FieldType` variants, constraints, and canvas display modes)
+  - [Layers, Auto-Tile & Parallax](docs/guide/layers.html)
+  - [Editor Kanvas & World Overview](docs/guide/editor.html)
+  - [Settings, Ekspor JSON & Godot Live Sync](docs/guide/pengaturan.html)
+  - [Referensi Shortcut](docs/guide/shortcut.html)
+- **Tutorial video (`1280×720`, 86s)**: [mapveil-panduan-lengkap.mp4](docs/guide/video/mapveil-panduan-lengkap.mp4) · [Subtitles (.srt)](docs/guide/video/mapveil-panduan-lengkap.srt) · [Voiceover script](docs/guide/video/naskah-voiceover.md)
+
 ## Download prebuilt binaries
 
 Every push to `main` runs the desktop release workflow and builds packages for four desktop targets:
