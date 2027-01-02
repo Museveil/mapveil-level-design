@@ -16,7 +16,7 @@ pub type TileOccupancyMap = HashMap<(i32, i32), Vec<(Option<TilesetDefId>, u32)>
 type OccupancyMap = TileOccupancyMap;
 
 /// Evaluates `groups` against `source_grid` without exclude rules and returns generated
-/// auto-tiles in cell-major render order.
+/// auto-tiles in rule-major priority order `(group, rule, cy, cx, seq)`.
 ///
 /// Wrapper around [`evaluate_auto_rules_with_excludes`] with `exclude_defs = &[]`.
 pub fn evaluate_auto_rules(
@@ -39,12 +39,15 @@ pub fn evaluate_auto_rules(
 }
 
 /// Evaluates `groups` against `source_grid` with per-layer `exclude_defs` and returns
-/// generated auto-tiles sorted in legacy cell-major render order `(cy, cx, group, rule, seq)`.
+/// generated auto-tiles in rule-major priority order `(group, rule, cy, cx, seq)`.
 ///
 /// Semantics:
 /// - Runs **rule-major** (group top-to-bottom, rule top-to-bottom) so each rule sees a
 ///   snapshot of tiles emitted by **earlier** rules only. Tiles placed by the same rule or
 ///   later rules are never visible to `exclude_pattern`.
+/// - Preserves rule-major order so rendering in reverse (`.rev()`) always draws higher-priority
+///   rules on top of lower-priority rules, including multi-tile `Stamp` sub-tiles placed left or
+///   above their anchor cell (e.g. with `pivot_x > 0` / `pivot_y > 0` and modulo filters).
 /// - `break_on_match` locks cell `(cx, cy)` for all subsequent rules via `locked`.
 /// - Flip flags are ignored when checking exclude tiles.
 #[allow(clippy::too_many_arguments)]
@@ -109,22 +112,21 @@ pub fn evaluate_auto_rules_with_seed_occupancy(
             .iter()
             .flat_map(|g| &g.rules)
             .any(|r| !r.exclude_pattern.is_empty());
-    type KeyedAutoTile = ((i32, i32, usize, usize, usize), EvaluatedAutoTile);
     let mut occupancy: OccupancyMap = if need_occupancy {
         seed_occupancy.cloned().unwrap_or_default()
     } else {
         OccupancyMap::new()
     };
-    let mut keyed_out: Vec<KeyedAutoTile> = Vec::new();
+    let mut out: Vec<EvaluatedAutoTile> = Vec::new();
     let mut cell_tiles: Vec<EvaluatedAutoTile> = Vec::with_capacity(16);
     let mut active_cells: Vec<(i32, i32, i32, u32)> = Vec::with_capacity(49);
 
-    for (group_idx, group) in groups.iter().enumerate() {
+    for group in groups {
         if !group.active || !group_matches_biome(group, level_biomes) {
             continue;
         }
 
-        for (rule_idx, rule) in group.rules.iter().enumerate() {
+        for rule in &group.rules {
             if !rule.active || rule.tile_rects.is_empty() {
                 continue;
             }
@@ -145,7 +147,7 @@ pub fn evaluate_auto_rules_with_seed_occupancy(
                 }
             }
 
-            let mut rule_emitted: Vec<KeyedAutoTile> = Vec::new();
+            let mut rule_emitted: Vec<EvaluatedAutoTile> = Vec::new();
 
             for cy in 0..h {
                 for cx in 0..w {
@@ -194,9 +196,7 @@ pub fn evaluate_auto_rules_with_seed_occupancy(
                     if let Some(rect) = rule.tile_rects.get(pick_idx) {
                         cell_tiles.clear();
                         emit_tile_rect(rule, rect, cx, cy, fx, fy, seed, &mut cell_tiles);
-                        for (seq, tile) in cell_tiles.drain(..).enumerate() {
-                            rule_emitted.push(((cy, cx, group_idx, rule_idx, seq), tile));
-                        }
+                        rule_emitted.append(&mut cell_tiles);
                     }
 
                     if rule.break_on_match {
@@ -208,7 +208,7 @@ pub fn evaluate_auto_rules_with_seed_occupancy(
             }
 
             if rule.erase_rules_below {
-                for (_, tile) in &rule_emitted {
+                for tile in &rule_emitted {
                     if tile.x >= 0 && tile.y >= 0 && tile.x < w && tile.y < h {
                         let idx = (tile.y as usize) * (w as usize) + (tile.x as usize);
                         if let Some(slot) = locked.get_mut(idx) {
@@ -219,7 +219,7 @@ pub fn evaluate_auto_rules_with_seed_occupancy(
             }
 
             if need_occupancy {
-                for (_, tile) in &rule_emitted {
+                for tile in &rule_emitted {
                     occupancy
                         .entry((tile.x, tile.y))
                         .or_default()
@@ -227,12 +227,11 @@ pub fn evaluate_auto_rules_with_seed_occupancy(
                 }
             }
 
-            keyed_out.extend(rule_emitted);
+            out.extend(rule_emitted);
         }
     }
 
-    keyed_out.sort_by_key(|(key, _)| *key);
-    keyed_out.into_iter().map(|(_, tile)| tile).collect()
+    out
 }
 
 fn group_matches_biome(group: &AutoLayerRuleGroup, level_biomes: &[String]) -> bool {
@@ -994,5 +993,76 @@ mod tests {
             .map(|t| t.x)
             .collect();
         assert_eq!(cross_xs, vec![0, 2]);
+    }
+
+    #[test]
+    fn stamp_with_modulo_keeps_all_subtiles_above_lower_priority_rules() {
+        // 8x3 grid filled with 1.
+        let grid = Grid::new(8, 3, 1);
+
+        // Higher-priority group: 2x1 Stamp [169, 170] with pivot_x=0.5 (ox=1) and x_modulo=5.
+        // Anchored at (5, 1), so sub-tile 169 lands at (4, 1) which is LEFT of anchor (5, 1).
+        let mut stamp_rule = AutoLayerRuleDef::new(AutoRuleId(1));
+        stamp_rule.size = 1;
+        stamp_rule.pattern = vec![1];
+        stamp_rule.tile_mode = AutoRuleTileMode::Stamp;
+        stamp_rule.pivot_x = 0.5;
+        stamp_rule.pivot_y = 0.5;
+        stamp_rule.break_on_match = false;
+        stamp_rule.x_modulo = 5;
+        stamp_rule.y_modulo = 3;
+        stamp_rule.y_offset = 1;
+        stamp_rule.tile_rects = vec![AutoTileRect::stamp(vec![169, 170], 2, 1)];
+
+        // Vertical 1x2 Stamp [229, 247] with pivot_y=1.0 (oy=1), placing 229 ABOVE anchor row.
+        let mut vert_rule = AutoLayerRuleDef::new(AutoRuleId(2));
+        vert_rule.size = 1;
+        vert_rule.pattern = vec![1];
+        vert_rule.tile_mode = AutoRuleTileMode::Stamp;
+        vert_rule.pivot_x = 0.0;
+        vert_rule.pivot_y = 1.0;
+        vert_rule.break_on_match = false;
+        vert_rule.x_modulo = 5;
+        vert_rule.x_offset = 2;
+        vert_rule.y_modulo = 3;
+        vert_rule.y_offset = 2;
+        vert_rule.tile_rects = vec![AutoTileRect::stamp(vec![229, 247], 1, 2)];
+
+        let top_group = AutoLayerRuleGroup {
+            id: AutoRuleGroupId(1),
+            name: "Windows".into(),
+            rules: vec![stamp_rule, vert_rule],
+            ..Default::default()
+        };
+
+        // Lower-priority group: solid background fill (tile 19) on every cell.
+        let mut bg_rule = AutoLayerRuleDef::new(AutoRuleId(3));
+        bg_rule.size = 1;
+        bg_rule.pattern = vec![1];
+        bg_rule.tile_rects = vec![AutoTileRect::single(19)];
+
+        let bg_group = AutoLayerRuleGroup {
+            id: AutoRuleGroupId(2),
+            name: "BG".into(),
+            rules: vec![bg_rule],
+            ..Default::default()
+        };
+
+        let out = evaluate_auto_rules(&grid, &[], &[top_group, bg_group], &[], None, 1);
+
+        // Render order is `.rev()` (last drawn wins on each cell).
+        let mut top_tile_at = HashMap::new();
+        for tile in out.iter().rev() {
+            top_tile_at.insert((tile.x, tile.y), tile.tile_id);
+        }
+
+        // Both halves of horizontal stamp anchored at (5, 1) must win over tile 19.
+        assert_eq!(top_tile_at.get(&(4, 1)), Some(&169));
+        assert_eq!(top_tile_at.get(&(5, 1)), Some(&170));
+        // Both halves of vertical stamp anchored at (2, 2) must win over tile 19.
+        assert_eq!(top_tile_at.get(&(2, 1)), Some(&229));
+        assert_eq!(top_tile_at.get(&(2, 2)), Some(&247));
+        // Uncovered cells still show background fill.
+        assert_eq!(top_tile_at.get(&(3, 1)), Some(&19));
     }
 }

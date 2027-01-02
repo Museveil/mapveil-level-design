@@ -92,7 +92,7 @@ impl Command for BakeAutoLayerCommand {
                         killer_grid,
                         self.seed,
                     );
-                    for et in evaluated {
+                    for et in evaluated.into_iter().rev() {
                         if let (Ok(gx), Ok(gy)) = (u32::try_from(et.x), u32::try_from(et.y)) {
                             let _ = tile_grid.set(
                                 gx,

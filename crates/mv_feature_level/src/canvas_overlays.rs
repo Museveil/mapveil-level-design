@@ -152,10 +152,18 @@ pub(crate) fn render_hover_footprint(
         ui.ctx().set_cursor_icon(CursorIcon::Crosshair);
     }
 
-    let random_mode = ui.ctx().data(|d| {
-        d.get_temp::<bool>(egui::Id::new(mv_ui_api::session::TILE_BRUSH_RANDOM_ID))
-            .unwrap_or(false)
+    let brush_cfg = ui.ctx().data(|d| {
+        d.get_temp::<mv_ui_api::session::TileBrushTransform>(egui::Id::new(
+            mv_ui_api::session::TILE_BRUSH_CFG_ID,
+        ))
+        .unwrap_or_else(|| mv_ui_api::session::TileBrushTransform {
+            random_mode: d
+                .get_temp::<bool>(egui::Id::new(mv_ui_api::session::TILE_BRUSH_RANDOM_ID))
+                .unwrap_or(false),
+            ..Default::default()
+        })
     });
+    let random_mode = brush_cfg.random_mode;
     let (brush_w, brush_h) =
         if layer_def.kind == mv_core::layer::LayerKind::Tiles && !is_select_mode && !is_pick_mode {
             if let Some(ts) = cx.tile_selection() {
@@ -215,8 +223,11 @@ pub(crate) fn render_hover_footprint(
                             let tex_h = tex.size()[1].max(1) as f32;
                             let tile_w = ts_def.tile_size.x.max(1) as f32;
                             let tile_h = ts_def.tile_size.y.max(1) as f32;
-                            let cols = ((tex.size()[0] as u32 + ts_def.spacing)
-                                / (ts_def.tile_size.x.max(1) + ts_def.spacing))
+                            let stride_x = ts_def.tile_size.x.max(1) + ts_def.spacing;
+                            let eff_w = (tex.size()[0] as u32).saturating_sub(ts_def.padding * 2);
+                            let cols = (eff_w + ts_def.spacing)
+                                .checked_div(stride_x)
+                                .unwrap_or(1)
                                 .max(1);
                             let sel_w = ts_sel.width.max(1);
                             let preview_count = if random_mode && ts_sel.tiles.len() > 1 {
@@ -224,6 +235,7 @@ pub(crate) fn render_hover_footprint(
                             } else {
                                 ts_sel.tiles.len()
                             };
+                            let tint = egui::Color32::from_white_alpha(160);
                             for (idx, &tile_id) in
                                 ts_sel.tiles.iter().take(preview_count).enumerate()
                             {
@@ -246,15 +258,18 @@ pub(crate) fn render_hover_footprint(
                                     + tx as f32 * (tile_w + ts_def.spacing as f32);
                                 let px_y = ts_def.padding as f32
                                     + ty as f32 * (tile_h + ts_def.spacing as f32);
-                                let uv = Rect::from_min_max(
-                                    egui::pos2(px_x / tex_w, px_y / tex_h),
-                                    egui::pos2((px_x + tile_w) / tex_w, (px_y + tile_h) / tex_h),
-                                );
-                                painter.image(
+                                draw_preview_tile_quad(
+                                    painter,
                                     tex.id(),
                                     cell_rect,
-                                    uv,
-                                    egui::Color32::from_white_alpha(160),
+                                    px_x / tex_w,
+                                    (px_x + tile_w) / tex_w,
+                                    px_y / tex_h,
+                                    (px_y + tile_h) / tex_h,
+                                    brush_cfg.flip_x,
+                                    brush_cfg.flip_y,
+                                    brush_cfg.rotation,
+                                    tint,
                                 );
                             }
                         }
@@ -387,4 +402,103 @@ pub(crate) fn render_parallax_preview_bar(
                 });
             });
     });
+}
+
+/// Computes UV corner coordinates ordered `[left_top, right_top, right_bottom, left_bottom]`
+/// matching `TilesLayerHandler`'s flip and 90° clockwise rotation steps (`0..=3`).
+fn transformed_tile_uv_corners(
+    mut u0: f32,
+    mut u1: f32,
+    mut v0: f32,
+    mut v1: f32,
+    flip_x: bool,
+    flip_y: bool,
+    rotation: u8,
+) -> [egui::Pos2; 4] {
+    if flip_x {
+        std::mem::swap(&mut u0, &mut u1);
+    }
+    if flip_y {
+        std::mem::swap(&mut v0, &mut v1);
+    }
+    let steps = (rotation % 4) as usize;
+    let corners = [
+        egui::pos2(u0, v0),
+        egui::pos2(u1, v0),
+        egui::pos2(u1, v1),
+        egui::pos2(u0, v1),
+    ];
+    std::array::from_fn(|i| corners[(i + 4 - steps) % 4])
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw_preview_tile_quad(
+    painter: &egui::Painter,
+    tex_id: egui::TextureId,
+    rect: Rect,
+    u0: f32,
+    u1: f32,
+    v0: f32,
+    v1: f32,
+    flip_x: bool,
+    flip_y: bool,
+    rotation: u8,
+    tint: egui::Color32,
+) {
+    let steps = rotation % 4;
+    let uvs = transformed_tile_uv_corners(u0, u1, v0, v1, flip_x, flip_y, steps);
+    if steps == 0 {
+        let uv = Rect::from_min_max(uvs[0], uvs[2]);
+        painter.image(tex_id, rect, uv, tint);
+        return;
+    }
+    let positions = [
+        rect.left_top(),
+        rect.right_top(),
+        rect.right_bottom(),
+        rect.left_bottom(),
+    ];
+    let mut mesh = egui::epaint::Mesh::with_texture(tex_id);
+    for (pos, uv) in positions.into_iter().zip(uvs) {
+        mesh.vertices.push(egui::epaint::Vertex { pos, uv, color: tint });
+    }
+    mesh.indices.extend_from_slice(&[0, 1, 2, 0, 2, 3]);
+    painter.add(egui::Shape::mesh(mesh));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::transformed_tile_uv_corners;
+    use egui::pos2;
+
+    #[test]
+    fn preview_uv_corners_match_flip_and_rotation() {
+        assert_eq!(
+            transformed_tile_uv_corners(0.0, 1.0, 0.0, 1.0, false, false, 0),
+            [pos2(0.0, 0.0), pos2(1.0, 0.0), pos2(1.0, 1.0), pos2(0.0, 1.0)]
+        );
+        assert_eq!(
+            transformed_tile_uv_corners(0.0, 1.0, 0.0, 1.0, true, false, 0),
+            [pos2(1.0, 0.0), pos2(0.0, 0.0), pos2(0.0, 1.0), pos2(1.0, 1.0)]
+        );
+        assert_eq!(
+            transformed_tile_uv_corners(0.0, 1.0, 0.0, 1.0, false, true, 0),
+            [pos2(0.0, 1.0), pos2(1.0, 1.0), pos2(1.0, 0.0), pos2(0.0, 0.0)]
+        );
+        // 90° clockwise: top-left receives old bottom-left UV (0, 1).
+        assert_eq!(
+            transformed_tile_uv_corners(0.0, 1.0, 0.0, 1.0, false, false, 1),
+            [pos2(0.0, 1.0), pos2(0.0, 0.0), pos2(1.0, 0.0), pos2(1.0, 1.0)]
+        );
+        // 180° clockwise with flip_x.
+        assert_eq!(
+            transformed_tile_uv_corners(0.0, 1.0, 0.0, 1.0, true, false, 2),
+            [pos2(0.0, 1.0), pos2(1.0, 1.0), pos2(1.0, 0.0), pos2(0.0, 0.0)]
+        );
+        // 270° clockwise: top-left receives old top-right UV (1, 0).
+        assert_eq!(
+            transformed_tile_uv_corners(0.0, 1.0, 0.0, 1.0, false, false, 3),
+            [pos2(1.0, 0.0), pos2(1.0, 1.0), pos2(0.0, 1.0), pos2(0.0, 0.0)]
+        );
+    }
 }

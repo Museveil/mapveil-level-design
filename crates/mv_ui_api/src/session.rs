@@ -8,6 +8,25 @@ use mv_core::layer::TileRef;
 /// Shared egui temp-data key indicating whether Tilemap Randomize brush mode is active.
 pub const TILE_BRUSH_RANDOM_ID: &str = "mv_tile_brush_random";
 
+/// Shared egui temp-data key linking the contextual Tilemap toolbar, `PaintTool`, and cursor preview.
+pub const TILE_BRUSH_CFG_ID: &str = "mv_tile_brush_transform";
+
+/// Active transform & stacking settings for manual Tilemap painting.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct TileBrushTransform {
+    /// Mirror placed and previewed tiles horizontally.
+    pub flip_x: bool,
+    /// Mirror placed and previewed tiles vertically.
+    pub flip_y: bool,
+    /// Clockwise 90-degree steps (`0..=3`).
+    pub rotation: u8,
+    /// When `true`, painting a different tile onto an occupied cell stacks it on top.
+    /// Identical tiles (same tileset/tile/flip/rotation) are never stacked twice.
+    pub stack_mode: bool,
+    /// When `true`, painting with a multi-tile selection picks one random tile per cell.
+    pub random_mode: bool,
+}
+
 /// Interactive canvas picking request initiated from the inspector.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CanvasPickMode {
