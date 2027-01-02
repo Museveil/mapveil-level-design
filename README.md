@@ -43,22 +43,24 @@ Mapveil combines a hierarchical project model inspired by LDtk (project, worlds,
 
 ## User guide (English & Bahasa Indonesia)
 
-A multi-page interactive guide with real Mapveil screenshots, hover/click tooltips, collapsible sidebar rail, and mobile portrait support lives under [`docs/guide/`](docs/guide/index.html). English is the default; switch to Bahasa Indonesia anytime with the **EN | ID** toggle in the top bar.
+A multi-page interactive guide with real Mapveil screenshots, hover/click tooltips, collapsible sidebar rail, and mobile portrait support. English is the default; switch to Bahasa Indonesia anytime with the **EN | ID** toggle in the top bar.
 
-- **English (default)**: [docs/guide/index.html](docs/guide/index.html)
-- **Bahasa Indonesia**: [docs/guide/id/index.html](docs/guide/id/index.html)
+- **Read online (English, default)**: [https://museveil.github.io/mapveil-level-design/](https://museveil.github.io/mapveil-level-design/)
+- **Baca online (Bahasa Indonesia)**: [https://museveil.github.io/mapveil-level-design/id/](https://museveil.github.io/mapveil-level-design/id/)
 
-Included pages (open locally in any browser, or host `docs/guide/` on GitHub Pages):
+Pages included:
 
-- [Project Setup & Launcher](docs/guide/setup-proyek.html)
-- [Tilesets Workspace](docs/guide/tilesets.html) (`TILESET DEF`, `MARKING`, `COLLISION`, `ANIMATION`, `CUSTOM DATA`)
-- [Enums Workspace](docs/guide/enums.html)
-- [Entities Workspace](docs/guide/entities.html)
-- [Fields & Custom Data](docs/guide/fields.html) (all 12 `FieldType` variants, constraints, and canvas display modes)
-- [Layers, Auto-Tile & Parallax](docs/guide/layers.html)
-- [Editor Canvas & World Overview](docs/guide/editor.html)
-- [Settings, JSON Export & Godot Live Sync](docs/guide/pengaturan.html)
-- [Keyboard Shortcuts](docs/guide/shortcut.html)
+- [Project Setup & Launcher](https://museveil.github.io/mapveil-level-design/setup-proyek.html)
+- [Tilesets Workspace](https://museveil.github.io/mapveil-level-design/tilesets.html) (`TILESET DEF`, `MARKING`, `COLLISION`, `ANIMATION`, `CUSTOM DATA`)
+- [Enums Workspace](https://museveil.github.io/mapveil-level-design/enums.html)
+- [Entities Workspace](https://museveil.github.io/mapveil-level-design/entities.html)
+- [Fields & Custom Data](https://museveil.github.io/mapveil-level-design/fields.html) (all 12 `FieldType` variants, constraints, and canvas display modes)
+- [Layers, Auto-Tile & Parallax](https://museveil.github.io/mapveil-level-design/layers.html)
+- [Editor Canvas & World Overview](https://museveil.github.io/mapveil-level-design/editor.html)
+- [Settings, JSON Export & Godot Live Sync](https://museveil.github.io/mapveil-level-design/pengaturan.html)
+- [Keyboard Shortcuts](https://museveil.github.io/mapveil-level-design/shortcut.html)
+
+*(Source files live in [`docs/guide/`](docs/guide/) and are published via [`.github/workflows/pages.yml`](.github/workflows/pages.yml). To browse offline, open `docs/guide/index.html` in your browser.)*
 
 ## Download prebuilt binaries
 
