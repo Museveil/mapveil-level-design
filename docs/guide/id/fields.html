@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tipe Fields & Custom Data · Panduan Mapveil Level Design</title>
+  <link rel="icon" type="image/png" href="../images/app_icon.png" />
+  <link rel="stylesheet" href="../styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-brand">
+      <button type="button" class="btn mobile-toc-btn" id="mobile-toc-btn" aria-label="Buka menu halaman">Menu</button>
+      <a href="index.html" style="display:flex;align-items:center;gap:10px;text-decoration:none;">
+        <img src="../images/app_icon.png" alt="Ikon Mapveil Level Design" />
+        <span class="topbar-title">Mapveil Level Design · Panduan</span>
+      </a>
+      <span class="version-pill">v0.1.5</span>
+    </div>
+    <div class="topbar-actions">
+      
+      <div class="lang-switch" role="group" aria-label="Bahasa"><a href="../fields.html">EN</a><a href="fields.html" class="active" aria-current="page">ID</a></div>
+      <button type="button" class="btn" id="theme-toggle">Mode Terang</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar" aria-label="Navigasi panduan Mapveil">
+      <div class="sidebar-label">Halaman Panduan</div>
+      <ul class="toc">
+      <li class="toc-group-label">Pengenalan</li>
+      <li><a href="index.html"><span class="toc-num">00</span>Beranda &amp; Gambaran Umum</a></li>
+      <li class="toc-group-label">Setup</li>
+      <li><a href="setup-proyek.html"><span class="toc-num">01</span>Setup Proyek &amp; Launcher</a></li>
+      <li class="toc-group-label">Workspace</li>
+      <li><a href="tilesets.html"><span class="toc-num">02</span>Workspace Tilesets</a></li>
+      <li><a href="enums.html"><span class="toc-num">03</span>Workspace Enums</a></li>
+      <li><a href="entities.html"><span class="toc-num">04</span>Workspace Entities</a></li>
+      <li class="toc-group-label">Referensi</li>
+      <li><a href="fields.html"><span class="toc-num">05</span>Tipe Fields &amp; Custom Data</a></li>
+      <li class="toc-group-label">Workspace</li>
+      <li><a href="layers.html"><span class="toc-num">06</span>Layers, Auto-Tile &amp; Parallax</a></li>
+      <li class="toc-group-label">Editor</li>
+      <li><a href="editor.html"><span class="toc-num">07</span>Editor Kanvas &amp; World</a></li>
+      <li class="toc-group-label">Integrasi</li>
+      <li><a href="pengaturan.html"><span class="toc-num">08</span>Settings, Ekspor &amp; Godot</a></li>
+      <li class="toc-group-label">Referensi</li>
+      <li><a href="shortcut.html"><span class="toc-num">09</span>Referensi Shortcut</a></li>
+      </ul>
+      <div class="sidebar-tip">
+        <strong>Cara memakai tooltip gambar:</strong> arahkan kursor ke nomor ungu di atas screenshot, atau klik untuk mengunci penjelasan. Tekan <kbd>Esc</kbd> untuk menutup tooltip, atau klik <strong>Tampilkan semua label</strong> di kanan atas gambar.
+      </div>
+    </aside>
+
+    <main>
+      <nav class="breadcrumb" aria-label="Navigasi lokasi">
+        <a href="index.html">Panduan Mapveil</a>
+        <span class="sep">/</span>
+        <span class="cur">Tipe Fields &amp; Custom Data</span>
+      </nav>
+      
+      <div class="page-title-block">
+        <div class="page-kicker">Halaman 05 · Referensi Lengkap Data</div>
+        <h1>Semua Tipe Fields &amp; Custom Data di Mapveil</h1>
+        <p class="page-lead">Mapveil menyediakan 12 tipe data terstruktur (<code>mv_core::fields::FieldType</code>) yang dipakai bersama oleh Entity Custom Fields, Level Custom Fields, dan Tileset Custom Data, ditambah 4 tipe inline cepat untuk properti kolisi.</p>
+      </div>
+
+      <section>
+        <div class="sec-head">
+          <span class="sec-tag">PERBANDINGAN</span>
+          <h2>Di mana saja Fields &amp; Custom Data dipakai?</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Lokasi</th><th>Tempat Mengedit</th><th>Cakupan Tipe</th><th>Catatan Penting</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Entity Custom Fields</strong></td>
+                <td>Entities Workspace (<kbd>Ctrl</kbd>+<kbd>3</kbd>) &rarr; <em>Entity Values</em>; nilai tiap instance diedit lewat <em>Floating Properties</em> di kanvas level.</td>
+                <td>Semua 12 <code>FieldType</code> + Single &amp; Array</td>
+                <td>Mendukung penuh <code>min/max</code>, <code>regex</code>, <code>can_be_null</code>, <code>AllowedRefs</code>, <code>editor_display_mode</code>, dan <code>export_to_toc</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>Level Custom Fields</strong></td>
+                <td>Asset Explorer / definisi level; nilai tiap level diedit di <strong>Inspector (World Mode)</strong>.</td>
+                <td>Semua 12 <code>FieldType</code> + Single &amp; Array</td>
+                <td>Sengaja hanya muncul di World Mode agar panel Inspector Level Mode tetap ringkas.</td>
+              </tr>
+              <tr>
+                <td><strong>Tileset Custom Data</strong></td>
+                <td>Tilesets Workspace (<kbd>Ctrl</kbd>+<kbd>4</kbd>) &rarr; tab <code>CUSTOM DATA</code> (tombol <code>+ Single Value</code> / <code>+ Array</code>).</td>
+                <td>Semua 12 <code>FieldType</code> + Single &amp; Array</td>
+                <td>Tile berisi data ditandai badge emas kecil di atlas. Mendukung editor multiline dan modal TilePicker.</td>
+              </tr>
+              <tr>
+                <td><strong>Inline Collision Props</strong></td>
+                <td>Tilesets Workspace &rarr; tab <code>COLLISION</code> (properti cepat pada shape).</td>
+                <td><code>String</code> (<code>str</code>), <code>Int</code> (<code>int</code>), <code>Float</code> (<code>flt</code>), <code>Boolean</code> (<code>bool</code>)</td>
+                <td>Format ringkas <code>CustomPropType</code> untuk penandaan cepat hitbox seperti <code>friction</code> atau <code>is_ice</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section>
+        <div class="sec-head">
+          <span class="sec-tag">12 TIPE</span>
+          <h2>Daftar lengkap tipe FieldType</h2>
+        </div>
+        <p>Setiap kartu di bawah menampilkan badge yang muncul di editor Mapveil, tipe penyimpanan internal (Rust/JSON), nilai bawaan, constraint yang didukung, serta contoh penggunaannya di game.</p>
+
+        <div class="field-grid">
+          <div class="field-card">
+            <div class="field-card-head"><span class="field-card-name">Int</span><span class="type-badge">123</span></div>
+            <p>Bilangan bulat bertanda 64-bit (<code>i64</code>). Cocok untuk HP, damage, jumlah koin, skor, atau <code>collision_layer</code>.</p>
+            <div class="field-meta">Default: <code>0</code> · Constraint: <code>min</code>, <code>max</code>, <code>nullable</code> · JSON: <code>120</code></div>
+          </div>
+          <div class="field-card">
+            <div class="field-card-head"><span class="field-card-name">Float</span><span class="type-badge">1.2</span></div>
+            <p>Bilangan desimal 64-bit (<code>f64</code>). Cocok untuk kecepatan gerak, cooldown, radius deteksi, atau intensitas lampu (<code>energy</code>).</p>
+            <div class="field-meta">Default: <code>0.0</code> · Constraint: <code>min</code>, <code>max</code>, <code>nullable</code> · JSON: <code>1.25</code></div>
+          </div>
+          <div class="field-card">
+            <div class="field-card-head"><span class="field-card-name">Bool</span><span class="type-badge good">Bit</span></div>
+            <p>Nilai benar/salah (checkbox). Cocok untuk <code>leash_enabled</code>, <code>monitoring</code>, <code>locked</code>, atau <code>auto_open</code>.</p>
+            <div class="field-meta">Default: <code>false</code> · Constraint: <code>nullable</code> · JSON: <code>true</code></div>
+          </div>
+          <div class="field-card">
+            <div class="field-card-head"><span class="field-card-name">String</span><span class="type-badge warn">Str</span></div>
+            <p>Teks UTF-8 satu baris. Cocok untuk ID scene, nama SFX (<code>grass_step.ogg</code>), kunci pintu, atau path <code>script</code> Godot.</p>
+            <div class="field-meta">Default: <code>""</code> · Constraint: <code>regex</code>, <code>nullable</code> · JSON: <code>"res://hero.gd"</code></div>
+          </div>
+          <div class="field-card">
+            <div class="field-card-head"><span class="field-card-name">Multilines</span><span class="type-badge warn">Txt</span></div>
+            <p>Teks banyak baris dengan modal editor teks khusus. Cocok untuk dialog NPC, catatan quest, skrip kecil, atau payload JSON.</p>
+            <div class="field-meta">Default: <code>""</code> · Language: 11 mode · Constraint: <code>regex</code>, <code>nullable</code></div>
+          </div>
+          <div class="field-card">
+            <div class="field-card-head"><span class="field-card-name">Color</span><span class="type-badge bad">Clr</span></div>
+            <p>Warna RGBA 32-bit <code>[R, G, B, A]</code>. Bisa dipakai sebagai warna lampu, tint musuh, atau <strong>Smart Color</strong> dinamis entity.</p>
+            <div class="field-meta">Default: <code>#ffffff</code> · JSON: <code>[255, 190, 90, 255]</code></div>
+          </div>
+          <div class="field-card">
+            <div class="field-card-head"><span class="field-card-name">Enum(EnumDefId)</span><span class="type-badge">Enu</span></div>
+            <p>Pilihan dropdown terikat ke definisi di workspace Enums, lengkap dengan badge warna dan thumbnail ikon tile bila ada.</p>
+            <div class="field-meta">Default: <code>""</code> · JSON: <code>"ENTER"</code> (nama nilai enum)</div>
+          </div>
+          <div class="field-card">
+            <div class="field-card-head"><span class="field-card-name">Point</span><span class="type-badge good">Pt</span></div>
+            <p>Koordinat 2D bilangan bulat (<code>IVec2</code>) untuk titik patroli, target teleporter, atau posisi jangkar. Bisa divisualisasikan dengan pin &amp; garis di kanvas.</p>
+            <div class="field-meta">Default: <code>0,0</code> · Opsi: <code>allow_out_of_bounds</code> · JSON: <code>[12, 8]</code></div>
+          </div>
+          <div class="field-card">
+            <div class="field-card-head"><span class="field-card-name">FilePath</span><span class="type-badge warn">File</span></div>
+            <p>Path file relatif dilengkapi tombol Browse. Cocok untuk file audio, scene eksternal, atau tabel dialog.</p>
+            <div class="field-meta">Default: <code>""</code> · Filter: <code>accept_file_types</code> (ekstensi)</div>
+          </div>
+          <div class="field-card">
+            <div class="field-card-head"><span class="field-card-name">EntityRef</span><span class="type-badge">Ref</span></div>
+            <p>Tautan ke instance entity lain (termasuk <strong>lintas level</strong> dalam world sama) dengan tombol <strong>Pick</strong> &amp; <strong>Next Level Candidate</strong>.</p>
+            <div class="field-meta">Default: <code>null</code> · Opsi: <code>allowed_refs</code>, <code>symmetrical_ref</code>, <code>auto_chain_ref</code></div>
+          </div>
+          <div class="field-card">
+            <div class="field-card-head"><span class="field-card-name">Tile</span><span class="type-badge good">Tile</span></div>
+            <p>Referensi region ubin (<code>TilesetRect</code>) di dalam sebuah tileset, dilengkapi modal TilePicker dan filter opsional <code>tileset_id</code>.</p>
+            <div class="field-meta">Default: <code>null</code> · Cocok untuk ikon item, potret NPC, atau sprite override</div>
+          </div>
+          <div class="field-card">
+            <div class="field-card-head"><span class="field-card-name">Array&lt;T&gt;</span><span class="type-badge bad">Arr</span></div>
+            <p>Koleksi homogen berisi banyak elemen dari salah satu tipe di atas (mis. <code>Array&lt;Point&gt;</code> untuk jalur patroli atau <code>Array&lt;EntityRef&gt;</code> untuk daftar pintu terhubung).</p>
+            <div class="field-meta">Constraint: <code>array_min_length</code>, <code>array_max_length</code> · Tombol <code>+ Array</code></div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="sec-head">
+          <span class="sec-tag">MODE</span>
+          <h2>Mode lanjutan pada tipe tertentu</h2>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Properti / Enum</th><th>Pilihan Tersedia</th><th>Kegunaan</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>TextLanguageMode</code><br/><small>(khusus Multilines)</small></td>
+                <td><code>Plain</code>, <code>Python</code>, <code>Ruby</code>, <code>Js</code>, <code>Lua</code>, <code>C</code>, <code>Haxe</code>, <code>Markdown</code>, <code>Json</code>, <code>Xml</code>, <code>Log</code></td>
+                <td>Petunjuk bahasa / mode editor teks di dialog modal multiline.</td>
+              </tr>
+              <tr>
+                <td><code>AllowedRefs</code><br/><small>(khusus EntityRef)</small></td>
+                <td><code>Any</code>, <code>OnlySame</code>, <code>OnlyTags</code>, <code>OnlySpecificEntity</code></td>
+                <td>Membatasi target entity mana saja yang boleh dipilih sebagai referensi. Mendukung <code>symmetrical_ref</code> (tautan dua arah) dan <code>auto_chain_ref</code> (rantai otomatis saat menempatkan entity baru).</td>
+              </tr>
+              <tr>
+                <td><code>EditorLinkStyle</code><br/><small>(tampilan link kanvas)</small></td>
+                <td><code>ZigZag</code>, <code>StraightArrow</code>, <code>CurvedArrow</code>, <code>ArrowsLine</code>, <code>DashedLine</code></td>
+                <td>Bentuk garis penghubung untuk field <code>EntityRef</code> atau <code>Point</code> di kanvas level.</td>
+              </tr>
+              <tr>
+                <td><code>EditorDisplayPos</code></td>
+                <td><code>Above</code>, <code>Center</code>, <code>Beneath</code></td>
+                <td>Posisi vertikal label nilai field relatif terhadap kotak entity.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Semua 15 mode visualisasi kanvas (<code>EditorDisplayMode</code>)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Mode</th><th>Deskripsi Tampilan di Kanvas Level</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>Hidden</code></td><td>Disembunyikan di kanvas (hanya terlihat saat entity dipilih / di Floating Properties).</td></tr>
+              <tr><td><code>ValueOnly</code></td><td>Menampilkan nilainya saja (bisa ditambah <code>editor_text_prefix</code> / <code>editor_text_suffix</code> seperti <code>$</code> atau <code>hp</code>).</td></tr>
+              <tr><td><code>NameAndValue</code></td><td>Menampilkan pasangan <code>nama: nilai</code>.</td></tr>
+              <tr><td><code>EntityTile</code></td><td>Menggambar ikon tile dari field bertipe <code>Tile</code> menggantikan/menambah visual entity.</td></tr>
+              <tr><td><code>LevelTile</code></td><td>Menampilkan thumbnail tile di level overview.</td></tr>
+              <tr><td><code>Points</code></td><td>Menggambar titik/pin untuk field <code>Point</code> atau <code>Array&lt;Point&gt;</code>.</td></tr>
+              <tr><td><code>PointStar</code></td><td>Menggambar garis bintang dari entity ke tiap titik <code>Point</code>.</td></tr>
+              <tr><td><code>PointPath</code></td><td>Menghubungkan <code>Array&lt;Point&gt;</code> secara berurutan sebagai jalur terbuka (rute patroli).</td></tr>
+              <tr><td><code>PointPathLoop</code></td><td>Sama seperti <code>PointPath</code> tetapi titik terakhir terhubung kembali ke titik pertama (jalur memutar).</td></tr>
+              <tr><td><code>RadiusPx</code></td><td>Menggambar lingkaran radius berdasarkan nilai angka dalam piksel (mis. jangkauan lampu/ledakan).</td></tr>
+              <tr><td><code>RadiusGrid</code></td><td>Menggambar lingkaran radius berdasarkan satuan sel grid.</td></tr>
+              <tr><td><code>ArrayCountWithLabel</code></td><td>Menampilkan jumlah item array disertai nama field.</td></tr>
+              <tr><td><code>ArrayCountNoLabel</code></td><td>Menampilkan jumlah item array saja.</td></tr>
+              <tr><td><code>RefLinkBetweenPivots</code></td><td>Garis relasi <code>EntityRef</code> dari pivot entity asal ke pivot entity tujuan.</td></tr>
+              <tr><td><code>RefLinkBetweenCenters</code></td><td>Garis relasi <code>EntityRef</code> dari pusat kotak asal ke pusat kotak tujuan.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Opsi skema tambahan pada <code>FieldDef</code></h3>
+        <ul>
+          <li><strong>Dokumentasi &amp; default</strong>: <code>doc</code> (tooltip penjelasan saat mengedit instance), <code>default_value</code>, <code>can_be_null</code>, dan <code>default_override</code> (nilai pengganti saat field bernilai <code>Null</code>).</li>
+          <li><strong>Validasi</strong>: <code>min</code> / <code>max</code> (untuk <code>Int</code> / <code>Float</code>), <code>regex</code> (untuk <code>String</code> / <code>Multilines</code>), <code>array_min_length</code> / <code>array_max_length</code> (untuk <code>Array</code>), serta <code>accept_file_types</code> (untuk <code>FilePath</code>).</li>
+          <li><strong>Pencarian &amp; visibilitas</strong>: <code>searchable</code>, <code>export_to_toc</code>, <code>editor_always_show</code>, <code>editor_cut_long_values</code>, <code>editor_display_scale</code> (<code>0.1..=4.0</code>), <code>editor_display_color</code>, dan <code>editor_show_in_world</code>.</li>
+        </ul>
+      </section>
+
+      <nav class="pager" aria-label="Navigasi antar halaman">
+        <a class="prev" href="entities.html"><span class="pager-dir">&larr; Sebelumnya</span><span class="pager-label">04 · Workspace Entities</span></a>
+        <a class="next" href="layers.html"><span class="pager-dir">Selanjutnya &rarr;</span><span class="pager-label">06 · Layers, Auto-Tile &amp; Parallax</span></a>
+      </nav>
+      <footer>
+        <span>Mapveil Level Design v0.1.5 · Panduan Interaktif (Bahasa Indonesia)</span>
+        <span>Screenshot asli aplikasi · Contoh proyek: Dark Legacy (salinan read-only)</span>
+      </footer>
+    </main>
+  </div>
+
+  <div id="mv-tooltip" role="tooltip" aria-hidden="true">
+    <div class="tt-head">
+      <span class="tt-num"></span>
+      <span class="tt-title"></span>
+    </div>
+    <p class="tt-body"></p>
+    <div class="tt-meta">
+      <span class="tt-shortcut"></span>
+      <span class="tt-note"></span>
+    </div>
+  </div>
+
+  <script src="../app.js"></script>
+</body>
+</html>

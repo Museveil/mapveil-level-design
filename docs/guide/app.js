@@ -11,6 +11,42 @@
   const ttShortcut = tooltip.querySelector('.tt-shortcut');
   const ttNote = tooltip.querySelector('.tt-note');
 
+  // Auto-detect page language (`en` default, `id` for Bahasa Indonesia)
+  const LANG = (document.documentElement.lang || 'en').toLowerCase().startsWith('id') ? 'id' : 'en';
+  const I18N = LANG === 'id'
+    ? {
+        closeTooltip: 'Tutup penjelasan',
+        showLabels: 'Tampilkan semua label',
+        hideLabels: 'Sembunyikan label',
+        showAllTop: 'Tampilkan Semua Label',
+        hideAllTop: 'Sembunyikan Tooltip Gambar',
+        showAllShort: 'Label',
+        hideAllShort: 'Tutup',
+        lightMode: 'Mode Terang',
+        darkMode: 'Mode Gelap',
+        lightShort: 'Terang',
+        darkShort: 'Gelap',
+        sidebarLabel: 'Halaman Panduan',
+        sidebarToggle: 'Ciutkan atau lebarkan sidebar',
+        shortcutSuffix: 'pintasan',
+      }
+    : {
+        closeTooltip: 'Close tooltip',
+        showLabels: 'Show all labels',
+        hideLabels: 'Hide labels',
+        showAllTop: 'Show All Labels',
+        hideAllTop: 'Hide Image Labels',
+        showAllShort: 'Labels',
+        hideAllShort: 'Hide',
+        lightMode: 'Light Mode',
+        darkMode: 'Dark Mode',
+        lightShort: 'Light',
+        darkShort: 'Dark',
+        sidebarLabel: 'Guide Pages',
+        sidebarToggle: 'Collapse or expand sidebar',
+        shortcutSuffix: 'shortcuts',
+      };
+
   // Tooltip close button (useful on mobile bottom sheet & pinned desktop cards)
   let ttClose = tooltip.querySelector('.tt-close');
   if (!ttClose) {
@@ -18,7 +54,7 @@
     ttClose = document.createElement('button');
     ttClose.type = 'button';
     ttClose.className = 'tt-close';
-    ttClose.setAttribute('aria-label', 'Tutup penjelasan');
+    ttClose.setAttribute('aria-label', I18N.closeTooltip);
     ttClose.textContent = '×';
     ttClose.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -202,10 +238,11 @@
     // "Tampilkan semua label" button
     const toggleBtn = fig.querySelector('[data-action="toggle-labels"]');
     if (toggleBtn) {
+      toggleBtn.textContent = I18N.showLabels;
       toggleBtn.addEventListener('click', () => {
         const on = fig.classList.toggle('show-all');
         toggleBtn.classList.toggle('active', on);
-        toggleBtn.textContent = on ? 'Sembunyikan label' : 'Tampilkan semua label';
+        toggleBtn.textContent = on ? I18N.hideLabels : I18N.showLabels;
       });
     }
 
@@ -254,7 +291,7 @@
   if (themeBtn) {
     const applyTheme = (mode) => {
       document.documentElement.setAttribute('data-theme', mode);
-      themeBtn.textContent = mode === 'light' ? 'Mode Gelap' : 'Mode Terang';
+      themeBtn.textContent = mode === 'light' ? I18N.darkMode : I18N.lightMode;
       try {
         localStorage.setItem('mv-guide-theme', mode);
       } catch (_) {}
@@ -277,13 +314,13 @@
     allLabelsBtn.addEventListener('click', () => {
       globalOn = !globalOn;
       allLabelsBtn.classList.toggle('active', globalOn);
-      allLabelsBtn.textContent = globalOn ? 'Sembunyikan Tooltip Gambar' : 'Tampilkan Semua Label';
+      allLabelsBtn.textContent = globalOn ? I18N.hideAllTop : I18N.showAllTop;
       document.querySelectorAll('.figure-box').forEach((fig) => {
         fig.classList.toggle('show-all', globalOn);
         const btn = fig.querySelector('[data-action="toggle-labels"]');
         if (btn) {
           btn.classList.toggle('active', globalOn);
-          btn.textContent = globalOn ? 'Sembunyikan label' : 'Tampilkan semua label';
+          btn.textContent = globalOn ? I18N.hideLabels : I18N.showLabels;
         }
       });
     });
@@ -321,13 +358,13 @@
       const oldLabel = sidebar.querySelector('.sidebar-label');
       const labelEl = document.createElement('span');
       labelEl.className = 'sidebar-label';
-      labelEl.textContent = oldLabel ? oldLabel.textContent : 'Halaman Panduan';
+      labelEl.textContent = oldLabel ? oldLabel.textContent : I18N.sidebarLabel;
       if (oldLabel) oldLabel.remove();
 
       const cBtn = document.createElement('button');
       cBtn.type = 'button';
       cBtn.className = 'sidebar-collapse-btn';
-      cBtn.setAttribute('aria-label', 'Ciutkan atau lebarkan sidebar');
+      cBtn.setAttribute('aria-label', I18N.sidebarToggle);
       cBtn.innerHTML =
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
         '<rect x="3" y="4" width="18" height="16" rx="2"/>' +
@@ -422,14 +459,16 @@
     const tbTheme = document.getElementById('theme-toggle');
     if (tbTheme) {
       const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-      tbTheme.textContent = narrow ? (isLight ? 'Gelap' : 'Terang') : (isLight ? 'Mode Gelap' : 'Mode Terang');
+      tbTheme.textContent = narrow
+        ? (isLight ? I18N.darkShort : I18N.lightShort)
+        : (isLight ? I18N.darkMode : I18N.lightMode);
     }
     const tbLabels = document.getElementById('all-labels-toggle');
     if (tbLabels) {
       const active = tbLabels.classList.contains('active');
       tbLabels.textContent = narrow
-        ? (active ? 'Tutup Label' : 'Label')
-        : (active ? 'Sembunyikan Tooltip Gambar' : 'Tampilkan Semua Label');
+        ? (active ? I18N.hideAllShort : I18N.showAllShort)
+        : (active ? I18N.hideAllTop : I18N.showAllTop);
     }
   };
   window.addEventListener('resize', allLabelsCompactSync);
@@ -454,7 +493,7 @@
         tr.style.display = hit ? '' : 'none';
         if (hit) shown += 1;
       });
-      if (scCount) scCount.textContent = `${shown} / ${scRows.length} pintasan`;
+      if (scCount) scCount.textContent = `${shown} / ${scRows.length} ${I18N.shortcutSuffix}`;
     };
     scInput.addEventListener('input', updateFilter);
     updateFilter();

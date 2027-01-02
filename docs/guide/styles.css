@@ -1660,3 +1660,42 @@ html, body { max-width: 100%; overflow-x: clip; }
   .pager { margin-top: 28px; }
   footer { font-size: 12px; flex-direction: column; gap: 4px; }
 }
+
+/* Language Switcher Pill (EN / ID) */
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--sunken);
+  flex-shrink: 0;
+}
+.lang-switch a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  padding: 0 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  border-radius: 3px;
+  text-decoration: none;
+  transition: background 0.12s, color 0.12s;
+}
+.lang-switch a:hover {
+  color: var(--ink-strong);
+  text-decoration: none;
+}
+.lang-switch a.active {
+  background: var(--accent);
+  color: var(--invert-fg);
+}
+@media (max-width: 640px) {
+  .lang-switch { height: 30px; }
+  .lang-switch a { height: 24px; padding: 0 6px; font-size: 10.5px; }
+  .topbar-title { max-width: 96px; }
+}
