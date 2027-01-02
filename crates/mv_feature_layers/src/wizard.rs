@@ -1450,8 +1450,14 @@ mod wizard_settings_tests {
         slot_tiles.insert(2, 20);
 
         let resolved = resolve_assistant_slots(&slot_tiles);
-        assert_eq!(resolved.get(&0).map(|r| (r.tile_id, r.is_clone)), Some((10, false)));
-        assert_eq!(resolved.get(&2).map(|r| (r.tile_id, r.is_clone)), Some((20, false)));
+        assert_eq!(
+            resolved.get(&0).map(|r| (r.tile_id, r.is_clone)),
+            Some((10, false))
+        );
+        assert_eq!(
+            resolved.get(&2).map(|r| (r.tile_id, r.is_clone)),
+            Some((20, false))
+        );
         // Bottom-Left clones Top-Left with Flip Y only; Bottom-Right clones Top-Right with Flip Y.
         assert_eq!(
             resolved.get(&8),
@@ -1486,7 +1492,10 @@ mod wizard_settings_tests {
         let group = build_wizard_group(AutoRuleGroupId(1), 1, &spec);
         assert_eq!(group.rules.len(), 2);
         for rule in &group.rules {
-            assert!(!rule.flip_x, "flip_x must stay off when sibling is explicit");
+            assert!(
+                !rule.flip_x,
+                "flip_x must stay off when sibling is explicit"
+            );
             assert!(rule.flip_y, "flip_y must turn on to cover bottom corners");
         }
     }
