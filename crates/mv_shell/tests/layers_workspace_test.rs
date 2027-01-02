@@ -1028,7 +1028,8 @@ fn rule_context_menu_pastes_rule_into_group_and_group_pastes_into_other_layer() 
         .and_then(|l| l.rule_group(AutoRuleGroupId(1)))
         .expect("source group must remain");
     assert_eq!(group.rules.len(), 2);
-    assert_eq!(group.rules[1].id, AutoRuleId(2));
+    assert_eq!(group.rules[0].id, AutoRuleId(2));
+    assert_eq!(group.rules[1].id, AutoRuleId(1));
 
     let out = h.render(&mut app);
     let group_name = find_text_rect(&out, "Walls").expect("group name must render");

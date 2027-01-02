@@ -16,7 +16,7 @@ pub struct AddAutoRuleCommand {
 }
 
 impl AddAutoRuleCommand {
-    /// Creates a command appending `rule` to `group_id` on `layer_id`.
+    /// Creates a command prepending `rule` to the top of `group_id` on `layer_id`.
     pub fn new(layer_id: LayerDefId, group_id: AutoRuleGroupId, rule: AutoLayerRuleDef) -> Self {
         Self {
             layer_id,
@@ -36,9 +36,9 @@ impl Command for AddAutoRuleCommand {
         let group = layer
             .rule_group_mut(self.group_id)
             .ok_or_else(|| CoreError::DefNotFound(format!("AutoRuleGroup {:?}", self.group_id)))?;
-        let idx = group.rules.len();
+        let idx = 0;
         self.inserted_index = Some(idx);
-        group.rules.push(self.rule.clone());
+        group.rules.insert(idx, self.rule.clone());
         Ok(())
     }
 

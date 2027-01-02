@@ -430,6 +430,10 @@ fn is_one_f32(v: &f32) -> bool {
     (*v - 1.0).abs() <= f32::EPSILON
 }
 
+fn is_zero_u64(v: &u64) -> bool {
+    *v == 0
+}
+
 fn is_zero_ivec2(v: &IVec2) -> bool {
     *v == IVec2::ZERO
 }
@@ -573,6 +577,10 @@ pub struct LayerDef {
     /// Excluded entity tags blacklist (for `LayerKind::Entities`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub excluded_tags: Vec<String>,
+    /// Monotonic per-layer definition change signal persisted to disk so Live Sync
+    /// and importers can detect which layer definition(s) need updating.
+    #[serde(default, skip_serializing_if = "is_zero_u64")]
+    pub sync_rev: u64,
 }
 
 impl Default for LayerDef {
@@ -613,6 +621,7 @@ impl Default for LayerDef {
             exclude_tiles: Vec::new(),
             required_tags: Vec::new(),
             excluded_tags: Vec::new(),
+            sync_rev: 0,
         }
     }
 }

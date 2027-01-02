@@ -305,6 +305,7 @@ fn test_rename_enum_value_id_cascades_to_instances() {
         doc: None,
         ui_group: None,
         tile_overlays: Default::default(),
+        sync_rev: 0,
         auto_seed: 0,
         data: LayerData::Entities(vec![entity_inst]),
     });

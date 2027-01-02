@@ -1,12 +1,72 @@
 //! Deferred command execution, `EditorEvent` dispatch, and entity field `TilePicker` modal.
 
 use mv_core::command::DocKind;
+use mv_core::id::{LayerDefId, LevelId};
+use mv_core::layer::{bump_sync_rev, layer_content_changed, LayerInstance};
 use mv_ui_api::events::EditorEvent;
 
 use super::enum_drafts::{tile_rect_to_tileset_rect, tileset_rect_to_tile_rect};
 use super::ShellApp;
 
 impl ShellApp {
+    /// Captures a lightweight layer snapshot for the focused level so we can diff
+    /// and bump persisted per-layer `sync_rev` signals after execute/undo/redo.
+    pub(super) fn snapshot_focus_layers(
+        &mut self,
+        focus: Option<DocKind>,
+    ) -> Option<(LevelId, Vec<LayerInstance>)> {
+        let level_id = match focus.or_else(|| self.resolve_active_document()) {
+            Some(DocKind::Level(lid) | DocKind::IsolatedLevel(lid)) => lid,
+            _ => return None,
+        };
+        let layers = self.project.level(level_id)?.layers.clone();
+        Some((level_id, layers))
+    }
+
+    /// Compares before/after layer state, bumps persisted `sync_rev` on every modified
+    /// layer (or focused `LayerDef`), and returns the exact changed layer IDs.
+    pub(super) fn record_changed_layers(
+        &mut self,
+        before: Option<(LevelId, Vec<LayerInstance>)>,
+        focus: Option<DocKind>,
+    ) -> Vec<LayerDefId> {
+        if let Some(DocKind::LayerDef(def_id)) = focus {
+            if let Some(def) = self.project.defs.layer_mut(def_id) {
+                bump_sync_rev(&mut def.sync_rev);
+                return vec![def_id];
+            }
+            return Vec::new();
+        }
+        let Some((level_id, before_layers)) = before else {
+            return Vec::new();
+        };
+        let Some(level) = self.project.level_mut(level_id) else {
+            return Vec::new();
+        };
+        let mut changed = Vec::new();
+        let order_changed = before_layers.len() != level.layers.len()
+            || before_layers
+                .iter()
+                .zip(level.layers.iter())
+                .any(|(a, b)| a.def_id != b.def_id);
+        for (idx, after_layer) in level.layers.iter_mut().enumerate() {
+            let prev = before_layers
+                .iter()
+                .find(|b| b.def_id == after_layer.def_id);
+            let is_changed = match prev {
+                None => true,
+                Some(b) => layer_content_changed(b, after_layer),
+            };
+            let moved = order_changed
+                && before_layers.get(idx).map(|b| b.def_id) != Some(after_layer.def_id);
+            if is_changed || moved {
+                bump_sync_rev(&mut after_layer.sync_rev);
+                changed.push(after_layer.def_id);
+            }
+        }
+        changed
+    }
+
     /// Processes queued commands and events.
     pub fn process_commands_and_events(&mut self) {
         // 1. Apply queued commands
@@ -14,6 +74,7 @@ impl ShellApp {
         for cmd in commands {
             let label = cmd.label();
             let focus = cmd.focus();
+            let before_layers = self.snapshot_focus_layers(focus);
             if let Err(e) = self.undo_stack.execute(cmd, &mut self.project) {
                 tracing::error!("Error executing {label}: {e}");
                 self.status_message = format!("Error executing {label}: {e}");
@@ -25,6 +86,7 @@ impl ShellApp {
                     label
                 );
                 self.is_dirty = true;
+                let changed_layers = self.record_changed_layers(before_layers, focus);
                 if let Some(target) = focus.or_else(|| self.resolve_active_document()) {
                     self.dirty_docs.insert(target);
                     if matches!(target, DocKind::World(_)) {
@@ -45,8 +107,12 @@ impl ShellApp {
                         }
                     }
                 }
-                self.godot_sync
-                    .notify_level_changed(&self.project, &label, focus);
+                self.godot_sync.notify_level_changed_with_layers(
+                    &self.project,
+                    &label,
+                    focus,
+                    &changed_layers,
+                );
                 self.status_message = label;
                 self.focus_command_target(focus);
             }

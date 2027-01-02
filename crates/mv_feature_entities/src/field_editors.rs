@@ -329,11 +329,14 @@ pub fn field_value_editor(
                 FieldValue::String(v) => v.clone(),
                 _ => String::new(),
             };
+            let avail_w = ctx.width.min(ui.available_width()).max(48.0);
             ui.horizontal(|ui| {
+                ui.set_max_width(avail_w);
+                ui.spacing_mut().item_spacing.x = 4.0;
                 let w = if ctx.can_browse_file {
-                    (ctx.width - 34.0).max(60.0)
+                    (avail_w - 32.0).max(32.0)
                 } else {
-                    ctx.width
+                    avail_w
                 };
                 let response = ui.add(
                     form_text_edit(&mut current)
@@ -348,7 +351,18 @@ pub fn field_value_editor(
                 }
                 out.observe(&response);
                 if ctx.can_browse_file
-                    && uniform_button(ui, "...", 26.0, true)
+                    && ui
+                        .add_sized(
+                            [28.0, FORM_CONTROL_H],
+                            egui::Button::new(
+                                RichText::new("...")
+                                    .size(11.5)
+                                    .color(Tokens::get(ui.ctx()).ink_strong),
+                            )
+                            .fill(Tokens::get(ui.ctx()).sunken)
+                            .stroke(Stroke::new(1.0, Tokens::get(ui.ctx()).line_strong))
+                            .corner_radius(CornerRadius::same(3)),
+                        )
                         .on_hover_text("Browse file")
                         .clicked()
                 {
@@ -362,7 +376,8 @@ pub fn field_value_editor(
                 _ => None,
             };
             let t = Tokens::get(ui.ctx());
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
                 if let (Some(r), Some(assets)) = (current, ctx.assets) {
                     if let Some(ts) = ctx.tilesets.iter().find(|ts| ts.id == r.tileset_id) {
                         if let Ok(tex) = assets.load_texture(ui.ctx(), &ts.path) {
@@ -404,7 +419,8 @@ pub fn field_value_editor(
                 FieldValue::Color(v) => Color32::from_rgba_unmultiplied(v[0], v[1], v[2], v[3]),
                 _ => Color32::WHITE,
             };
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
                 let response = ui.color_edit_button_srgba(&mut current);
                 if response.changed() {
                     *value = FieldValue::Color(current.to_array());
@@ -430,48 +446,55 @@ pub fn field_value_editor(
             };
             let mut picked = false;
             let enum_def = ctx.enum_defs.iter().find(|e| e.id == *enum_id);
-            let avail_w = ctx.width.min(ui.available_width()).max(48.0);
+            let avail_w = ctx.width.min(ui.available_width()).max(40.0);
             let has_badge = enum_def.and_then(|d| d.value(&current)).is_some();
-            let combo_w = if has_badge {
-                (avail_w - 22.0).max(40.0)
-            } else {
-                avail_w
-            };
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 4.0;
-                if let Some(def) = enum_def {
-                    if let Some(val) = def.value(&current) {
-                        paint_enum_value_badge(ui, ctx, val, 18.0);
-                    }
-                }
-                let response = ComboBox::from_id_salt(ui.id().with(("enum_field_combo", *enum_id)))
-                    .width(combo_w)
-                    .truncate()
-                    .selected_text(enum_label(ctx.enum_defs, *enum_id, &current))
-                    .show_ui(ui, |ui| {
-                        if let Some(def) = enum_def {
-                            for option in &def.values {
-                                ui.horizontal(|ui| {
-                                    ui.spacing_mut().item_spacing.x = 6.0;
-                                    paint_enum_value_badge(ui, ctx, option, 16.0);
-                                    if ui
-                                        .combo_value(&mut current, option.id.clone(), &option.name)
-                                        .clicked()
-                                    {
-                                        picked = true;
-                                    }
-                                });
-                            }
-                        } else {
-                            ui.label(RichText::new("Enum definition missing").weak());
+            let badge_reserve = if has_badge { 22.0 } else { 0.0 };
+            let combo_w = (avail_w - badge_reserve).max(36.0);
+            ui.allocate_ui_with_layout(
+                vec2(avail_w, FORM_CONTROL_H),
+                egui::Layout::left_to_right(egui::Align::Center),
+                |ui| {
+                    ui.set_max_width(avail_w);
+                    ui.spacing_mut().item_spacing.x = 4.0;
+                    if let Some(def) = enum_def {
+                        if let Some(val) = def.value(&current) {
+                            paint_enum_value_badge(ui, ctx, val, 18.0);
                         }
-                    });
-                if picked {
-                    *value = FieldValue::Enum(current);
-                    out.changed = true;
-                }
-                out.observe(&response.response);
-            });
+                    }
+                    let response =
+                        ComboBox::from_id_salt(ui.id().with(("enum_field_combo", *enum_id)))
+                            .width(combo_w)
+                            .truncate()
+                            .selected_text(enum_label(ctx.enum_defs, *enum_id, &current))
+                            .show_ui(ui, |ui| {
+                                if let Some(def) = enum_def {
+                                    for option in &def.values {
+                                        ui.horizontal(|ui| {
+                                            ui.spacing_mut().item_spacing.x = 6.0;
+                                            paint_enum_value_badge(ui, ctx, option, 16.0);
+                                            if ui
+                                                .combo_value(
+                                                    &mut current,
+                                                    option.id.clone(),
+                                                    &option.name,
+                                                )
+                                                .clicked()
+                                            {
+                                                picked = true;
+                                            }
+                                        });
+                                    }
+                                } else {
+                                    ui.label(RichText::new("Enum definition missing").weak());
+                                }
+                            });
+                    if picked {
+                        *value = FieldValue::Enum(current);
+                        out.changed = true;
+                    }
+                    out.observe(&response.response);
+                },
+            );
         }
         FieldType::Point => {
             let t = Tokens::get(ui.ctx());
@@ -480,7 +503,9 @@ pub fn field_value_editor(
                 _ => None,
             };
             let is_required_empty = current.is_none() && !ctx.can_be_null;
+            let avail_w = ctx.width.min(ui.available_width()).max(40.0);
             ui.horizontal(|ui| {
+                ui.set_max_width(avail_w);
                 ui.spacing_mut().item_spacing.x = 4.0;
                 let (label, fg, stroke_col) = match current {
                     Some(cell) => (
@@ -501,9 +526,9 @@ pub fn field_value_editor(
                     ),
                 };
                 let box_w = if current.is_some() {
-                    (ctx.width.min(ui.available_width()) - 28.0).max(64.0)
+                    (avail_w - 28.0).max(32.0)
                 } else {
-                    ctx.width.min(ui.available_width()).max(84.0)
+                    avail_w
                 };
                 let pick_btn = egui::Button::new(RichText::new(label).size(11.0).color(fg))
                     .fill(t.sunken)
@@ -543,14 +568,14 @@ pub fn field_value_editor(
                 .map(|e| e.label.as_str())
                 .unwrap_or("None");
             let mut picked = false;
-            let avail_w = ctx.width.min(ui.available_width()).max(48.0);
-            let extra_w = if ctx.can_pick_canvas { 42.0 } else { 0.0 }
-                + if current.is_some() { 34.0 } else { 0.0 };
+            let avail_w = ctx.width.min(ui.available_width()).max(40.0);
+            let extra_w = if ctx.can_pick_canvas { 32.0 } else { 0.0 }
+                + if current.is_some() { 30.0 } else { 0.0 };
             let stack_buttons = extra_w > 0.0 && (avail_w - extra_w) < 96.0;
             let combo_w = if stack_buttons {
                 avail_w
             } else {
-                (avail_w - extra_w).max(60.0)
+                (avail_w - extra_w).max(36.0)
             };
             let draw_combo = |ui: &mut Ui, current: &mut Option<EntityId>, picked: &mut bool| {
                 ComboBox::from_id_salt(ui.id().with("entity_ref_combo"))
@@ -738,19 +763,26 @@ pub fn field_value_editor(
                     for (index, item) in items.iter_mut().enumerate() {
                         ui.push_id(index, |ui| {
                             let avail = ui.available_width();
-                            let index_w = 26.0;
+                            const INDEX_W: f32 = 28.0;
+                            const ACTION_BTN_W: f32 = 28.0;
+                            const ROW_GAP_X: f32 = 4.0;
                             let btn_count =
                                 usize::from(index > 0) + usize::from(index + 1 < count) + 1;
-                            let action_w = btn_count as f32 * 26.0;
-                            let is_compound = matches!(
-                                inner.as_ref(),
+                            let action_w = btn_count as f32 * ACTION_BTN_W
+                                + btn_count.saturating_sub(1) as f32 * ROW_GAP_X
+                                + ROW_GAP_X;
+                            let min_inline_editor_w = match inner.as_ref() {
+                                FieldType::Bool | FieldType::Int | FieldType::Float => 84.0,
+                                FieldType::Color | FieldType::Point | FieldType::String => 120.0,
+                                FieldType::Enum(_) | FieldType::Multilines | FieldType::Tile => {
+                                    168.0
+                                }
                                 FieldType::EntityRef
-                                    | FieldType::FilePath
-                                    | FieldType::Tile
-                                    | FieldType::Array(_)
-                            );
-                            let min_inline_editor_w = if is_compound { 160.0 } else { 80.0 };
-                            let stack_actions = (avail - index_w - action_w) < min_inline_editor_w;
+                                | FieldType::FilePath
+                                | FieldType::Array(_) => 176.0,
+                            };
+                            let stack_actions =
+                                (avail - INDEX_W - ROW_GAP_X - action_w) < min_inline_editor_w;
 
                             let mut apply_response = |response: FieldEditorResponse| {
                                 out.changed |= response.changed;
@@ -778,25 +810,51 @@ pub fn field_value_editor(
                                 }
                             };
 
+                            let draw_action_btn = |ui: &mut Ui, label: &str, enabled: bool| {
+                                ui.add_enabled(
+                                    enabled,
+                                    egui::Button::new(
+                                        RichText::new(label).size(11.5).color(t.ink_strong),
+                                    )
+                                    .fill(t.sunken)
+                                    .stroke(Stroke::new(1.0, t.line_strong))
+                                    .corner_radius(CornerRadius::same(3))
+                                    .min_size(vec2(ACTION_BTN_W, FORM_CONTROL_H)),
+                                )
+                            };
+
                             let draw_actions =
                                 |ui: &mut Ui,
                                  swap_pair: &mut Option<(usize, usize)>,
                                  removed: &mut Option<usize>| {
+                                    ui.spacing_mut().item_spacing.x = ROW_GAP_X;
                                     if index > 0
-                                        && uniform_button(ui, "↑", 22.0, true)
+                                        && ui
+                                            .allocate_ui(vec2(ACTION_BTN_W, FORM_CONTROL_H), |ui| {
+                                                draw_action_btn(ui, "↑", true)
+                                            })
+                                            .inner
                                             .on_hover_text("Move up")
                                             .clicked()
                                     {
                                         *swap_pair = Some((index, index - 1));
                                     }
                                     if index + 1 < count
-                                        && uniform_button(ui, "↓", 22.0, true)
+                                        && ui
+                                            .allocate_ui(vec2(ACTION_BTN_W, FORM_CONTROL_H), |ui| {
+                                                draw_action_btn(ui, "↓", true)
+                                            })
+                                            .inner
                                             .on_hover_text("Move down")
                                             .clicked()
                                     {
                                         *swap_pair = Some((index, index + 1));
                                     }
-                                    if uniform_button(ui, "-", 22.0, count > min_len)
+                                    if ui
+                                        .allocate_ui(vec2(ACTION_BTN_W, FORM_CONTROL_H), |ui| {
+                                            draw_action_btn(ui, "-", count > min_len)
+                                        })
+                                        .inner
                                         .on_hover_text("Remove item")
                                         .clicked()
                                     {
@@ -804,37 +862,55 @@ pub fn field_value_editor(
                                     }
                                 };
 
-                            let mut item_ctx = *ctx;
-                            if stack_actions {
-                                item_ctx.width = (avail - index_w).max(60.0);
-                                ui.vertical(|ui| {
-                                    ui.spacing_mut().item_spacing.y = 3.0;
-                                    ui.horizontal(|ui| {
+                            let draw_index_label = |ui: &mut Ui| {
+                                ui.allocate_ui_with_layout(
+                                    vec2(INDEX_W, FORM_CONTROL_H),
+                                    egui::Layout::left_to_right(egui::Align::Center),
+                                    |ui| {
                                         ui.label(
                                             RichText::new(format!("[{index}]"))
                                                 .size(10.5)
                                                 .monospace()
                                                 .color(t.faint),
                                         );
-                                        let response =
-                                            field_value_editor(ui, item, inner, &item_ctx);
+                                    },
+                                );
+                            };
+
+                            let mut item_ctx = *ctx;
+                            if stack_actions {
+                                item_ctx.width = (avail - INDEX_W - ROW_GAP_X).max(40.0);
+                                ui.vertical(|ui| {
+                                    ui.set_max_width(avail);
+                                    ui.spacing_mut().item_spacing.y = 3.0;
+                                    ui.horizontal(|ui| {
+                                        ui.spacing_mut().item_spacing.x = ROW_GAP_X;
+                                        draw_index_label(ui);
+                                        let response = ui
+                                            .scope(|ui| {
+                                                ui.set_max_width(item_ctx.width);
+                                                field_value_editor(ui, item, inner, &item_ctx)
+                                            })
+                                            .inner;
                                         apply_response(response);
                                     });
                                     ui.horizontal(|ui| {
-                                        ui.add_space(index_w);
+                                        ui.add_space(INDEX_W + ROW_GAP_X);
                                         draw_actions(ui, &mut swap_pair, &mut removed);
                                     });
                                 });
                             } else {
-                                item_ctx.width = (avail - index_w - action_w).max(60.0);
+                                item_ctx.width = (avail - INDEX_W - ROW_GAP_X - action_w).max(40.0);
                                 ui.horizontal(|ui| {
-                                    ui.label(
-                                        RichText::new(format!("[{index}]"))
-                                            .size(10.5)
-                                            .monospace()
-                                            .color(t.faint),
-                                    );
-                                    let response = field_value_editor(ui, item, inner, &item_ctx);
+                                    ui.set_max_width(avail);
+                                    ui.spacing_mut().item_spacing.x = ROW_GAP_X;
+                                    draw_index_label(ui);
+                                    let response = ui
+                                        .scope(|ui| {
+                                            ui.set_max_width(item_ctx.width);
+                                            field_value_editor(ui, item, inner, &item_ctx)
+                                        })
+                                        .inner;
                                     apply_response(response);
                                     draw_actions(ui, &mut swap_pair, &mut removed);
                                 });

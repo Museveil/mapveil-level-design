@@ -168,6 +168,7 @@ fn test_remove_tileset_def_command_cascade_and_revert() {
         doc: None,
         ui_group: None,
         tile_overlays: Default::default(),
+        sync_rev: 0,
         auto_seed: 0,
         data: LayerData::Tiles(tile_grid),
     });

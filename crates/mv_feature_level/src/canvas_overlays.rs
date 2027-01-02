@@ -152,21 +152,26 @@ pub(crate) fn render_hover_footprint(
         ui.ctx().set_cursor_icon(CursorIcon::Crosshair);
     }
 
-    let (brush_w, brush_h) = if layer_def.kind == mv_core::layer::LayerKind::Tiles
-        && !secondary_down
-        && !is_select_mode
-        && !is_pick_mode
-    {
-        if let Some(ts) = cx.tile_selection() {
-            let w = ts.width.max(1) as i32;
-            let h = ((ts.tiles.len() as u32).div_ceil(ts.width.max(1))).max(1) as i32;
-            (w, h)
+    let random_mode = ui.ctx().data(|d| {
+        d.get_temp::<bool>(egui::Id::new(mv_ui_api::session::TILE_BRUSH_RANDOM_ID))
+            .unwrap_or(false)
+    });
+    let (brush_w, brush_h) =
+        if layer_def.kind == mv_core::layer::LayerKind::Tiles && !is_select_mode && !is_pick_mode {
+            if let Some(ts) = cx.tile_selection() {
+                if random_mode && ts.tiles.len() > 1 {
+                    (1, 1)
+                } else {
+                    let w = ts.width.max(1) as i32;
+                    let h = ((ts.tiles.len() as u32).div_ceil(ts.width.max(1))).max(1) as i32;
+                    (w, h)
+                }
+            } else {
+                (1, 1)
+            }
         } else {
             (1, 1)
-        }
-    } else {
-        (1, 1)
-    };
+        };
     let tl = state
         .viewport
         .grid_to_screen(gpos, level.world_pos, active_grid_size)
@@ -214,7 +219,14 @@ pub(crate) fn render_hover_footprint(
                                 / (ts_def.tile_size.x.max(1) + ts_def.spacing))
                                 .max(1);
                             let sel_w = ts_sel.width.max(1);
-                            for (idx, &tile_id) in ts_sel.tiles.iter().enumerate() {
+                            let preview_count = if random_mode && ts_sel.tiles.len() > 1 {
+                                1
+                            } else {
+                                ts_sel.tiles.len()
+                            };
+                            for (idx, &tile_id) in
+                                ts_sel.tiles.iter().take(preview_count).enumerate()
+                            {
                                 let dx = (idx as u32 % sel_w) as i32;
                                 let dy = (idx as u32 / sel_w) as i32;
                                 let cell_rect = state

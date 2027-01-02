@@ -1058,7 +1058,7 @@ pub struct ApplyAutoRuleWizardCommand {
 }
 
 impl ApplyAutoRuleWizardCommand {
-    /// Creates a command appending a wizard-generated rule group to `layer_id`.
+    /// Creates a command prepending a wizard-generated rule group to the top of `layer_id`.
     pub fn new(layer_id: LayerDefId, group: AutoLayerRuleGroup) -> Self {
         Self {
             layer_id,
@@ -1074,9 +1074,9 @@ impl Command for ApplyAutoRuleWizardCommand {
             .defs
             .layer_mut(self.layer_id)
             .ok_or_else(|| CoreError::DefNotFound(format!("LayerDef {:?}", self.layer_id)))?;
-        let idx = layer.auto_rule_groups.len();
+        let idx = 0;
         self.inserted_index = Some(idx);
-        layer.auto_rule_groups.push(self.group.clone());
+        layer.auto_rule_groups.insert(idx, self.group.clone());
         Ok(())
     }
 

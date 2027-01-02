@@ -154,6 +154,16 @@ impl UndoStack {
         self.redo_stack.last().map(|c| c.label())
     }
 
+    /// Returns the focus target of the next command that would be undone.
+    pub fn next_undo_focus(&self) -> Option<DocKind> {
+        self.undo_stack.last().and_then(|c| c.focus())
+    }
+
+    /// Returns the focus target of the next command that would be redone.
+    pub fn next_redo_focus(&self) -> Option<DocKind> {
+        self.redo_stack.last().and_then(|c| c.focus())
+    }
+
     /// Clears both undo and redo histories (e.g. on project load or revert).
     pub fn clear(&mut self) {
         self.undo_stack.clear();

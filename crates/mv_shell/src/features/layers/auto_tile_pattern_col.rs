@@ -187,47 +187,6 @@ pub fn render_pattern_and_output_col(
                             changed = true;
                         }
 
-                        let bound_ts = def.effective_tileset_ids();
-                        if bound_ts.len() > 1 {
-                            let active_ts_id = state
-                                .active_auto_tileset_id
-                                .filter(|id| bound_ts.contains(id))
-                                .or_else(|| bound_ts.first().copied());
-                            let ts_label = active_ts_id
-                                .and_then(|id| app.project.defs.tileset(id))
-                                .map(|ts| ts.name.clone())
-                                .unwrap_or_else(|| "Tileset".to_string());
-                            ui.scope(|ui| {
-                                ui.spacing_mut().interact_size.y = OUTPUT_SLOT_HEIGHT;
-                                ComboBox::from_id_salt(("auto_pattern_tileset_combo", rule.id))
-                                    .selected_text(ts_label)
-                                    .width(128.0)
-                                    .truncate()
-                                    .show_ui(ui, |ui| {
-                                        for ts_id in &bound_ts {
-                                            if let Some(ts) = app.project.defs.tileset(*ts_id) {
-                                                let lbl = if Some(ts.id) == def.primary_tileset_id()
-                                                {
-                                                    format!("{} (DEFAULT)", ts.name)
-                                                } else {
-                                                    ts.name.clone()
-                                                };
-                                                if ui
-                                                    .combo_item(
-                                                        active_ts_id == Some(ts.id),
-                                                        lbl,
-                                                    )
-                                                    .clicked()
-                                                    && interactive
-                                                {
-                                                    state.active_auto_tileset_id = Some(ts.id);
-                                                }
-                                            }
-                                        }
-                                    });
-                            });
-                        }
-
                         let pivot_reserved = if draft.tile_mode == AutoRuleTileMode::Stamp {
                             OUTPUT_SLOT_HEIGHT + 8.0
                         } else {

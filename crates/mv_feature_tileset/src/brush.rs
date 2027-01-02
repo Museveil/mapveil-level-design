@@ -26,6 +26,69 @@ pub fn stamp_cells(
         .collect()
 }
 
+/// Expands a rectangular palette selection into empty (`None`) cells anchored at `origin`
+/// for multi-tile erasing.
+pub fn erase_stamp_cells(ts: &TileSelection, origin: UVec2) -> Vec<(u32, u32, Option<TileRef>)> {
+    let width = ts.width.max(1);
+    let count = ts.tiles.len().max(1);
+    (0..count)
+        .map(|index| {
+            let dx = (index as u32) % width;
+            let dy = (index as u32) / width;
+            (origin.x + dx, origin.y + dy, None)
+        })
+        .collect()
+}
+
+/// Picks a single tile from `ts` using `seed`, applying flip and rotation flags.
+pub fn pick_random_tile(
+    ts: &TileSelection,
+    flip_x: bool,
+    flip_y: bool,
+    rotation: u8,
+    seed: u64,
+) -> Option<TileRef> {
+    if ts.tiles.is_empty() {
+        return None;
+    }
+    let idx = (seed as usize) % ts.tiles.len();
+    let mut tile_ref = TileRef::new(ts.tileset_id, ts.tiles[idx]);
+    tile_ref.flip_x = flip_x;
+    tile_ref.flip_y = flip_y;
+    tile_ref.rotation = rotation % 4;
+    Some(tile_ref)
+}
+
+/// Expands a dragged rectangle into random single-tile picks from `ts`, using `seed`.
+pub fn random_rect_cells(
+    ts: &TileSelection,
+    a: UVec2,
+    b: UVec2,
+    flip_x: bool,
+    flip_y: bool,
+    rotation: u8,
+    seed: u64,
+) -> Vec<(u32, u32, Option<TileRef>)> {
+    if ts.tiles.is_empty() {
+        return Vec::new();
+    }
+    rect_cells(a, b)
+        .into_iter()
+        .enumerate()
+        .map(|(idx, p)| {
+            // Mix seed with cell index via splitmix64 finalizer so adjacent cells vary independently.
+            let mut z = seed
+                .wrapping_add((idx as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15))
+                .wrapping_add(0x9E37_79B9_7F4A_7C15);
+            z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+            z ^= z >> 31;
+            let picked = pick_random_tile(ts, flip_x, flip_y, rotation, z);
+            (p.x as u32, p.y as u32, picked)
+        })
+        .collect()
+}
+
 /// Expands a rectangular palette selection into flat tile refs, preserving row-major order.
 pub fn pattern_tiles(ts: &TileSelection, flip_x: bool, flip_y: bool) -> Vec<TileRef> {
     ts.tiles
@@ -110,5 +173,63 @@ mod tests {
         assert_eq!(tiles[0].tile_id, 1);
         assert_eq!(tiles[1].tile_id, 2);
         assert!(tiles.iter().all(|t| t.flip_x && !t.flip_y));
+    }
+
+    #[test]
+    fn erase_stamp_cells_matches_multi_tile_footprint() {
+        let two_by_one = selection(2, &[10, 11]);
+        assert_eq!(
+            erase_stamp_cells(&two_by_one, UVec2::new(4, 3)),
+            vec![(4, 3, None), (5, 3, None)]
+        );
+
+        let two_by_two = selection(2, &[0, 1, 2, 3]);
+        assert_eq!(
+            erase_stamp_cells(&two_by_two, UVec2::new(0, 0)),
+            vec![(0, 0, None), (1, 0, None), (0, 1, None), (1, 1, None)]
+        );
+    }
+
+    #[test]
+    fn pick_random_tile_returns_member_with_transform() {
+        let ts = selection(2, &[10, 11, 12, 13]);
+        for seed in 0..8u64 {
+            let tile = pick_random_tile(&ts, true, false, 3, seed).expect("tile");
+            assert!(ts.tiles.contains(&tile.tile_id));
+            assert!(tile.flip_x);
+            assert!(!tile.flip_y);
+            assert_eq!(tile.rotation, 3);
+        }
+        let empty = TileSelection::rect(TilesetDefId::new(1), Vec::new(), 1);
+        assert!(pick_random_tile(&empty, false, false, 0, 1).is_none());
+    }
+
+    #[test]
+    fn random_rect_cells_covers_rect_with_selection_members() {
+        let ts = selection(2, &[10, 11, 12, 13]);
+        let cells = random_rect_cells(
+            &ts,
+            UVec2::new(2, 3),
+            UVec2::new(5, 6),
+            true,
+            true,
+            2,
+            12345,
+        );
+        assert_eq!(cells.len(), 16);
+        let mut distinct = std::collections::HashSet::new();
+        for (x, y, tile) in cells {
+            assert!((2..=5).contains(&x));
+            assert!((3..=6).contains(&y));
+            let tr = tile.expect("tile");
+            assert!(ts.tiles.contains(&tr.tile_id));
+            assert!(tr.flip_x && tr.flip_y);
+            assert_eq!(tr.rotation, 2);
+            distinct.insert(tr.tile_id);
+        }
+        assert!(
+            distinct.len() > 1,
+            "random rect should pick varied tiles from selection"
+        );
     }
 }

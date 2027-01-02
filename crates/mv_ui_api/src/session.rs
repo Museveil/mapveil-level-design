@@ -5,6 +5,9 @@ use mv_core::command::DocKind;
 use mv_core::id::{AutoRuleGroupId, AutoRuleId, EntityId, LayerDefId, LevelId, TilesetDefId};
 use mv_core::layer::TileRef;
 
+/// Shared egui temp-data key indicating whether Tilemap Randomize brush mode is active.
+pub const TILE_BRUSH_RANDOM_ID: &str = "mv_tile_brush_random";
+
 /// Interactive canvas picking request initiated from the inspector.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CanvasPickMode {

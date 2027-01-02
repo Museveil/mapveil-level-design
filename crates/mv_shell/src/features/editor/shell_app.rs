@@ -422,7 +422,16 @@ impl ShellApp {
 
     /// Triggers an undo step.
     pub fn undo(&mut self) {
+        let next_focus = self.undo_stack.next_undo_focus();
+        let before_layers = self.snapshot_focus_layers(next_focus);
         if let Some((label, focus)) = self.undo_stack.undo(&mut self.project) {
+            let changed_layers = self.record_changed_layers(before_layers, focus);
+            self.godot_sync.notify_level_changed_with_layers(
+                &self.project,
+                &format!("Undo: {label}"),
+                focus,
+                &changed_layers,
+            );
             self.status_message = format!("Undo: {label}");
             self.focus_command_target(focus);
         }
@@ -430,8 +439,17 @@ impl ShellApp {
 
     /// Triggers a redo step.
     pub fn redo(&mut self) {
+        let next_focus = self.undo_stack.next_redo_focus();
+        let before_layers = self.snapshot_focus_layers(next_focus);
         match self.undo_stack.redo(&mut self.project) {
             Ok(Some((label, focus))) => {
+                let changed_layers = self.record_changed_layers(before_layers, focus);
+                self.godot_sync.notify_level_changed_with_layers(
+                    &self.project,
+                    &format!("Redo: {label}"),
+                    focus,
+                    &changed_layers,
+                );
                 self.status_message = format!("Redo: {label}");
                 self.focus_command_target(focus);
             }

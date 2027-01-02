@@ -378,10 +378,14 @@ fn render_auto_panel_content(
         }
         AUTO_PANEL_LAYER => {
             let inner_w = ui.available_width().max(120.0);
-            ui.label(
-                RichText::new("Target Layer (IntGrid / Auto Rules)")
-                    .size(10.5)
-                    .color(t.muted),
+            ui.add_space(2.0);
+            ui.add(
+                egui::Label::new(
+                    RichText::new("Target Layer (IntGrid / Auto Rules)")
+                        .size(10.5)
+                        .color(t.muted),
+                )
+                .wrap(),
             );
             ui.add_space(4.0);
 

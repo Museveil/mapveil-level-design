@@ -155,13 +155,10 @@ pub fn render_groups_and_rules_col(
                 let rand_btn = Button::new(
                     RichText::new(format!("{} RANDOMIZE", Icon::Shuffle.glyph()))
                         .font(FontId::new(11.0, mv_canvas::icons::family(ui.ctx())))
-                        .color(if can_randomize { t.ink_strong } else { t.muted }),
+                        .strong()
+                        .color(if can_randomize { t.invert_fg } else { t.muted }),
                 )
-                .fill(if can_randomize {
-                    t.accent.gamma_multiply(0.75)
-                } else {
-                    t.sunken
-                })
+                .fill(if can_randomize { t.accent } else { t.sunken })
                 .stroke(Stroke::new(
                     1.0,
                     if can_randomize { t.accent } else { t.line },

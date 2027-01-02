@@ -216,8 +216,35 @@ pub struct LayerInstance {
     /// Distinct tiles may stack on the same cell; identical tiles are rejected.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub tile_overlays: std::collections::BTreeMap<(u32, u32), Vec<TileRef>>,
+    /// Monotonic per-layer change signal persisted to disk so Live Sync and importers
+    /// can detect which layer(s) need updating.
+    #[serde(default, skip_serializing_if = "is_zero_u64")]
+    pub sync_rev: u64,
     /// Layer cell or entity data.
     pub data: LayerData,
+}
+
+/// Increments a monotonic sync revision counter, skipping `0` (unset).
+pub fn bump_sync_rev(rev: &mut u64) {
+    *rev = rev.wrapping_add(1);
+    if *rev == 0 {
+        *rev = 1;
+    }
+}
+
+/// Returns `true` when two layer instances differ in any content or metadata field
+/// other than `sync_rev`.
+pub fn layer_content_changed(a: &LayerInstance, b: &LayerInstance) -> bool {
+    a.iid != b.iid
+        || a.def_id != b.def_id
+        || a.visible != b.visible
+        || a.opacity != b.opacity
+        || a.px_offset != b.px_offset
+        || a.auto_seed != b.auto_seed
+        || a.doc != b.doc
+        || a.ui_group != b.ui_group
+        || a.tile_overlays != b.tile_overlays
+        || a.data != b.data
 }
 
 impl LayerInstance {
@@ -233,6 +260,7 @@ impl LayerInstance {
             doc: None,
             ui_group: None,
             tile_overlays: std::collections::BTreeMap::new(),
+            sync_rev: 0,
             data,
         }
     }

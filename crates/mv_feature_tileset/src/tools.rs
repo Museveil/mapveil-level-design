@@ -69,6 +69,8 @@ pub struct TileBrushTransform {
     /// When `true`, painting a different tile onto an occupied cell stacks it on top.
     /// Identical tiles (same tileset/tile/flip/rotation) are never stacked twice.
     pub stack_mode: bool,
+    /// When `true`, painting with a multi-tile selection picks one random tile per cell.
+    pub random_mode: bool,
 }
 
 /// Undoable command that stacks a distinct [`mv_core::layer::TileRef`] onto `layer.tile_overlays`.
@@ -157,6 +159,7 @@ impl mv_core::command::Command for StackTileOverlayCommand {
 pub struct PaintTool {
     kind: LayerKind,
     active_stroke_id: Option<u64>,
+    last_random_cell: Option<(u32, u32)>,
     pub flip_x: bool,
     pub flip_y: bool,
 }
@@ -167,6 +170,7 @@ impl PaintTool {
         Self {
             kind,
             active_stroke_id: None,
+            last_random_cell: None,
             flip_x: false,
             flip_y: false,
         }
@@ -184,6 +188,7 @@ impl PaintTool {
                 flip_y: self.flip_y,
                 rotation: 0,
                 stack_mode: false,
+                random_mode: false,
             });
         if cv.response.hovered() {
             let (flip_x_pressed, flip_y_pressed, rot_ccw, rot_cw) = cv.response.ctx.input(|i| {
@@ -268,17 +273,30 @@ impl CanvasTool for PaintTool {
                                 d.get_temp::<TileBrushTransform>(egui::Id::new(TILE_BRUSH_CFG_ID))
                             })
                             .unwrap_or_default();
-                        let mut cells = stamp_cells(
-                            ts,
-                            UVec2::new(grid_pos.x as u32, grid_pos.y as u32),
-                            cfg.flip_x,
-                            cfg.flip_y,
-                        );
-                        for (_, _, tr_opt) in &mut cells {
-                            if let Some(ref mut tr) = tr_opt {
-                                tr.rotation = cfg.rotation % 4;
+                        let origin = UVec2::new(grid_pos.x as u32, grid_pos.y as u32);
+                        let cells = if cfg.random_mode && ts.tiles.len() > 1 {
+                            if !is_click && self.last_random_cell == Some((origin.x, origin.y)) {
+                                return;
                             }
-                        }
+                            self.last_random_cell = Some((origin.x, origin.y));
+                            let picked = crate::brush::pick_random_tile(
+                                ts,
+                                cfg.flip_x,
+                                cfg.flip_y,
+                                cfg.rotation,
+                                mv_core::layer::random_auto_seed(),
+                            );
+                            vec![(origin.x, origin.y, picked)]
+                        } else {
+                            self.last_random_cell = None;
+                            let mut stamped = stamp_cells(ts, origin, cfg.flip_x, cfg.flip_y);
+                            for (_, _, tr_opt) in &mut stamped {
+                                if let Some(ref mut tr) = tr_opt {
+                                    tr.rotation = cfg.rotation % 4;
+                                }
+                            }
+                            stamped
+                        };
 
                         if cfg.stack_mode {
                             let mut base_cells = Vec::new();
@@ -349,6 +367,9 @@ impl CanvasTool for PaintTool {
 
         if !is_drag && self.active_stroke_id.is_some() {
             self.active_stroke_id = None;
+            self.last_random_cell = None;
+        } else if !is_drag && !is_click {
+            self.last_random_cell = None;
         }
     }
 }
@@ -410,10 +431,25 @@ impl CanvasTool for EraseTool {
 
             match layer_kind {
                 LayerKind::Tiles => {
+                    let origin = UVec2::new(grid_pos.x as u32, grid_pos.y as u32);
+                    let cfg = cv
+                        .response
+                        .ctx
+                        .data(|d| {
+                            d.get_temp::<TileBrushTransform>(egui::Id::new(TILE_BRUSH_CFG_ID))
+                        })
+                        .unwrap_or_default();
+                    let cells = if cfg.random_mode {
+                        vec![(origin.x, origin.y, None)]
+                    } else if let Some(ts) = cx.tile_selection() {
+                        crate::brush::erase_stamp_cells(ts, origin)
+                    } else {
+                        vec![(origin.x, origin.y, None)]
+                    };
                     let cmd = PaintTilesCommand::with_stroke(
                         cv.active_level_id,
                         active_layer_id,
-                        vec![(grid_pos.x as u32, grid_pos.y as u32, None)],
+                        cells,
                         stroke_id,
                     );
                     cx.exec(cmd);
@@ -531,7 +567,40 @@ impl RectTool {
                         if erase {
                             FillValue::Tile(None)
                         } else {
+                            let cfg = cv
+                                .response
+                                .ctx
+                                .data(|d| {
+                                    d.get_temp::<TileBrushTransform>(egui::Id::new(
+                                        TILE_BRUSH_CFG_ID,
+                                    ))
+                                })
+                                .unwrap_or_default();
                             match cx.tile_selection() {
+                                Some(ts) if cfg.random_mode && ts.tiles.len() > 1 => {
+                                    let cells = crate::brush::random_rect_cells(
+                                        ts,
+                                        start,
+                                        current,
+                                        cfg.flip_x,
+                                        cfg.flip_y,
+                                        cfg.rotation,
+                                        mv_core::layer::random_auto_seed(),
+                                    );
+                                    if !cells.is_empty() {
+                                        cx.exec(PaintTilesCommand::with_stroke(
+                                            cv.active_level_id,
+                                            active_layer_id,
+                                            cells,
+                                            stroke_id,
+                                        ));
+                                    }
+                                    self.start_grid = None;
+                                    self.current_grid = None;
+                                    self.is_erase = false;
+                                    self.active_stroke_id = None;
+                                    return;
+                                }
                                 Some(ts) if ts.tiles.len() > 1 => FillValue::TilePattern {
                                     tiles: pattern_tiles(ts, self.flip_x, self.flip_y),
                                     width: ts.width.max(1),

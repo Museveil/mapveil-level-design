@@ -6,6 +6,7 @@
 //!   `127.0.0.1:<port>` (or `0.0.0.0:<port>` for LAN/Wi-Fi) pushing in-memory
 //!   snapshots/level patches and streaming tileset PNGs on demand (zero new deps).
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
@@ -13,6 +14,7 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use mv_core::command::DocKind;
+use mv_core::id::LayerDefId;
 use mv_core::project::Project;
 
 use super::godot_sync_server::{
@@ -89,6 +91,7 @@ pub struct GodotSyncService {
     last_error: Option<String>,
     last_cmd_emit: Option<Instant>,
     pending_level_patch: Option<mv_core::id::LevelId>,
+    pending_changed_layers: BTreeSet<LayerDefId>,
     project_path: Option<PathBuf>,
 }
 
@@ -115,6 +118,7 @@ impl GodotSyncService {
             last_error: None,
             last_cmd_emit: None,
             pending_level_patch: None,
+            pending_changed_layers: BTreeSet::new(),
             project_path: None,
         }
     }
@@ -204,6 +208,7 @@ impl GodotSyncService {
         self.stop_server();
         self.last_error = None;
         self.pending_level_patch = None;
+        self.pending_changed_layers.clear();
         self.mode = next;
 
         if next == EngineSyncMode::LiveSync {
@@ -246,13 +251,28 @@ impl GodotSyncService {
 
     /// Broadcasts an in-memory `level_patch` (or `defs_patch`/snapshot) after an editor command.
     pub fn notify_level_changed(&mut self, project: &Project, label: &str, focus: Option<DocKind>) {
+        self.notify_level_changed_with_layers(project, label, focus, &[]);
+    }
+
+    /// Broadcasts an in-memory `level_patch` (or `defs_patch`/snapshot) carrying the exact
+    /// list of layer IDs whose per-layer sync signal fired.
+    pub fn notify_level_changed_with_layers(
+        &mut self,
+        project: &Project,
+        label: &str,
+        focus: Option<DocKind>,
+        changed_layers: &[LayerDefId],
+    ) {
         if self.mode != EngineSyncMode::LiveSync {
             return;
+        }
+        for &lid in changed_layers {
+            self.pending_changed_layers.insert(lid);
         }
         let now = Instant::now();
         if let Some(prev) = self.last_cmd_emit {
             if now.duration_since(prev) < COMMAND_DEBOUNCE {
-                if let Some(DocKind::Level(lid)) = focus {
+                if let Some(DocKind::Level(lid) | DocKind::IsolatedLevel(lid)) = focus {
                     self.pending_level_patch = Some(lid);
                 }
                 return;
@@ -260,6 +280,8 @@ impl GodotSyncService {
         }
         self.last_cmd_emit = Some(now);
         self.pending_level_patch = None;
+        let layers_json = format_layer_id_array(&self.pending_changed_layers);
+        self.pending_changed_layers.clear();
 
         // Refresh cached snapshot & asset path map for newly attached clients.
         let asset_paths = build_tileset_asset_map(project, self.project_path.as_deref());
@@ -273,12 +295,12 @@ impl GodotSyncService {
             }
         }
 
-        if let Some(DocKind::Level(lid)) = focus {
+        if let Some(DocKind::Level(lid) | DocKind::IsolatedLevel(lid)) = focus {
             if let Ok(Some(lvl_json)) = mv_io::serialize_live_level_json(project, lid) {
                 let defs_json =
                     mv_io::serialize_live_defs_json(project).unwrap_or_else(|_| "null".to_string());
                 self.send_line(format!(
-                    "{{\"type\":\"level_patch\",\"level_id\":{},\"label\":{},\"level\":{lvl_json},\"defs\":{defs_json}}}\n",
+                    "{{\"type\":\"level_patch\",\"level_id\":{},\"label\":{},\"changed_layers\":{layers_json},\"level\":{lvl_json},\"defs\":{defs_json}}}\n",
                     lid.0,
                     json_str(label)
                 ));
@@ -287,7 +309,7 @@ impl GodotSyncService {
         }
         if let Ok(defs_json) = mv_io::serialize_live_defs_json(project) {
             self.send_line(format!(
-                "{{\"type\":\"defs_patch\",\"label\":{},\"defs\":{defs_json}}}\n",
+                "{{\"type\":\"defs_patch\",\"label\":{},\"changed_layers\":{layers_json},\"defs\":{defs_json}}}\n",
                 json_str(label)
             ));
         }
@@ -307,7 +329,12 @@ impl GodotSyncService {
         {
             return;
         }
-        self.notify_level_changed(project, "Live update", Some(DocKind::Level(lid)));
+        self.notify_level_changed_with_layers(
+            project,
+            "Live update",
+            Some(DocKind::Level(lid)),
+            &[],
+        );
     }
 
     /// Emits a `project_saved` notification (informational while Live Sync is active).
@@ -403,6 +430,18 @@ impl Drop for GodotSyncService {
     }
 }
 
+fn format_layer_id_array(ids: &BTreeSet<LayerDefId>) -> String {
+    let mut out = String::from("[");
+    for (idx, id) in ids.iter().enumerate() {
+        if idx > 0 {
+            out.push(',');
+        }
+        out.push_str(&id.0.to_string());
+    }
+    out.push(']');
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -461,11 +500,17 @@ mod tests {
         assert!(snap.contains("\"type\":\"sync_snapshot\""));
         assert!(snap.contains("SyncDemo"));
 
-        svc.notify_level_changed(&proj, "Move Player", Some(DocKind::Level(lid)));
+        svc.notify_level_changed_with_layers(
+            &proj,
+            "Move Player",
+            Some(DocKind::Level(lid)),
+            &[LayerDefId(2)],
+        );
         let mut patch = String::new();
         reader.read_line(&mut patch).expect("patch");
         assert!(patch.contains("\"type\":\"level_patch\""));
         assert!(patch.contains("Move Player"));
+        assert!(patch.contains("\"changed_layers\":[2]"));
 
         svc.set_mode(EngineSyncMode::Off, None);
         assert_eq!(svc.connected_clients(), 0);

@@ -737,6 +737,11 @@ fn test_auto_rule_group_and_rule_commands_apply_revert_merge() {
         )
         .unwrap();
     assert_eq!(project.defs.layer(l1_id).unwrap().auto_rule_groups.len(), 2);
+    assert_eq!(
+        project.defs.layer(l1_id).unwrap().auto_rule_groups[0].id,
+        g2_id,
+        "newly added rule group must be prepended at index 0"
+    );
 
     // Update group with stroke merge
     let mut g1_u1 = project
@@ -804,6 +809,18 @@ fn test_auto_rule_group_and_rule_commands_apply_revert_merge() {
             &mut project,
         )
         .unwrap();
+    assert_eq!(
+        project
+            .defs
+            .layer(l1_id)
+            .unwrap()
+            .rule_group(g1_id)
+            .unwrap()
+            .rules[0]
+            .id,
+        r2_id,
+        "newly added rule must be prepended at index 0"
+    );
 
     r1.chance = 0.5;
     stack

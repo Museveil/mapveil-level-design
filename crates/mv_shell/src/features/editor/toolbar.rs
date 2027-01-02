@@ -230,9 +230,28 @@ pub fn render_editor_toolbar(app: &mut ShellApp, ui: &mut Ui) {
                         cfg.stack_mode = !cfg.stack_mode;
                         changed = true;
                     }
+                    if icon_button(
+                        ui,
+                        Icon::Dice,
+                        "Randomize Mode: pick a random tile from the multi-tile selection per cell",
+                        cfg.random_mode,
+                        true,
+                        false,
+                    )
+                    .clicked()
+                    {
+                        cfg.random_mode = !cfg.random_mode;
+                        changed = true;
+                    }
 
                     if changed {
-                        ui.ctx().data_mut(|d| d.insert_temp(cfg_id, cfg));
+                        ui.ctx().data_mut(|d| {
+                            d.insert_temp(cfg_id, cfg);
+                            d.insert_temp(
+                                egui::Id::new(mv_ui_api::session::TILE_BRUSH_RANDOM_ID),
+                                cfg.random_mode,
+                            );
+                        });
                     }
                 }
             }
