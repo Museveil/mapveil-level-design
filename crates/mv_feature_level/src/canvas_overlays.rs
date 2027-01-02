@@ -460,7 +460,11 @@ fn draw_preview_tile_quad(
     ];
     let mut mesh = egui::epaint::Mesh::with_texture(tex_id);
     for (pos, uv) in positions.into_iter().zip(uvs) {
-        mesh.vertices.push(egui::epaint::Vertex { pos, uv, color: tint });
+        mesh.vertices.push(egui::epaint::Vertex {
+            pos,
+            uv,
+            color: tint,
+        });
     }
     mesh.indices.extend_from_slice(&[0, 1, 2, 0, 2, 3]);
     painter.add(egui::Shape::mesh(mesh));
@@ -475,30 +479,60 @@ mod tests {
     fn preview_uv_corners_match_flip_and_rotation() {
         assert_eq!(
             transformed_tile_uv_corners(0.0, 1.0, 0.0, 1.0, false, false, 0),
-            [pos2(0.0, 0.0), pos2(1.0, 0.0), pos2(1.0, 1.0), pos2(0.0, 1.0)]
+            [
+                pos2(0.0, 0.0),
+                pos2(1.0, 0.0),
+                pos2(1.0, 1.0),
+                pos2(0.0, 1.0)
+            ]
         );
         assert_eq!(
             transformed_tile_uv_corners(0.0, 1.0, 0.0, 1.0, true, false, 0),
-            [pos2(1.0, 0.0), pos2(0.0, 0.0), pos2(0.0, 1.0), pos2(1.0, 1.0)]
+            [
+                pos2(1.0, 0.0),
+                pos2(0.0, 0.0),
+                pos2(0.0, 1.0),
+                pos2(1.0, 1.0)
+            ]
         );
         assert_eq!(
             transformed_tile_uv_corners(0.0, 1.0, 0.0, 1.0, false, true, 0),
-            [pos2(0.0, 1.0), pos2(1.0, 1.0), pos2(1.0, 0.0), pos2(0.0, 0.0)]
+            [
+                pos2(0.0, 1.0),
+                pos2(1.0, 1.0),
+                pos2(1.0, 0.0),
+                pos2(0.0, 0.0)
+            ]
         );
         // 90° clockwise: top-left receives old bottom-left UV (0, 1).
         assert_eq!(
             transformed_tile_uv_corners(0.0, 1.0, 0.0, 1.0, false, false, 1),
-            [pos2(0.0, 1.0), pos2(0.0, 0.0), pos2(1.0, 0.0), pos2(1.0, 1.0)]
+            [
+                pos2(0.0, 1.0),
+                pos2(0.0, 0.0),
+                pos2(1.0, 0.0),
+                pos2(1.0, 1.0)
+            ]
         );
         // 180° clockwise with flip_x.
         assert_eq!(
             transformed_tile_uv_corners(0.0, 1.0, 0.0, 1.0, true, false, 2),
-            [pos2(0.0, 1.0), pos2(1.0, 1.0), pos2(1.0, 0.0), pos2(0.0, 0.0)]
+            [
+                pos2(0.0, 1.0),
+                pos2(1.0, 1.0),
+                pos2(1.0, 0.0),
+                pos2(0.0, 0.0)
+            ]
         );
         // 270° clockwise: top-left receives old top-right UV (1, 0).
         assert_eq!(
             transformed_tile_uv_corners(0.0, 1.0, 0.0, 1.0, false, false, 3),
-            [pos2(1.0, 0.0), pos2(1.0, 1.0), pos2(0.0, 1.0), pos2(0.0, 0.0)]
+            [
+                pos2(1.0, 0.0),
+                pos2(1.0, 1.0),
+                pos2(0.0, 1.0),
+                pos2(0.0, 0.0)
+            ]
         );
     }
 }
