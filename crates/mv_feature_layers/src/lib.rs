@@ -46,8 +46,9 @@ pub use parallax_commands::{
 };
 pub use view::LayerDefDocumentView;
 pub use wizard::{
-    build_wizard_group, ApplyAutoRuleWizardCommand, AutoRuleWizardPreset, AutoRuleWizardSpec,
-    AutotileSlotSpec, ReplaceWizardGroupCommand, AUTOTILE_ASSISTANT_SLOTS,
+    build_wizard_group, resolve_assistant_slots, ApplyAutoRuleWizardCommand, AutoRuleWizardPreset,
+    AutoRuleWizardSpec, AutotileSlotSpec, ReplaceWizardGroupCommand, ResolvedAssistantSlot,
+    AUTOTILE_ASSISTANT_SLOTS,
 };
 
 use mv_core::command::DocKind;

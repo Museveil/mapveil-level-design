@@ -14,14 +14,16 @@ use mv_canvas::widgets::{button_sized, ButtonKind};
 use mv_core::defs::{IntGridValueDef, LayerDef, TilesetDef};
 use mv_core::id::AutoRuleGroupId;
 use mv_feature_layers::{
-    build_wizard_group, ApplyAutoRuleWizardCommand, AutoRuleWizardPreset, AutoRuleWizardSpec,
-    AUTOTILE_ASSISTANT_SLOTS,
+    build_wizard_group, resolve_assistant_slots, ApplyAutoRuleWizardCommand, AutoRuleWizardPreset,
+    AutoRuleWizardSpec, AUTOTILE_ASSISTANT_SLOTS,
 };
 use mv_feature_tileset::compute_tileset_grid;
 
+use super::i18n::{self, keys as lk};
 use super::rule_pattern_widget::draw_tile_in_rect;
 use super::state::{CenterAutoMode, LayerViewState};
 use crate::features::editor::shell_app::ShellApp;
+use crate::shared::i18n::tr;
 use crate::shared::ui::atlas_canvas::{
     load_page_background, page_bg_uv, render_atlas_canvas, AtlasEvent, TileOverlayCallback,
 };
@@ -808,6 +810,8 @@ fn render_slot_panel(
         StrokeKind::Inside,
     );
     let rect = card.shrink(pad);
+    i18n::register();
+    let resolved_slots = resolve_assistant_slots(&state.assistant.slot_tiles);
 
     for (idx, slot) in AUTOTILE_ASSISTANT_SLOTS.iter().enumerate() {
         if slot.panel != panel_id {
@@ -826,20 +830,25 @@ fn render_slot_panel(
             Sense::click(),
         );
         let is_sel = state.assistant.selected_slot_idx == Some(idx);
-        let mapped_tid = state.assistant.slot_tiles.get(&idx).copied();
+        let resolved = resolved_slots.get(&idx).copied();
 
         {
             let p = ui.painter().with_clip_rect(r);
-            if let Some(tid) = mapped_tid {
+            if let Some(entry) = resolved {
+                let tint = if entry.is_clone {
+                    Color32::from_rgba_unmultiplied(255, 255, 255, 128)
+                } else {
+                    Color32::WHITE
+                };
                 draw_tile_in_rect(
                     &p,
                     r,
                     tileset,
                     tileset_tex,
-                    tid,
-                    false,
-                    false,
-                    Color32::WHITE,
+                    entry.tile_id,
+                    entry.flip_x,
+                    entry.flip_y,
+                    tint,
                 );
             } else {
                 paint_svg_template_tile(&p, r, slot.svg_row, slot.svg_col, tmpl_tint);
@@ -864,7 +873,18 @@ fn render_slot_panel(
                 state.assistant.slot_tiles.remove(&idx);
             }
         }
-        resp.on_hover_text(slot.label);
+        let hover_text = match resolved {
+            Some(entry) if entry.is_clone => {
+                let key = match (entry.flip_x, entry.flip_y) {
+                    (true, true) => lk::ASSISTANT_CLONE_FLIP_XY,
+                    (true, false) => lk::ASSISTANT_CLONE_FLIP_X,
+                    _ => lk::ASSISTANT_CLONE_FLIP_Y,
+                };
+                format!("{} — {}", slot.label, tr(key))
+            }
+            _ => slot.label.to_string(),
+        };
+        resp.on_hover_text(hover_text);
     }
 }
 

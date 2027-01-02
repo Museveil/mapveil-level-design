@@ -17,6 +17,9 @@ pub mod keys {
     pub const EMPTY_CREATE: &str = "layers.empty.create";
     pub const MENU_DUPLICATE: &str = "layers.menu.duplicate";
     pub const MENU_DELETE: &str = "layers.menu.delete";
+    pub const ASSISTANT_CLONE_FLIP_X: &str = "layers.assistant.clone_flip_x";
+    pub const ASSISTANT_CLONE_FLIP_Y: &str = "layers.assistant.clone_flip_y";
+    pub const ASSISTANT_CLONE_FLIP_XY: &str = "layers.assistant.clone_flip_xy";
 
     pub const ALL: &[&str] = &[
         HEADER,
@@ -29,6 +32,9 @@ pub mod keys {
         EMPTY_CREATE,
         MENU_DUPLICATE,
         MENU_DELETE,
+        ASSISTANT_CLONE_FLIP_X,
+        ASSISTANT_CLONE_FLIP_Y,
+        ASSISTANT_CLONE_FLIP_XY,
     ];
 }
 

@@ -879,6 +879,91 @@ pub const AUTOTILE_ASSISTANT_SLOTS: &[AutotileSlotSpec] = &[
     },
 ];
 
+/// Resolved tile assignment for a slot in [`AUTOTILE_ASSISTANT_SLOTS`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ResolvedAssistantSlot {
+    /// Tile ID drawn in this slot (explicitly mapped or cloned from a mirrored slot).
+    pub tile_id: u32,
+    /// Horizontal flip applied relative to the explicitly mapped source slot.
+    pub flip_x: bool,
+    /// Vertical flip applied relative to the explicitly mapped source slot.
+    pub flip_y: bool,
+    /// `true` when auto-cloned by flipping another explicitly mapped slot.
+    pub is_clone: bool,
+}
+
+fn normalized_flipped_pattern(
+    pattern: &[(u8, u8, bool)],
+    flip_x: bool,
+    flip_y: bool,
+) -> Vec<(u8, u8, bool)> {
+    let mut out: Vec<(u8, u8, bool)> = pattern
+        .iter()
+        .map(|&(px, py, is_inner)| {
+            let nx = if flip_x { 2u8.saturating_sub(px) } else { px };
+            let ny = if flip_y { 2u8.saturating_sub(py) } else { py };
+            (nx, ny, is_inner)
+        })
+        .collect();
+    out.sort_unstable();
+    out
+}
+
+fn find_flip_target_slot(src_idx: usize, flip_x: bool, flip_y: bool) -> Option<usize> {
+    let src = AUTOTILE_ASSISTANT_SLOTS.get(src_idx)?;
+    let target = normalized_flipped_pattern(src.pattern, flip_x, flip_y);
+    AUTOTILE_ASSISTANT_SLOTS.iter().position(|candidate| {
+        candidate.pattern.len() == target.len()
+            && normalized_flipped_pattern(candidate.pattern, false, false) == target
+    })
+}
+
+/// Resolves direct and flip-cloned tile assignments for every slot in [`AUTOTILE_ASSISTANT_SLOTS`].
+///
+/// Explicitly mapped slots always win (`is_clone = false`). Empty slots inherit the tile of a
+/// mirrored mapped slot (`Flip X`, `Flip Y`, then `Flip X+Y` priority) with `is_clone = true`.
+pub fn resolve_assistant_slots(
+    slot_tiles: &BTreeMap<usize, u32>,
+) -> BTreeMap<usize, ResolvedAssistantSlot> {
+    let mut resolved = BTreeMap::new();
+    let candidates = [(true, false), (false, true), (true, true)];
+
+    for idx in 0..AUTOTILE_ASSISTANT_SLOTS.len() {
+        if let Some(&tile_id) = slot_tiles.get(&idx) {
+            resolved.insert(
+                idx,
+                ResolvedAssistantSlot {
+                    tile_id,
+                    flip_x: false,
+                    flip_y: false,
+                    is_clone: false,
+                },
+            );
+            continue;
+        }
+        for (fx, fy) in candidates {
+            if let Some(src_idx) = find_flip_target_slot(idx, fx, fy) {
+                if src_idx != idx {
+                    if let Some(&tile_id) = slot_tiles.get(&src_idx) {
+                        resolved.insert(
+                            idx,
+                            ResolvedAssistantSlot {
+                                tile_id,
+                                flip_x: fx,
+                                flip_y: fy,
+                                is_clone: true,
+                            },
+                        );
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    resolved
+}
+
 /// Parameters for generating an `AutoLayerRuleGroup` from the Assistant / Wizard.
 #[derive(Debug, Clone)]
 pub struct AutoRuleWizardSpec {
@@ -972,26 +1057,46 @@ pub fn build_wizard_group(
     match spec.preset {
         AutoRuleWizardPreset::AssistantSlots => {
             // Emit mapped slots from most specific (most conditions) down to Center Fill last.
+            // Enable `flip_x` / `flip_y` on explicitly mapped source slots whenever mirrored
+            // sibling slots are empty so LDtk-style single-corner / single-side authoring works.
+            // Non-flipped manual rules sort ahead of flipped rules at the same specificity so
+            // an explicit override always wins over an auto-cloned orientation.
+            let resolved = resolve_assistant_slots(&spec.slot_tiles);
             let mut center_fill: Option<AutoLayerRuleDef> = None;
-            let mut specific: Vec<(usize, AutoLayerRuleDef)> = Vec::new();
+            let mut specific: Vec<(usize, u8, AutoLayerRuleDef)> = Vec::new();
             for (slot_idx, slot) in AUTOTILE_ASSISTANT_SLOTS.iter().enumerate() {
                 let Some(&tile_id) = spec.slot_tiles.get(&slot_idx) else {
                     continue;
                 };
+                let enable_x = find_flip_target_slot(slot_idx, true, false)
+                    .filter(|&dst| dst != slot_idx)
+                    .is_some_and(|dst| {
+                        resolved
+                            .get(&dst)
+                            .is_some_and(|r| r.is_clone && r.tile_id == tile_id && r.flip_x)
+                    });
+                let enable_y = find_flip_target_slot(slot_idx, false, true)
+                    .filter(|&dst| dst != slot_idx)
+                    .is_some_and(|dst| {
+                        resolved
+                            .get(&dst)
+                            .is_some_and(|r| r.is_clone && r.tile_id == tile_id && r.flip_y)
+                    });
                 let coords: Vec<(u8, u8, i32)> = slot
                     .pattern
                     .iter()
                     .map(|&(px, py, is_inner)| (px, py, if is_inner { v } else { outer_cond }))
                     .collect();
-                let rule = make_rule(&coords, tile_id, false, false);
+                let rule = make_rule(&coords, tile_id, enable_x, enable_y);
+                let flip_count = u8::from(enable_x) + u8::from(enable_y);
                 if slot.pattern.len() == 1 {
                     center_fill = Some(rule);
                 } else {
-                    specific.push((slot.pattern.len(), rule));
+                    specific.push((slot.pattern.len(), flip_count, rule));
                 }
             }
-            specific.sort_by_key(|a| std::cmp::Reverse(a.0));
-            group.rules.extend(specific.into_iter().map(|(_, r)| r));
+            specific.sort_by_key(|a| (std::cmp::Reverse(a.0), a.1));
+            group.rules.extend(specific.into_iter().map(|(_, _, r)| r));
             if let Some(fill) = center_fill {
                 group.rules.push(fill);
             }
@@ -1271,5 +1376,118 @@ mod wizard_settings_tests {
             .and_then(|l| l.rule_group(AutoRuleGroupId(7)))
             .expect("group still exists");
         assert_eq!(*reverted, original);
+    }
+
+    #[test]
+    fn single_outer_corner_auto_clones_all_four_corners_and_enables_flips() {
+        let mut slot_tiles = BTreeMap::new();
+        // Slot 0 = Tile r0 c0 (Outer Corner Top-Left).
+        slot_tiles.insert(0, 7);
+
+        let resolved = resolve_assistant_slots(&slot_tiles);
+        assert_eq!(
+            resolved.get(&0),
+            Some(&ResolvedAssistantSlot {
+                tile_id: 7,
+                flip_x: false,
+                flip_y: false,
+                is_clone: false,
+            })
+        );
+        // Slot 2 = r0 c2 (Top-Right, Flip X)
+        assert_eq!(
+            resolved.get(&2),
+            Some(&ResolvedAssistantSlot {
+                tile_id: 7,
+                flip_x: true,
+                flip_y: false,
+                is_clone: true,
+            })
+        );
+        // Slot 8 = r2 c0 (Bottom-Left, Flip Y)
+        assert_eq!(
+            resolved.get(&8),
+            Some(&ResolvedAssistantSlot {
+                tile_id: 7,
+                flip_x: false,
+                flip_y: true,
+                is_clone: true,
+            })
+        );
+        // Slot 10 = r2 c2 (Bottom-Right, Flip X+Y)
+        assert_eq!(
+            resolved.get(&10),
+            Some(&ResolvedAssistantSlot {
+                tile_id: 7,
+                flip_x: true,
+                flip_y: true,
+                is_clone: true,
+            })
+        );
+
+        let spec = AutoRuleWizardSpec {
+            group_name: "Corners".to_string(),
+            int_grid_value: 1,
+            outer_int_grid_value: None,
+            preset: AutoRuleWizardPreset::AssistantSlots,
+            sample_tiles: Vec::new(),
+            slot_tiles,
+            allow_stack: false,
+            tileset_id: None,
+            exclude_uid: None,
+        };
+        let group = build_wizard_group(AutoRuleGroupId(1), 1, &spec);
+        assert_eq!(group.rules.len(), 1);
+        assert!(group.rules[0].flip_x);
+        assert!(group.rules[0].flip_y);
+    }
+
+    #[test]
+    fn explicit_sibling_corner_overrides_clone_and_restricts_flip_axis() {
+        let mut slot_tiles = BTreeMap::new();
+        // Top-Left (slot 0) and Top-Right (slot 2) assigned manually.
+        slot_tiles.insert(0, 10);
+        slot_tiles.insert(2, 20);
+
+        let resolved = resolve_assistant_slots(&slot_tiles);
+        assert_eq!(resolved.get(&0).map(|r| (r.tile_id, r.is_clone)), Some((10, false)));
+        assert_eq!(resolved.get(&2).map(|r| (r.tile_id, r.is_clone)), Some((20, false)));
+        // Bottom-Left clones Top-Left with Flip Y only; Bottom-Right clones Top-Right with Flip Y.
+        assert_eq!(
+            resolved.get(&8),
+            Some(&ResolvedAssistantSlot {
+                tile_id: 10,
+                flip_x: false,
+                flip_y: true,
+                is_clone: true,
+            })
+        );
+        assert_eq!(
+            resolved.get(&10),
+            Some(&ResolvedAssistantSlot {
+                tile_id: 20,
+                flip_x: false,
+                flip_y: true,
+                is_clone: true,
+            })
+        );
+
+        let spec = AutoRuleWizardSpec {
+            group_name: "TwoTopCorners".to_string(),
+            int_grid_value: 1,
+            outer_int_grid_value: None,
+            preset: AutoRuleWizardPreset::AssistantSlots,
+            sample_tiles: Vec::new(),
+            slot_tiles,
+            allow_stack: false,
+            tileset_id: None,
+            exclude_uid: None,
+        };
+        let group = build_wizard_group(AutoRuleGroupId(1), 1, &spec);
+        assert_eq!(group.rules.len(), 2);
+        for rule in &group.rules {
+            assert!(!rule.flip_x, "flip_x must stay off when sibling is explicit");
+            assert!(rule.flip_y, "flip_y must turn on to cover bottom corners");
+        }
     }
 }

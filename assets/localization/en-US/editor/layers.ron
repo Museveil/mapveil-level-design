@@ -9,4 +9,7 @@
     "layers.empty.create": "+ Create First Layer",
     "layers.menu.duplicate": "Duplicate",
     "layers.menu.delete": "Delete",
+    "layers.assistant.clone_flip_x": "Auto-cloned (Flip X)",
+    "layers.assistant.clone_flip_y": "Auto-cloned (Flip Y)",
+    "layers.assistant.clone_flip_xy": "Auto-cloned (Flip X+Y)",
 }
